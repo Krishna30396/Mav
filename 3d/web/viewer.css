@@ -1,0 +1,91 @@
+:root {
+  --ink: #1c1a17; --soft: #6b6258; --bg: #f4f1ec; --card: rgba(255, 255, 255, 0.86);
+  --accent: #8e5226; --line: rgba(28, 26, 23, 0.1);
+  --pad: max(14px, env(safe-area-inset-left));
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+  font: 14px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, sans-serif; }
+#stage { position: fixed; inset: 0; }
+#stage canvas { display: block; touch-action: none; }
+
+.bar { position: fixed; left: var(--pad); right: var(--pad); display: flex; gap: 10px; align-items: center;
+  pointer-events: none; z-index: 2; }
+.bar > * { pointer-events: auto; }
+.top { top: max(12px, env(safe-area-inset-top)); justify-content: space-between; }
+.bottom { bottom: max(14px, env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; }
+
+.title { background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 14px; padding: 9px 14px; display: flex; gap: 10px; align-items: baseline; }
+.title strong { font-family: "New York", "Iowan Old Style", Georgia, serif; font-weight: 600; letter-spacing: .04em; font-size: 17px; }
+.title span, .facts { color: var(--soft); font-size: 13px; }
+.facts { background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 14px; padding: 9px 14px; }
+
+.seg { display: inline-flex; background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+.seg button, .chip { appearance: none; border: 0; background: transparent; color: var(--ink); font: inherit;
+  font-weight: 500; min-height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer; transition: background .2s, color .2s; }
+.seg button[aria-checked="true"] { background: var(--ink); color: #fff; }
+.seg.small button { font-size: 13px; }
+.seg.hidden { opacity: .35; pointer-events: none; }
+.toggles { display: inline-flex; gap: 6px; }
+.chip { background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); font-size: 13px; }
+.chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+.room-label { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--ink);
+  background: rgba(255,255,255,.82); border-radius: 6px; padding: 3px 7px; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.room-label small { display: block; font-weight: 400; color: var(--soft); font-size: 10px; }
+
+#card { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); top: calc(max(12px, env(safe-area-inset-top)) + 58px);
+  background: #fff; border-radius: 16px; padding: 14px 44px 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.16); min-width: 240px; }
+#card .k { color: var(--soft); font-size: 12px; }
+#card .t { font-weight: 600; font-size: 16px; margin: 2px 0 10px; }
+#card-report { width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; }
+#card-close { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border: 0; background: transparent; font-size: 22px; color: var(--soft); }
+
+#loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px;
+  background: var(--bg); z-index: 5; transition: opacity .5s; color: var(--soft); }
+#loading.done { opacity: 0; pointer-events: none; }
+.ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 640px) {
+  .facts { display: none; }
+  .bottom { gap: 6px; }
+  .seg button, .chip { padding: 0 10px; font-size: 13px; }
+}
+
+#loading[hidden], #card[hidden] { display: none; }
+
+body.clean .bar, body.clean #card, body.clean #loading { display: none !important; }
+
+/* ---------- walk-through ---------- */
+.chip.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+.walk-hud { display: none; }
+body.walking .bar { display: none; }
+body.walking .walk-hud { display: block; }
+.walk-hud .where { position: fixed; z-index: 3; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  background: rgba(20, 18, 16, .55); color: #fff; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-radius: 99px; padding: 9px 16px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.walk-hud .dot { width: 7px; height: 7px; border-radius: 50%; background: #d79f47; box-shadow: 0 0 0 4px rgba(215,159,71,.25); }
+.walk-actions { position: fixed; z-index: 3; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+.walk-actions .chip { background: rgba(20, 18, 16, .55); color: #fff; border-color: transparent; }
+.walk-hud .hint { position: fixed; z-index: 3; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 52px); left: 50%; transform: translateX(-50%);
+  color: rgba(255,255,255,.85); font-size: 12px; text-shadow: 0 1px 3px rgba(0,0,0,.5); white-space: nowrap; }
+#rooms-sheet { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(440px, calc(100vw - 28px)); max-height: 62vh; overflow: auto; background: #fff; border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.25); padding: 8px 8px 10px; }
+#rooms-sheet[hidden] { display: none; }
+#rooms-sheet header { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px 6px; }
+#rooms-sheet header button { border: 0; background: transparent; font-size: 22px; width: 40px; height: 40px; color: var(--soft); }
+#rooms-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#rooms-list button { text-align: left; border: 1px solid var(--line); background: #faf8f5; border-radius: 12px; padding: 10px 12px;
+  min-height: 52px; font: inherit; color: var(--ink); cursor: pointer; }
+#rooms-list button:hover { border-color: var(--accent); }
+#rooms-list small { display: block; color: var(--soft); font-size: 11px; margin-top: 2px; }
+
+/* inside the MAV app: its native close button sits top-left */
+body.in-app .bar.top { left: calc(var(--pad) + 52px); }

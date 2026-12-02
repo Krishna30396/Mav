@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAV Console · Concierge & Operations (demo)</title>
+<style>
+  :root { --bg:#F6F5F2; --card:#fff; --ink:#1B1A18; --soft:#6B675F; --line:#E7E3DC; --acc:#8E5226; --accSoft:#F4E6D3;
+          --good:#1F7A4D; --warn:#9A5B00; --bad:#B42318; }
+  body[data-c="wave"] { --acc:#8A6420; --accSoft:#EFE5D0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; gap:16px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:2; }
+  header h1 { font-size:16px; margin:0; letter-spacing:.02em; }
+  header .tag { font-size:11px; color:var(--soft); border:1px solid var(--line); border-radius:99px; padding:2px 8px; }
+  .seg { display:flex; background:var(--bg); border-radius:10px; padding:3px; }
+  .seg button { border:0; background:transparent; padding:6px 14px; border-radius:8px; font-weight:600; cursor:pointer; color:var(--soft); }
+  .seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .ip { margin-left:auto; font-size:12px; color:var(--soft); }
+  .ip code { background:var(--accSoft); color:var(--ink); padding:2px 6px; border-radius:6px; }
+  main { display:grid; grid-template-columns: 1.1fr 1.2fr .9fr; gap:16px; padding:16px 24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; display:flex; flex-direction:column; min-height:0; }
+  section > h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--soft); margin:0; padding:14px 16px; border-bottom:1px solid var(--line); display:flex; gap:8px; align-items:center; }
+  .body { padding:14px 16px; overflow:auto; }
+  .chat { height:52vh; overflow:auto; display:flex; flex-direction:column; gap:8px; padding:14px 16px; }
+  .msg { max-width:80%; padding:8px 12px; border-radius:14px; }
+  .msg.resident { background:var(--bg); align-self:flex-start; }
+  .msg.manager { background:var(--acc); color:#fff; align-self:flex-end; }
+  .msg.system { background:var(--accSoft); align-self:center; font-size:12px; font-weight:600; }
+  .msg small { display:block; opacity:.6; font-size:11px; margin-top:2px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input, select { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  input[type=text] { flex:1; min-width:120px; }
+  button.b { font:inherit; font-weight:600; border:1px solid var(--line); background:#fff; padding:8px 12px; border-radius:8px; cursor:pointer; }
+  button.p { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.chip { font-size:12px; padding:5px 10px; border-radius:99px; }
+  .composer { border-top:1px solid var(--line); padding:12px 16px; display:flex; flex-direction:column; gap:8px; }
+  .ticket { border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .ticket h3 { margin:0 0 2px; font-size:14px; }
+  .meta { color:var(--soft); font-size:12px; }
+  .pill { font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; background:var(--accSoft); }
+  .pill.raised { background:#FDECEC; color:var(--bad); }
+  .pill.done, .pill.rated { background:#E6F4EC; color:var(--good); }
+  .sla { font-variant-numeric:tabular-nums; font-size:12px; }
+  .sla.late { color:var(--bad); font-weight:700; }
+  .group { border-bottom:1px solid var(--line); padding:14px 16px; }
+  .group:last-child { border:0; }
+  .group h4 { margin:0 0 8px; font-size:13px; }
+  .status { font-weight:700; }
+  .empty { color:var(--soft); font-size:13px; padding:8px 0; }
+  .typing { color:var(--soft); font-size:12px; font-style:italic; }
+</style>
+</head>
+<body data-c="iris">
+<header>
+  <h1>MAV Console</h1><span class="tag">Concierge & operations · demo</span>
+  <div class="seg" id="seg">
+    <button data-c="iris" class="on">IRIS</button>
+    <button data-c="wave">Wave</button>
+  </div>
+  <div class="ip" id="ip"></div>
+  <button class="b" onclick="if(confirm('Reset the demo?')) post('/api/reset',{})">Reset demo</button>
+</header>
+<main>
+  <section>
+    <h2 id="inboxTitle">Residence Manager inbox</h2>
+    <div class="chat" id="chat"></div>
+    <div class="composer">
+      <div class="row" id="quick"></div>
+      <div class="row" id="reqs"></div>
+      <form class="row" onsubmit="reply(event)">
+        <input type="text" id="reply" placeholder="Reply as the Residence Manager…" autocomplete="off">
+        <button class="b p">Send</button>
+      </form>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tickets & SLAs</h2>
+    <div class="body" id="tickets"></div>
+  </section>
+
+  <section>
+    <h2>Building simulator</h2>
+    <div class="group">
+      <h4>Gate · ANPR & visitor desk</h4>
+      <div class="row">
+        <input type="text" id="gname" value="Arjun Mehta">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="gdetail" value="Walk-in at Gate 2 · photo verified">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="b p" onclick="guest()">Guest arrives at gate</button>
+        <button class="b" onclick="post('/api/guest/clear',{community:C})">Clear</button>
+      </div>
+      <p class="meta" id="gstatus"></p>
+    </div>
+    <div class="group">
+      <h4 id="skyTitle">Sky Island · weather station</h4>
+      <div class="row"><label>Wind <b id="windv"></b> km/h</label></div>
+      <input type="range" id="wind" min="0" max="60" style="width:100%" oninput="sky()">
+      <div class="row" style="margin-top:8px">
+        <label>Capacity <input type="number" id="cap" style="width:72px" onchange="sky()"></label>
+        <span class="status" id="skystatus"></span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="skynote" placeholder="Notice to residents" onchange="sky(true)">
+      </div>
+      <p class="meta">Wind over 25 km/h limits access; over 40 closes it. Residents see it live, announced in advance.</p>
+    </div>
+    <div class="group">
+      <h4>Notice to residents · push</h4>
+      <div class="row"><input type="text" id="ntitle" value="Pool maintenance tomorrow"></div>
+      <div class="row" style="margin-top:8px"><input type="text" id="nbody" value="The clubhouse pool is closed 7–11 AM. The rooftop pool stays open."></div>
+      <div class="row" style="margin-top:8px"><button class="b p" onclick="post('/api/notice',{community:C,title:ntitle.value,body:nbody.value})">Send notice</button></div>
+    </div>
+  </section>
+</main>
+
+<script>
+let C = 'iris', V = -1, S = null, lastChatLen = {};
+const TECHS = [["Ravi Kumar","Electrician"],["Suresh Reddy","Plumber"],["Imran Khan","HVAC technician"],["Joseph D'Souza","Carpenter"]];
+const QUICK = {
+  iris: ["Of course, Ananya. Consider it done.", "I've booked it and added it to your plans.", "I'll have someone there shortly."],
+  wave: ["Sure, we're on it.", "Booked. You'll see it on Home.", "The team is on the way."]
+};
+const REQS = {
+  iris: [
+    {title:"Car wash", when:"Tomorrow · 7:00 AM", place:"Basement B2 · Bay 14", icon:"car", category:"Concierge", tech:"Valet team", techRole:"Car care"},
+    {title:"Sky Island · sunrise for two", when:"Sat · 6:00 AM", place:"Sky Island · East deck", icon:"sun.horizon", category:"Amenity", tech:"Meera Iyer", techRole:"Residence Manager"},
+  ],
+  wave: [
+    {title:"Car wash", when:"Tomorrow · 7:00 AM", place:"Basement 1 · Bay 212", icon:"car", category:"Concierge", tech:"Valet team", techRole:"Car care"},
+    {title:"Rooftop pool · 2 guests", when:"Sat · 6:00 AM", place:"Clubhouse rooftop", icon:"figure.pool.swim", category:"Amenity", tech:"Wave Concierge", techRole:"Concierge desk"},
+  ]
+};
+
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
+  C = b.dataset.c; document.body.dataset.c = C;
+  document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+  V = -1; render();
+});
+
+async function post(path, body) {
+  await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  poll();
+}
+function reply(e) { e.preventDefault(); const t = document.getElementById('reply'); if (!t.value.trim()) return; post('/api/chat', {community:C, from:'manager', text:t.value}); t.value=''; }
+function guest() { post('/api/guest', {community:C, name:gname.value, detail:gdetail.value}); }
+function sky(noteOnly) {
+  const w = +wind.value; windv.textContent = w;
+  const status = w > 40 ? 'closed' : w > 25 ? 'caution' : 'open';
+  const auto = {open:"Calm and clear.", caution:"Windy: the outer decks are closed, the inner garden is open.", closed:"Closed for high wind. We'll reopen as soon as it's safe."}[status];
+  const note = noteOnly ? skynote.value : auto;
+  if (!noteOnly) skynote.value = auto;
+  post('/api/sky', {community:C, windKmh:w, status, note, capacityNow:+cap.value});
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const time = ts => new Date(ts*1000).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+
+function ticketHTML(t) {
+  const due = t.createdTs + t.slaMinutes*60, left = Math.round((due - Date.now()/1000)/60);
+  const open = !['done','rated'].includes(t.status);
+  const sla = open ? `<span class="sla ${left<0?'late':''}">SLA ${left<0? 'missed · escalated to MAV & Raghava' : left+' min left'}</span>` : '';
+  const eta = t.etaTs && ['assigned','on_way'].includes(t.status) ? ` · ETA ${Math.max(0,Math.round((t.etaTs-Date.now()/1000)/60))} min` : '';
+  let actions = '';
+  if (t.status === 'raised') {
+    actions = `<div class="row" style="margin-top:8px">
+      <select id="tech-${t.id}">${TECHS.map(([n,r]) => `<option value="${esc(n)}|${esc(r)}" ${t.category==='Electrical'&&r==='Electrician'||t.category==='Plumbing'&&r==='Plumber'||t.category==='HVAC'&&r.startsWith('HVAC')||t.category==='Carpentry'&&r==='Carpenter'?'selected':''}>${esc(n)} · ${esc(r)}</option>`).join('')}</select>
+      <label>ETA <input type="number" id="eta-${t.id}" value="12" style="width:60px"> min</label>
+      <button class="b p" onclick="assign('${t.id}')">Assign</button></div>`;
+  } else if (t.status === 'assigned') {
+    actions = btns(t, [['on_way','On the way'],['arrived','Arrived'],['done','Mark fixed']]);
+  } else if (t.status === 'on_way') {
+    actions = btns(t, [['arrived','Arrived'],['done','Mark fixed']]);
+  } else if (t.status === 'arrived') {
+    actions = btns(t, [['done','Mark fixed (photo proof)']]);
+  }
+  return `<div class="ticket">
+    <div class="row" style="justify-content:space-between"><h3>${esc(t.title)}</h3><span class="pill ${t.status}">${t.status.replace('_',' ')}</span></div>
+    <div class="meta">${esc(t.location)} · ${esc(t.category)} · from ${t.source === '3d' ? '3D home' : 'chat'} · ${time(t.createdTs)}</div>
+    ${t.note ? `<div class="meta">“${esc(t.note)}”</div>` : ''}
+    <div class="meta">${t.tech ? esc(t.tech)+' · '+esc(t.techRole||'') : 'Unassigned'}${eta} ${t.rating ? ' · ' + '★'.repeat(t.rating) : ''}</div>
+    ${sla}${actions}</div>`;
+}
+function btns(t, list) { return `<div class="row" style="margin-top:8px">${list.map(([s,l]) => `<button class="b ${s==='done'?'p':''}" onclick="post('/api/tickets/${t.id}',{status:'${s}'})">${l}</button>`).join('')}</div>`; }
+function assign(id) {
+  const [tech, techRole] = document.getElementById('tech-'+id).value.split('|');
+  post('/api/tickets/'+id, {status:'assigned', tech, techRole, etaMinutes:+document.getElementById('eta-'+id).value});
+}
+
+function render() {
+  if (!S) return;
+  const w = S.worlds[C];
+  inboxTitle.textContent = C === 'iris' ? 'Residence Manager inbox · Meera Iyer → Ananya Rao, T2-3201' : 'Concierge desk inbox · Ananya Rao, T3-1904';
+  skyTitle.textContent = (C === 'iris' ? 'Sky Island' : 'Rooftop') + ' · weather station';
+  const seen = S.phone && S.phone.ts ? Math.round(Date.now()/1000 - S.phone.ts) : null;
+  const live = seen !== null && seen < 5;
+  ip.innerHTML = (S.ips.length ? `iPhone console URL: ${S.ips.map(i => `<code>http://${i}:${S.port}</code>`).join(' ')} · ` : '')
+    + `<b style="color:${live ? 'var(--good)' : 'var(--bad)'}">● iPhone ${live ? 'live' : seen === null ? 'not connected' : 'last seen ' + seen + 's ago'}</b>`;
+
+  const chat = document.getElementById('chat');
+  const atBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
+  chat.innerHTML = w.chat.length ? w.chat.map(m => `<div class="msg ${m.from}">${esc(m.text)}<small>${m.from === 'resident' ? 'Ananya' : m.from === 'manager' ? 'You' : ''} ${time(m.ts)}</small></div>`).join('')
+    : '<div class="empty">No messages yet. The resident\'s requests appear here live.</div>';
+  if (atBottom || (lastChatLen[C]||0) !== w.chat.length) chat.scrollTop = chat.scrollHeight;
+  lastChatLen[C] = w.chat.length;
+
+  quick.innerHTML = QUICK[C].map(q => `<button class="b chip" onclick='post("/api/chat",{community:C,from:"manager",text:${JSON.stringify(q)}})'>${esc(q)}</button>`).join('');
+  reqs.innerHTML = '<span class="meta">Create request:</span>' + REQS[C].map((r,i) => `<button class="b chip p" onclick="post('/api/request', Object.assign({community:C}, REQS[C][${i}]))">+ ${esc(r.title)}</button>`).join('');
+
+  const ts = [...w.tickets].sort((a,b) => b.createdTs - a.createdTs);
+  tickets.innerHTML = ts.length ? ts.map(ticketHTML).join('') : '<div class="empty">No tickets. Requests from chat and the 3D home land here with their SLA.</div>';
+
+  const g = w.guest;
+  gstatus.innerHTML = g ? `${esc(g.name)}: <b>${g.status === 'waiting' ? 'waiting for resident' : g.status === 'approved' ? '✔ let in by resident · lift sent to lobby' : '✖ declined'}</b>` : 'No guest at the gate.';
+
+  if (document.activeElement !== wind) { wind.value = w.sky.windKmh; windv.textContent = w.sky.windKmh; }
+  if (document.activeElement !== cap) cap.value = w.sky.capacityNow;
+  if (document.activeElement !== skynote) skynote.value = w.sky.note;
+  skystatus.textContent = w.sky.status.toUpperCase();
+  skystatus.style.color = {open:'var(--good)', caution:'var(--warn)', closed:'var(--bad)'}[w.sky.status];
+}
+
+function renderPhone() {
+  const seen = S.phone && S.phone.ts ? Math.round(Date.now()/1000 - S.phone.ts) : null;
+  const live = seen !== null && seen < 5;
+  const b = document.querySelector('#ip b');
+  if (b) { b.style.color = live ? 'var(--good)' : 'var(--bad)'; b.textContent = '● iPhone ' + (live ? 'live' : seen === null ? 'not connected' : 'last seen ' + seen + 's ago'); }
+}
+async function poll() {
+  try {
+    const r = await fetch('/api/console'); const s = await r.json();
+    S = s; if (s.version !== V) { V = s.version; render(); } else { renderPhone(); }
+  } catch (e) {}
+}
+setInterval(poll, 1000);
+setInterval(() => { if (S) document.querySelectorAll('.ticket').length && render(); }, 15000); // refresh SLA/ETA minutes
+poll();
+</script>
+</body>
+</html>

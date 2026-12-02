@@ -1,0 +1,15 @@
+# build output
+MAV/.build/
+MAV/xtool/
+.build/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+
+# generated: run `npm install` in 3d/web, then `python 3d/scripts/pack_ios.py`
+3d/web/node_modules/
+MAV/Sources/MAV/Resources/Flat3D/
+
+# QA renders (regenerate from the viewer)
+3d/build/compare/

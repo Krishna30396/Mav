@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#f4f1ec">
+<title>IRIS · Tower 1 · Flat D</title>
+<link rel="stylesheet" href="viewer.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<header class="bar top">
+  <div class="title">
+    <strong>IRIS</strong><span>Tower 1 · Flat D</span>
+  </div>
+  <div class="facts">6,605 sq ft · 4 bedrooms</div>
+</header>
+
+<nav class="bar bottom" aria-label="View options">
+  <div class="seg" role="radiogroup" aria-label="Fit-out">
+    <button role="radio" data-variant="bare" aria-checked="false">As handed over</button>
+    <button role="radio" data-variant="furnished" aria-checked="true">Furnished</button>
+  </div>
+  <div class="seg small" id="styles" role="radiogroup" aria-label="Style">
+    <button role="radio" data-style="raghava" aria-checked="true">Show flat</button>
+    <button role="radio" data-style="contemporary" aria-checked="false">Contemporary</button>
+    <button role="radio" data-style="warm" aria-checked="false">Warm walnut</button>
+  </div>
+  <div class="toggles">
+    <button class="chip" id="walls" aria-pressed="true" title="Cut walls to see inside">Cut walls</button>
+    <button class="chip" id="labels" aria-pressed="false">Rooms</button>
+    <button class="chip" id="top" aria-pressed="false">Plan view</button>
+    <button class="chip accent" id="walk">Walk in</button>
+  </div>
+</nav>
+
+<div class="walk-hud" aria-live="polite">
+  <div class="where"><span class="dot"></span><span id="walk-room">Entrance</span></div>
+  <div class="walk-actions">
+    <button class="chip" id="walk-rooms">Rooms</button>
+    <button class="chip" id="walk-light">Evening</button>
+    <button class="chip" id="walk-skip">Skip</button>
+    <button class="chip" id="walk-exit">Exit</button>
+  </div>
+  <div class="hint">Drag to look · tap the floor to step there</div>
+</div>
+
+<section id="rooms-sheet" hidden aria-label="Walk to a room">
+  <header><strong>Walk to</strong><button id="rooms-close" aria-label="Close">×</button></header>
+  <div id="rooms-list"></div>
+</section>
+
+<aside id="card" hidden>
+  <div class="k" id="card-room"></div>
+  <div class="t" id="card-name"></div>
+  <button id="card-report">Report a problem</button>
+  <button id="card-close" aria-label="Close">×</button>
+</aside>
+
+<div id="loading"><div class="ring"></div><div id="loading-text">Loading</div></div>
+
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

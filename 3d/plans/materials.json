@@ -1,0 +1,650 @@
+{
+ "materials": {
+  "wall_paint": {
+   "color": [
+    0.94,
+    0.925,
+    0.895
+   ],
+   "normal_texture": "white_plaster_rough_01",
+   "normal_scale": 0.35,
+   "scale_m": 2.5,
+   "roughness": 0.92
+  },
+  "floor_marble": {
+   "texture": "marble_01",
+   "scale_m": 2.4,
+   "roughness": 0.14
+  },
+  "floor_wood": {
+   "texture": "oak_wood_planks",
+   "scale_m": 2.0,
+   "roughness": 0.45,
+   "tint": [
+    0.92,
+    0.86,
+    0.8
+   ]
+  },
+  "floor_tile": {
+   "texture": "interior_tiles",
+   "scale_m": 1.2,
+   "roughness": 0.3
+  },
+  "floor_deck": {
+   "texture": "oak_wood_planks",
+   "scale_m": 2.4,
+   "tint": [
+    0.62,
+    0.48,
+    0.38
+   ],
+   "roughness": 0.7
+  },
+  "skirting": {
+   "color": [
+    0.95,
+    0.94,
+    0.92
+   ],
+   "roughness": 0.4
+  },
+  "glass": {
+   "color": [
+    0.86,
+    0.92,
+    0.94
+   ],
+   "roughness": 0.02,
+   "transmission": 1.0,
+   "alpha": 0.18
+  },
+  "aluminium": {
+   "color": [
+    0.16,
+    0.16,
+    0.17
+   ],
+   "roughness": 0.35,
+   "metallic": 1.0
+  },
+  "door_wood": {
+   "texture": "american_walnut_veneer",
+   "scale_m": 1.0,
+   "tint": [
+    1.05,
+    0.74,
+    0.5
+   ],
+   "roughness": 0.45
+  },
+  "door_frame": {
+   "texture": "american_walnut_veneer",
+   "scale_m": 1.0,
+   "tint": [
+    0.95,
+    0.66,
+    0.44
+   ],
+   "roughness": 0.45
+  },
+  "fixture_white": {
+   "color": [
+    0.97,
+    0.97,
+    0.96
+   ],
+   "roughness": 0.3
+  },
+  "metal_dark": {
+   "color": [
+    0.08,
+    0.08,
+    0.08
+   ],
+   "roughness": 0.4,
+   "metallic": 1.0
+  },
+  "stone": {
+   "texture": "marble_01",
+   "scale_m": 1.0,
+   "roughness": 0.15
+  },
+  "terrazzo": {
+   "texture": "terrazzo_tiles",
+   "scale_m": 1.0,
+   "roughness": 0.3
+  },
+  "uph_boucle": {
+   "color": [
+    0.9,
+    0.87,
+    0.82
+   ],
+   "normal_texture": "wool_boucle",
+   "normal_scale": 0.9,
+   "scale_m": 0.5,
+   "roughness": 0.95
+  },
+  "uph_linen_terracotta": {
+   "color": [
+    0.5,
+    0.29,
+    0.21
+   ],
+   "normal_texture": "rough_linen",
+   "normal_scale": 0.9,
+   "scale_m": 0.5,
+   "roughness": 0.95
+  },
+  "uph_linen_olive": {
+   "color": [
+    0.36,
+    0.37,
+    0.26
+   ],
+   "normal_texture": "rough_linen",
+   "normal_scale": 0.9,
+   "scale_m": 0.5,
+   "roughness": 0.95
+  },
+  "wood_oak": {
+   "texture": "white_oak_veneer",
+   "scale_m": 1.0,
+   "roughness": 0.45
+  },
+  "wood_walnut": {
+   "texture": "american_walnut_veneer",
+   "scale_m": 1.0,
+   "roughness": 0.4,
+   "tint": [
+    0.8,
+    0.6,
+    0.44
+   ]
+  },
+  "metal_black": {
+   "color": [
+    0.06,
+    0.06,
+    0.06
+   ],
+   "roughness": 0.45,
+   "metallic": 1.0
+  },
+  "metal_brass": {
+   "color": [
+    0.78,
+    0.6,
+    0.34
+   ],
+   "roughness": 0.3,
+   "metallic": 1.0
+  },
+  "bedding_white": {
+   "color": [
+    0.95,
+    0.95,
+    0.93
+   ],
+   "normal_texture": "rough_linen",
+   "normal_scale": 0.9,
+   "scale_m": 0.6,
+   "roughness": 0.95
+  },
+  "bedding_ivory": {
+   "color": [
+    0.93,
+    0.89,
+    0.8
+   ],
+   "normal_texture": "rough_linen",
+   "normal_scale": 0.9,
+   "scale_m": 0.6,
+   "roughness": 0.95
+  },
+  "throw_sand": {
+   "color": [
+    0.78,
+    0.69,
+    0.56
+   ],
+   "normal_texture": "wool_boucle",
+   "normal_scale": 0.9,
+   "scale_m": 0.4,
+   "roughness": 0.95
+  },
+  "throw_rust": {
+   "color": [
+    0.45,
+    0.23,
+    0.15
+   ],
+   "normal_texture": "wool_boucle",
+   "normal_scale": 0.9,
+   "scale_m": 0.4,
+   "roughness": 0.95
+  },
+  "rug_light": {
+   "color": [
+    0.86,
+    0.83,
+    0.78
+   ],
+   "normal_texture": "poly_wool_herringbone",
+   "normal_scale": 0.9,
+   "scale_m": 0.8,
+   "roughness": 0.95
+  },
+  "rug_warm": {
+   "color": [
+    0.56,
+    0.49,
+    0.41
+   ],
+   "normal_texture": "poly_wool_herringbone",
+   "normal_scale": 0.9,
+   "scale_m": 0.8,
+   "roughness": 0.95
+  },
+  "shade_linen": {
+   "color": [
+    0.95,
+    0.92,
+    0.85
+   ],
+   "normal_texture": "rough_linen",
+   "normal_scale": 0.9,
+   "scale_m": 0.4,
+   "roughness": 0.95
+  },
+  "curtain_linen": {
+   "color": [
+    0.93,
+    0.91,
+    0.86
+   ],
+   "normal_texture": "rough_linen",
+   "normal_scale": 0.9,
+   "scale_m": 0.8,
+   "roughness": 0.95
+  },
+  "curtain_ivory": {
+   "color": [
+    0.88,
+    0.82,
+    0.7
+   ],
+   "normal_texture": "rough_linen",
+   "normal_scale": 0.9,
+   "scale_m": 0.8,
+   "roughness": 0.95
+  },
+  "screen_black": {
+   "color": [
+    0.02,
+    0.02,
+    0.025
+   ],
+   "roughness": 0.08
+  },
+  "cabinet_white": {
+   "color": [
+    0.93,
+    0.92,
+    0.9
+   ],
+   "roughness": 0.35
+  },
+  "glass_black": {
+   "color": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "roughness": 0.05
+  },
+  "ceramic_white": {
+   "color": [
+    0.97,
+    0.97,
+    0.96
+   ],
+   "roughness": 0.08
+  },
+  "chrome": {
+   "color": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "roughness": 0.08,
+   "metallic": 1.0
+  },
+  "mirror": {
+   "color": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "roughness": 0.02,
+   "metallic": 1.0
+  },
+  "stone_warm": {
+   "texture": "marble_01",
+   "scale_m": 1.0,
+   "tint": [
+    0.93,
+    0.88,
+    0.8
+   ],
+   "roughness": 0.15
+  },
+  "quartz_white": {
+   "color": [
+    0.93,
+    0.925,
+    0.91
+   ],
+   "normal_texture": "marble_01",
+   "normal_scale": 0.05,
+   "scale_m": 1.0,
+   "roughness": 0.18
+  },
+  "quartz_warm": {
+   "color": [
+    0.82,
+    0.76,
+    0.67
+   ],
+   "normal_texture": "marble_01",
+   "normal_scale": 0.05,
+   "scale_m": 1.0,
+   "roughness": 0.2
+  },
+  "ceiling_white": {
+   "color": [
+    0.95,
+    0.945,
+    0.93
+   ],
+   "roughness": 0.9
+  },
+  "leather_cognac": {
+   "texture": "leather_white",
+   "scale_m": 0.5,
+   "tint": [
+    0.47,
+    0.24,
+    0.12
+   ],
+   "roughness": 0.42
+  },
+  "fabric_grey": {
+   "color": [
+    0.58,
+    0.57,
+    0.55
+   ],
+   "normal_texture": "wool_boucle",
+   "normal_scale": 0.7,
+   "scale_m": 0.5,
+   "roughness": 0.95
+  },
+  "fabric_grey_dark": {
+   "color": [
+    0.36,
+    0.35,
+    0.34
+   ],
+   "normal_texture": "rough_linen",
+   "normal_scale": 0.7,
+   "scale_m": 0.5,
+   "roughness": 0.95
+  },
+  "granite_black": {
+   "color": [
+    0.05,
+    0.046,
+    0.042
+   ],
+   "normal_texture": "terrazzo_tiles",
+   "normal_scale": 0.5,
+   "scale_m": 0.4,
+   "roughness": 0.5
+  },
+  "marble_white": {
+   "color": [
+    0.95,
+    0.945,
+    0.935
+   ],
+   "normal_texture": "marble_01",
+   "normal_scale": 0.04,
+   "scale_m": 1.0,
+   "roughness": 0.1
+  },
+  "rug_brown": {
+   "color": [
+    0.4,
+    0.29,
+    0.21
+   ],
+   "normal_texture": "poly_wool_herringbone",
+   "normal_scale": 1.0,
+   "scale_m": 0.6,
+   "roughness": 1.0
+  },
+  "curtain_beige": {
+   "color": [
+    0.8,
+    0.74,
+    0.62
+   ],
+   "normal_texture": "rough_linen",
+   "normal_scale": 0.9,
+   "scale_m": 0.8,
+   "roughness": 0.95
+  },
+  "wenge": {
+   "texture": "american_walnut_veneer",
+   "scale_m": 1.0,
+   "tint": [
+    0.42,
+    0.3,
+    0.24
+   ],
+   "roughness": 0.4
+  },
+  "floor_stone_grey": {
+   "texture": "marble_01",
+   "scale_m": 2.4,
+   "tint": [
+    0.86,
+    0.86,
+    0.85
+   ],
+   "roughness": 0.16
+  },
+  "cabinet_grey": {
+   "color": [
+    0.82,
+    0.81,
+    0.79
+   ],
+   "roughness": 0.4
+  },
+  "floor_marble_bath": {
+   "texture": "marble_01",
+   "scale_m": 1.2,
+   "tint": [
+    0.97,
+    0.96,
+    0.95
+   ],
+   "roughness": 0.12
+  },
+  "floor_tile_matte": {
+   "color": [
+    0.8,
+    0.78,
+    0.75
+   ],
+   "normal_texture": "interior_tiles",
+   "normal_scale": 0.15,
+   "scale_m": 1.2,
+   "roughness": 0.75
+  },
+  "teak": {
+   "texture": "american_walnut_veneer",
+   "scale_m": 1.0,
+   "tint": [
+    1.05,
+    0.74,
+    0.5
+   ],
+   "roughness": 0.45
+  },
+  "marble_clad": {
+   "texture": "slab_calacatta",
+   "scale_m": 2.4,
+   "roughness": 0.1,
+   "tint": [
+    1.0,
+    0.98,
+    0.95
+   ]
+  },
+  "tile_large": {
+   "texture": "tile_large_wall",
+   "scale_m": 2.4,
+   "roughness": 0.3
+  },
+  "tile_dado": {
+   "color": [
+    0.92,
+    0.92,
+    0.9
+   ],
+   "roughness": 0.2
+  },
+  "fabric_kids": {
+   "color": [
+    0.62,
+    0.7,
+    0.74
+   ],
+   "normal_texture": "rough_linen",
+   "normal_scale": 0.8,
+   "scale_m": 0.5,
+   "roughness": 0.95
+  },
+  "throw_kids": {
+   "color": [
+    0.86,
+    0.72,
+    0.52
+   ],
+   "normal_texture": "wool_boucle",
+   "normal_scale": 0.6,
+   "scale_m": 0.4,
+   "roughness": 0.95
+  },
+  "oak_pale": {
+   "texture": "white_oak_veneer",
+   "tint": [
+    1.3,
+    1.2,
+    1.05
+   ],
+   "scale_m": 1.2,
+   "roughness": 0.5
+  },
+  "suede_brown": {
+   "color": [
+    0.36,
+    0.24,
+    0.16
+   ],
+   "roughness": 0.97,
+   "normal_texture": "wool_boucle",
+   "normal_scale": 0.22,
+   "scale_m": 0.35
+  },
+  "tile_charcoal_wall": {
+   "texture": "tile_charcoal",
+   "scale_m": 2.4,
+   "roughness": 0.3
+  },
+  "tile_grey_wall": {
+   "texture": "tile_grey",
+   "scale_m": 2.4,
+   "roughness": 0.3
+  },
+  "floor_marble_crema": {
+   "texture": "marble_crema",
+   "scale_m": 2.4,
+   "roughness": 0.08,
+   "tint": [
+    0.99,
+    0.93,
+    0.84
+   ]
+  },
+  "floor_marble_pooja": {
+   "texture": "marble_pooja",
+   "scale_m": 2.4,
+   "roughness": 0.08
+  },
+  "slab_calacatta": {
+   "texture": "slab_calacatta",
+   "scale_m": 2.4,
+   "roughness": 0.12
+  },
+  "floor_wetk": {
+   "texture": "tile_wetk",
+   "scale_m": 2.4,
+   "roughness": 0.55,
+   "tint": [
+    0.98,
+    0.97,
+    0.96
+   ]
+  },
+  "tile_wetk_wall": {
+   "texture": "tile_wetk_wall",
+   "scale_m": 2.4,
+   "roughness": 0.15
+  },
+  "floor_utility": {
+   "texture": "tile_utility",
+   "scale_m": 2.4,
+   "roughness": 0.8,
+   "tint": [
+    0.9,
+    0.88,
+    0.86
+   ]
+  },
+  "floor_marble_ivory": {
+   "texture": "marble_ivory",
+   "scale_m": 2.4,
+   "roughness": 0.06,
+   "tint": [
+    1.0,
+    0.96,
+    0.9
+   ]
+  },
+  "skirting_marble": {
+   "texture": "marble_ivory",
+   "scale_m": 2.4,
+   "roughness": 0.1,
+   "tint": [
+    0.9,
+    0.84,
+    0.76
+   ]
+  }
+ }
+}

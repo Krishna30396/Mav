@@ -1,0 +1,1728 @@
+{
+ "_note": "Placements read from the furnished brochure plan (Tower 1, flat D). 'px' = image pixel position of the piece's footprint centre; converted with px_frame. rot = degrees about Z; every piece's front faces -Y (south) at rot 0, so rot 180 faces north, 90 faces east, -90 faces west. Fixed items (fixed: true) are part of the handover shell and appear in every variant.",
+ "px_frame": {
+  "scale": 26.3,
+  "x0": 150,
+  "y0": 1350
+ },
+ "styles": {
+  "raghava": {
+   "label": "Raghava show flat",
+   "roles": {
+    "upholstery": "fabric_grey",
+    "legs": "metal_black",
+    "frame": "wenge",
+    "headboard": "fabric_grey",
+    "mattress": "bedding_white",
+    "bedding": "bedding_white",
+    "pillow": "bedding_white",
+    "throw": "fabric_grey_dark",
+    "wood": "wenge",
+    "metal": "metal_black",
+    "carcass": "cabinet_white",
+    "door": "wenge",
+    "handle": "metal_black",
+    "top": "marble_white",
+    "base": "metal_black",
+    "rug": "rug_brown",
+    "shade": "shade_linen",
+    "screen": "screen_black",
+    "fabric": "curtain_beige",
+    "cabinet": "cabinet_white",
+    "worktop": "granite_black",
+    "glass_black": "glass_black",
+    "ceramic": "ceramic_white",
+    "chrome": "chrome",
+    "mirror": "mirror",
+    "glass": "glass"
+   },
+   "asset_tints": {
+    "dining_chair_02": "flat:#b1aba3",
+    "modern_arm_chair_01": "flat:#a29c94",
+    "modern_coffee_table_01": "#5a4638"
+   }
+  },
+  "contemporary": {
+   "label": "Contemporary",
+   "roles": {
+    "upholstery": "uph_boucle",
+    "legs": "metal_black",
+    "frame": "wood_oak",
+    "headboard": "uph_boucle",
+    "mattress": "bedding_white",
+    "bedding": "bedding_white",
+    "pillow": "bedding_white",
+    "throw": "throw_sand",
+    "wood": "wood_oak",
+    "metal": "metal_black",
+    "carcass": "cabinet_white",
+    "door": "wood_oak",
+    "handle": "metal_black",
+    "top": "quartz_white",
+    "base": "metal_black",
+    "rug": "rug_light",
+    "shade": "shade_linen",
+    "screen": "screen_black",
+    "fabric": "curtain_linen",
+    "cabinet": "cabinet_white",
+    "worktop": "quartz_white",
+    "glass_black": "glass_black",
+    "ceramic": "ceramic_white",
+    "chrome": "chrome",
+    "mirror": "mirror",
+    "glass": "glass"
+   }
+  },
+  "warm": {
+   "label": "Warm walnut",
+   "roles": {
+    "upholstery": "uph_linen_terracotta",
+    "legs": "metal_brass",
+    "frame": "wood_walnut",
+    "headboard": "uph_linen_olive",
+    "mattress": "bedding_white",
+    "bedding": "bedding_ivory",
+    "pillow": "bedding_ivory",
+    "throw": "throw_rust",
+    "wood": "wood_walnut",
+    "metal": "metal_brass",
+    "carcass": "wood_walnut",
+    "door": "wood_walnut",
+    "handle": "metal_brass",
+    "top": "quartz_warm",
+    "base": "wood_walnut",
+    "rug": "rug_warm",
+    "shade": "shade_linen",
+    "screen": "screen_black",
+    "fabric": "curtain_ivory",
+    "cabinet": "wood_walnut",
+    "worktop": "quartz_warm",
+    "glass_black": "glass_black",
+    "ceramic": "ceramic_white",
+    "chrome": "metal_brass",
+    "mirror": "mirror",
+    "glass": "glass"
+   }
+  }
+ },
+ "furniture": [
+  {
+   "id": "drawing_rug",
+   "kind": "rug",
+   "params": {
+    "width": 3.2,
+    "depth": 2.6
+   },
+   "px": [
+    252,
+    953
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (drawing, brochure plan)"
+  },
+  {
+   "id": "drawing_sofa_n",
+   "kind": "sofa_3seat",
+   "params": {
+    "width": 2.2
+   },
+   "px": [
+    252,
+    904
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (drawing, brochure plan)"
+  },
+  {
+   "id": "drawing_sofa_s",
+   "kind": "sofa_3seat",
+   "params": {
+    "width": 2.2
+   },
+   "px": [
+    252,
+    1004
+   ],
+   "rot": 180,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (drawing, brochure plan)"
+  },
+  {
+   "id": "drawing_table",
+   "asset": "coffee_table_round_01",
+   "px": [
+    252,
+    953
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (drawing, brochure plan)"
+  },
+  {
+   "id": "drawing_chair_1",
+   "asset": "modern_arm_chair_01",
+   "px": [
+    298,
+    925
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (drawing, brochure plan)"
+  },
+  {
+   "id": "drawing_chair_2",
+   "asset": "modern_arm_chair_01",
+   "px": [
+    298,
+    982
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (drawing, brochure plan)"
+  },
+  {
+   "id": "drawing_plant",
+   "asset": "potted_plant_01",
+   "px": [
+    206,
+    896
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (drawing, brochure plan)"
+  },
+  {
+   "id": "drawing_lamp",
+   "kind": "floor_lamp",
+   "params": {},
+   "px": [
+    206,
+    1010
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (drawing, brochure plan)"
+  },
+  {
+   "id": "tv_sofa",
+   "kind": "sectional_sofa",
+   "params": {
+    "width": 3.0,
+    "depth": 2.2
+   },
+   "px": [
+    400,
+    912
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (TV lounge, brochure plan)"
+  },
+  {
+   "id": "tv_table",
+   "asset": "coffee_table_round_01",
+   "px": [
+    416,
+    945
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (TV lounge, brochure plan)"
+  },
+  {
+   "id": "tv_chair",
+   "asset": "mid_century_lounge_chair",
+   "px": [
+    458,
+    960
+   ],
+   "rot": -120,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (TV lounge, brochure plan)"
+  },
+  {
+   "id": "tv_unit",
+   "kind": "tv_unit",
+   "params": {
+    "width": 2.2
+   },
+   "px": [
+    414,
+    1012
+   ],
+   "rot": 180,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (TV lounge, brochure plan)"
+  },
+  {
+   "id": "living_rug",
+   "kind": "rug",
+   "params": {
+    "width": 6.2,
+    "depth": 3.0
+   },
+   "px": [
+    418,
+    1102
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "living_sofa_w",
+   "kind": "sofa_3seat",
+   "params": {
+    "width": 2.6
+   },
+   "px": [
+    333,
+    1108
+   ],
+   "rot": 90,
+   "style_roles": {
+    "raghava": {
+     "upholstery": "leather_cognac"
+    }
+   },
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "living_sofa_e",
+   "kind": "sofa_3seat",
+   "params": {
+    "width": 2.6
+   },
+   "px": [
+    500,
+    1108
+   ],
+   "rot": -90,
+   "style_roles": {
+    "raghava": {
+     "upholstery": "leather_cognac"
+    }
+   },
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "living_sofa_s",
+   "kind": "sofa_3seat",
+   "params": {
+    "width": 2.8
+   },
+   "px": [
+    418,
+    1150
+   ],
+   "rot": 180,
+   "style_roles": {
+    "raghava": {
+     "upholstery": "leather_cognac"
+    }
+   },
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "living_table_1",
+   "asset": "modern_coffee_table_01",
+   "px": [
+    384,
+    1103
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "living_table_2",
+   "asset": "modern_coffee_table_01",
+   "px": [
+    446,
+    1103
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "living_side",
+   "asset": "side_table_01",
+   "px": [
+    333,
+    1072
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "living_plant_1",
+   "asset": "potted_plant_02",
+   "px": [
+    272,
+    1030
+   ],
+   "rot": 0
+  },
+  {
+   "id": "living_plant_2",
+   "asset": "potted_plant_01",
+   "px": [
+    272,
+    1158
+   ],
+   "rot": 0
+  },
+  {
+   "id": "living_vase",
+   "asset": "brass_vase_01",
+   "px": [
+    446,
+    1103
+   ],
+   "z": 0.42,
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "living_curtains",
+   "kind": "curtains",
+   "params": {
+    "width": 4.8,
+    "height": 2.75
+   },
+   "px": [
+    266,
+    1094
+   ],
+   "rot": 90
+  },
+  {
+   "id": "dining_rug",
+   "kind": "rug",
+   "params": {
+    "width": 4.4,
+    "depth": 3.3
+   },
+   "px": [
+    599,
+    1125
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_table",
+   "kind": "dining_table",
+   "params": {
+    "seats": 10,
+    "width": 2.8,
+    "depth": 1.1
+   },
+   "px": [
+    599,
+    1125
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_console",
+   "asset": "modern_wooden_cabinet",
+   "px": [
+    656,
+    1125
+   ],
+   "rot": -90,
+   "scale": 0.85,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_diya",
+   "asset": "brass_diya_lantern",
+   "px": [
+    599,
+    1125
+   ],
+   "z": 0.76,
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "sitout_s_table",
+   "kind": "dining_table",
+   "params": {
+    "seats": 6,
+    "width": 1.8,
+    "depth": 0.9
+   },
+   "px": [
+    571,
+    1282
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_s_plant",
+   "asset": "potted_plant_04",
+   "px": [
+    650,
+    1245
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_w_chair_1",
+   "asset": "mid_century_lounge_chair",
+   "px": [
+    184,
+    1040
+   ],
+   "rot": 150,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_w_chair_2",
+   "asset": "mid_century_lounge_chair",
+   "px": [
+    234,
+    1040
+   ],
+   "rot": -150,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_w_side",
+   "asset": "side_table_01",
+   "px": [
+    209,
+    1032
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_w_sofa",
+   "kind": "sofa_3seat",
+   "params": {
+    "width": 2.0
+   },
+   "px": [
+    207,
+    1152
+   ],
+   "rot": 180,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_w_chair_3",
+   "asset": "modern_arm_chair_01",
+   "px": [
+    170,
+    1116
+   ],
+   "rot": 120,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_w_chair_4",
+   "asset": "modern_arm_chair_01",
+   "px": [
+    246,
+    1116
+   ],
+   "rot": -120,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_w_plant",
+   "asset": "potted_plant_02",
+   "px": [
+    160,
+    1160
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed3_bed",
+   "kind": "bed",
+   "params": {
+    "size": "queen"
+   },
+   "px": [
+    272,
+    1250
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed3_side_1",
+   "kind": "bedside_table",
+   "params": {},
+   "px": [
+    294,
+    1213
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed3_side_2",
+   "kind": "bedside_table",
+   "params": {},
+   "px": [
+    294,
+    1287
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed3_desk",
+   "kind": "study_desk",
+   "params": {
+    "width": 1.2
+   },
+   "px": [
+    220,
+    1192
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed3_rug",
+   "kind": "rug",
+   "params": {
+    "width": 2.4,
+    "depth": 1.7
+   },
+   "px": [
+    258,
+    1250
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed3_curtains",
+   "kind": "curtains",
+   "params": {
+    "width": 2.2,
+    "height": 2.7
+   },
+   "px": [
+    253,
+    1296
+   ],
+   "rot": 180,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed2_bed",
+   "kind": "bed",
+   "params": {
+    "size": "queen"
+   },
+   "px": [
+    499,
+    1240
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed2_side_1",
+   "kind": "bedside_table",
+   "params": {},
+   "px": [
+    522,
+    1203
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed2_side_2",
+   "kind": "bedside_table",
+   "params": {},
+   "px": [
+    522,
+    1277
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed2_wardrobe",
+   "kind": "wardrobe",
+   "params": {
+    "width": 2.4,
+    "doors": 4
+   },
+   "px": [
+    439,
+    1236
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed2_chair",
+   "asset": "modern_arm_chair_01",
+   "px": [
+    455,
+    1290
+   ],
+   "rot": 45,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed2_curtains",
+   "kind": "curtains",
+   "params": {
+    "width": 2.6,
+    "height": 2.7
+   },
+   "px": [
+    479,
+    1296
+   ],
+   "rot": 180,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed4_wardrobe",
+   "kind": "wardrobe",
+   "params": {
+    "width": 2.8,
+    "doors": 4
+   },
+   "px": [
+    608,
+    1011
+   ],
+   "rot": 180,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (bedroom 4, brochure plan)"
+  },
+  {
+   "id": "bed4_desk",
+   "kind": "study_desk",
+   "params": {
+    "width": 1.1
+   },
+   "px": [
+    550,
+    912
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (bedroom 4, brochure plan)"
+  },
+  {
+   "id": "bed4_curtains",
+   "kind": "curtains",
+   "params": {
+    "width": 2.4,
+    "height": 2.7
+   },
+   "px": [
+    600,
+    892
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (bedroom 4, brochure plan)"
+  },
+  {
+   "id": "mbed_bed",
+   "kind": "bed",
+   "params": {
+    "size": "king"
+   },
+   "px": [
+    783,
+    1266
+   ],
+   "rot": 180,
+   "skip": true,
+   "_skip_why": "replaced by web/room_mbed.js (brochure Guest Room)"
+  },
+  {
+   "id": "mbed_side_1",
+   "kind": "bedside_table",
+   "params": {},
+   "px": [
+    752,
+    1290
+   ],
+   "rot": 180,
+   "skip": true,
+   "_skip_why": "replaced by web/room_mbed.js (brochure Guest Room)"
+  },
+  {
+   "id": "mbed_side_2",
+   "kind": "bedside_table",
+   "params": {},
+   "px": [
+    820,
+    1290
+   ],
+   "rot": 180,
+   "skip": true,
+   "_skip_why": "replaced by web/room_mbed.js (brochure Guest Room)"
+  },
+  {
+   "id": "mbed_bench",
+   "kind": "sofa_3seat",
+   "params": {
+    "width": 1.8
+   },
+   "px": [
+    677,
+    1243
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_mbed.js (brochure Guest Room)"
+  },
+  {
+   "id": "mbed_chair",
+   "asset": "mid_century_lounge_chair",
+   "px": [
+    712,
+    1268
+   ],
+   "rot": 45
+  },
+  {
+   "id": "mbed_side_3",
+   "asset": "side_table_01",
+   "px": [
+    705,
+    1232
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_mbed.js (brochure Guest Room)"
+  },
+  {
+   "id": "mbed_dresser",
+   "px": [
+    786,
+    1193
+   ],
+   "rot": 0,
+   "kind": "tv_unit",
+   "params": {
+    "width": 1.8,
+    "tv": false
+   }
+  },
+  {
+   "id": "mbed_rug",
+   "kind": "rug",
+   "params": {
+    "width": 3.0,
+    "depth": 2.2
+   },
+   "px": [
+    775,
+    1240
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_mbed.js (brochure Guest Room)"
+  },
+  {
+   "id": "mbed_curtains",
+   "kind": "curtains",
+   "params": {
+    "width": 2.0,
+    "height": 2.7
+   },
+   "px": [
+    826,
+    1242
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_mbed.js (brochure Guest Room)"
+  },
+  {
+   "id": "mbed_balcony_1",
+   "asset": "modern_arm_chair_01",
+   "px": [
+    770,
+    1325
+   ],
+   "rot": 200
+  },
+  {
+   "id": "mbed_balcony_2",
+   "asset": "modern_arm_chair_01",
+   "px": [
+    805,
+    1325
+   ],
+   "rot": 160
+  },
+  {
+   "id": "closet_m_wardrobe_1",
+   "kind": "wardrobe",
+   "params": {
+    "width": 2.6,
+    "doors": 4
+   },
+   "px": [
+    717,
+    1153
+   ],
+   "rot": 0,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_msuite.js (master suite, brochure look)"
+  },
+  {
+   "id": "closet_m_wardrobe_2",
+   "kind": "wardrobe",
+   "params": {
+    "width": 2.4,
+    "doors": 4
+   },
+   "px": [
+    670,
+    1145
+   ],
+   "rot": 90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_msuite.js (master suite, brochure look)"
+  },
+  {
+   "id": "closet3_wardrobe",
+   "kind": "wardrobe",
+   "params": {
+    "width": 2.1,
+    "doors": 3
+   },
+   "px": [
+    337,
+    1179
+   ],
+   "rot": 0,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "closet2_wardrobe",
+   "kind": "wardrobe",
+   "params": {
+    "width": 2.0,
+    "doors": 3
+   },
+   "px": [
+    398,
+    1179
+   ],
+   "rot": 0,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "bed3_wardrobe",
+   "kind": "wardrobe",
+   "params": {
+    "width": 2.0,
+    "doors": 3
+   },
+   "px": [
+    207,
+    1258
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "kitchen_west",
+   "kind": "kitchen_run",
+   "params": {
+    "length": 2.8,
+    "uppers": true,
+    "tall_unit": true
+   },
+   "px": [
+    676,
+    985
+   ],
+   "rot": 90,
+   "fixed": true,
+   "skip": true
+  },
+  {
+   "id": "kitchen_hob_wall",
+   "kind": "kitchen_run",
+   "params": {
+    "length": 2.3,
+    "has_hob_at": 1.2,
+    "uppers": true
+   },
+   "px": [
+    740,
+    955
+   ],
+   "rot": 180,
+   "fixed": true,
+   "skip": true
+  },
+  {
+   "id": "kitchen_east",
+   "kind": "kitchen_run",
+   "params": {
+    "length": 3.4,
+    "has_sink_at": 1.3,
+    "uppers": false
+   },
+   "px": [
+    763,
+    1015
+   ],
+   "rot": -90,
+   "fixed": true,
+   "skip": true
+  },
+  {
+   "id": "kitchen_island",
+   "kind": "kitchen_run",
+   "params": {
+    "length": 1.8,
+    "uppers": false,
+    "depth": 0.9
+   },
+   "px": [
+    719,
+    1015
+   ],
+   "rot": 90,
+   "fixed": true,
+   "skip": true
+  },
+  {
+   "id": "kitchen_stool_1",
+   "asset": "SchoolChair_01",
+   "px": [
+    708,
+    1003
+   ],
+   "rot": 90,
+   "skip": true
+  },
+  {
+   "id": "wetk_run",
+   "kind": "kitchen_run",
+   "params": {
+    "length": 3.6,
+    "has_hob_at": 2.2,
+    "has_sink_at": 1.0,
+    "uppers": true
+   },
+   "px": [
+    720,
+    896
+   ],
+   "rot": 0,
+   "fixed": true,
+   "skip": true
+  },
+  {
+   "id": "toilet4_wc",
+   "kind": "wc_wallhung",
+   "params": {},
+   "px": [
+    492,
+    945
+   ],
+   "rot": 90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "toilet4_vanity",
+   "kind": "vanity_basin",
+   "params": {
+    "width": 1.0
+   },
+   "px": [
+    486,
+    905
+   ],
+   "rot": 90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "toilet4_shower",
+   "kind": "shower_enclosure",
+   "params": {
+    "width": 1.0,
+    "depth": 1.0
+   },
+   "px": [
+    515,
+    959
+   ],
+   "rot": 0,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "powder_wc",
+   "kind": "wc_wallhung",
+   "params": {},
+   "px": [
+    520,
+    1000
+   ],
+   "rot": -90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "powder_vanity",
+   "kind": "vanity_basin",
+   "params": {
+    "width": 0.8
+   },
+   "px": [
+    490,
+    1000
+   ],
+   "rot": 90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "mtoilet_wc",
+   "kind": "wc_wallhung",
+   "params": {},
+   "px": [
+    822,
+    1130
+   ],
+   "rot": -90,
+   "fixed": true
+  },
+  {
+   "id": "mtoilet_vanity",
+   "kind": "vanity_basin",
+   "params": {
+    "width": 1.6
+   },
+   "px": [
+    781,
+    1115
+   ],
+   "rot": 180,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_msuite.js (master suite, brochure look)"
+  },
+  {
+   "id": "mtoilet_shower",
+   "kind": "shower_enclosure",
+   "params": {
+    "width": 1.4,
+    "depth": 1.1
+   },
+   "px": [
+    776,
+    1165
+   ],
+   "rot": 0,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_msuite.js (master suite, brochure look)"
+  },
+  {
+   "id": "toilet3_wc",
+   "kind": "wc_wallhung",
+   "params": {},
+   "px": [
+    315,
+    1270
+   ],
+   "rot": 90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "toilet3_vanity",
+   "kind": "vanity_basin",
+   "params": {
+    "width": 0.9
+   },
+   "px": [
+    337,
+    1236
+   ],
+   "rot": 180,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "toilet3_shower",
+   "kind": "shower_enclosure",
+   "params": {
+    "width": 1.0,
+    "depth": 0.9
+   },
+   "px": [
+    350,
+    1286
+   ],
+   "rot": 0,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "toilet2_wc",
+   "kind": "wc_wallhung",
+   "params": {},
+   "px": [
+    420,
+    1270
+   ],
+   "rot": -90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "toilet2_vanity",
+   "kind": "vanity_basin",
+   "params": {
+    "width": 0.9
+   },
+   "px": [
+    398,
+    1236
+   ],
+   "rot": 180,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "toilet2_shower",
+   "kind": "shower_enclosure",
+   "params": {
+    "width": 1.0,
+    "depth": 0.9
+   },
+   "px": [
+    385,
+    1286
+   ],
+   "rot": 0,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "maidtoi_wc",
+   "kind": "wc_wallhung",
+   "params": {},
+   "px": [
+    820,
+    1090
+   ],
+   "rot": -90,
+   "fixed": true
+  },
+  {
+   "id": "utility_washer",
+   "kind": "kitchen_run",
+   "params": {
+    "length": 1.2,
+    "uppers": false
+   },
+   "px": [
+    782,
+    920
+   ],
+   "rot": 90,
+   "fixed": true,
+   "skip": true
+  },
+  {
+   "id": "dining_chair_w1",
+   "asset": "dining_chair_02",
+   "px": [
+    579.3,
+    1095.6
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_chair_w2",
+   "asset": "dining_chair_02",
+   "px": [
+    579.3,
+    1110.3
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_chair_w3",
+   "asset": "dining_chair_02",
+   "px": [
+    579.3,
+    1125.0
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_chair_w4",
+   "asset": "dining_chair_02",
+   "px": [
+    579.3,
+    1139.7
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_chair_w5",
+   "asset": "dining_chair_02",
+   "px": [
+    579.3,
+    1154.4
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_chair_e1",
+   "asset": "dining_chair_02",
+   "px": [
+    618.7,
+    1095.6
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_chair_e2",
+   "asset": "dining_chair_02",
+   "px": [
+    618.7,
+    1110.3
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_chair_e3",
+   "asset": "dining_chair_02",
+   "px": [
+    618.7,
+    1125.0
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_chair_e4",
+   "asset": "dining_chair_02",
+   "px": [
+    618.7,
+    1139.7
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "dining_chair_e5",
+   "asset": "dining_chair_02",
+   "px": [
+    618.7,
+    1154.4
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (living / dining, brochure plan)"
+  },
+  {
+   "id": "sitout_s_chair_w1",
+   "asset": "dining_chair_02",
+   "px": [
+    556,
+    1265
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_s_chair_w2",
+   "asset": "dining_chair_02",
+   "px": [
+    556,
+    1282
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_s_chair_w3",
+   "asset": "dining_chair_02",
+   "px": [
+    556,
+    1299
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_s_chair_e1",
+   "asset": "dining_chair_02",
+   "px": [
+    586,
+    1265
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_s_chair_e2",
+   "asset": "dining_chair_02",
+   "px": [
+    586,
+    1282
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "sitout_s_chair_e3",
+   "asset": "dining_chair_02",
+   "px": [
+    586,
+    1299
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "kids_bed_1",
+   "kind": "bed",
+   "params": {
+    "size": "single"
+   },
+   "px": [
+    633,
+    924
+   ],
+   "rot": -90,
+   "style_roles": {
+    "raghava": {
+     "headboard": "fabric_kids",
+     "throw": "throw_kids"
+    }
+   },
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (bedroom 4, brochure plan)"
+  },
+  {
+   "id": "kids_bed_2",
+   "kind": "bed",
+   "params": {
+    "size": "single"
+   },
+   "px": [
+    633,
+    986
+   ],
+   "rot": -90,
+   "style_roles": {
+    "raghava": {
+     "headboard": "fabric_kids",
+     "throw": "throw_kids"
+    }
+   },
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (bedroom 4, brochure plan)"
+  },
+  {
+   "id": "kids_side",
+   "kind": "bedside_table",
+   "params": {},
+   "px": [
+    652,
+    955
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (bedroom 4, brochure plan)"
+  },
+  {
+   "id": "kids_chair",
+   "kind": "study_chair",
+   "params": {},
+   "px": [
+    566,
+    912
+   ],
+   "rot": -90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (bedroom 4, brochure plan)"
+  },
+  {
+   "id": "kids_shelf",
+   "kind": "bookshelf",
+   "params": {
+    "width": 0.9
+   },
+   "px": [
+    547,
+    985
+   ],
+   "rot": 90,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (bedroom 4, brochure plan)"
+  },
+  {
+   "id": "kids_rug",
+   "kind": "rug",
+   "params": {
+    "width": 2.4,
+    "depth": 1.7
+   },
+   "px": [
+    598,
+    955
+   ],
+   "rot": 0,
+   "skip": true,
+   "_skip_why": "replaced by web/room_living.js (bedroom 4, brochure plan)"
+  },
+  {
+   "id": "toilet4_towel",
+   "kind": "towel_rail",
+   "params": {},
+   "px": [
+    488,
+    960
+   ],
+   "z": 1.0,
+   "rot": 90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "mtoilet_towel",
+   "kind": "towel_rail",
+   "params": {},
+   "px": [
+    826,
+    1160
+   ],
+   "z": 1.0,
+   "rot": -90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_msuite.js (master suite, brochure look)"
+  },
+  {
+   "id": "toilet3_towel",
+   "kind": "towel_rail",
+   "params": {},
+   "px": [
+    311,
+    1290
+   ],
+   "z": 1.0,
+   "rot": 90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  },
+  {
+   "id": "toilet2_towel",
+   "kind": "towel_rail",
+   "params": {},
+   "px": [
+    424,
+    1290
+   ],
+   "z": 1.0,
+   "rot": -90,
+   "fixed": true,
+   "skip": true,
+   "_skip_why": "replaced by web/room_rest.js (brochure plan)"
+  }
+ ],
+ "fixtures": [
+  {
+   "id": "pendant",
+   "type": "pendant",
+   "name": "Pendant light",
+   "room": "Dining",
+   "category": "Electrical",
+   "px": [
+    599,
+    1125
+   ],
+   "z": 1.78,
+   "r": 0.25,
+   "issues": [
+    "Not switching on",
+    "Flickering",
+    "Loose fitting"
+   ],
+   "proxy": true,
+   "w": 0.12,
+   "d": 2.2
+  },
+  {
+   "id": "ceiling",
+   "type": "panel",
+   "name": "Ceiling light",
+   "room": "Living",
+   "category": "Electrical",
+   "px": [
+    418,
+    1102
+   ],
+   "w": 1.2,
+   "d": 0.5,
+   "issues": [
+    "Not switching on",
+    "Flickering",
+    "Buzzing"
+   ]
+  },
+  {
+   "id": "mbed_light",
+   "type": "panel",
+   "name": "Ceiling light",
+   "room": "Master bedroom",
+   "category": "Electrical",
+   "px": [
+    760,
+    1240
+   ],
+   "w": 0.8,
+   "d": 0.8,
+   "issues": [
+    "Not switching on",
+    "Flickering",
+    "Buzzing"
+   ]
+  },
+  {
+   "id": "kitchen_light",
+   "type": "panel",
+   "name": "Kitchen light",
+   "room": "Kitchen",
+   "category": "Electrical",
+   "px": [
+    720,
+    1005
+   ],
+   "w": 1.0,
+   "d": 0.35,
+   "issues": [
+    "Not switching on",
+    "Flickering"
+   ]
+  },
+  {
+   "id": "drawing_light",
+   "type": "pendant",
+   "name": "Chandelier",
+   "room": "Drawing",
+   "category": "Electrical",
+   "px": [
+    257,
+    952
+   ],
+   "z": 2.2,
+   "r": 0.35,
+   "issues": [
+    "Not switching on",
+    "Bulb fused",
+    "Loose fitting"
+   ],
+   "proxy": true,
+   "w": 1.0,
+   "d": 1.0
+  }
+ ]
+}
