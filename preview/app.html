@@ -470,11 +470,13 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 .hm-row .chev { width: 15px; height: 15px; color: var(--soft); flex: none; }
 .hm-row:active { background: rgba(240,232,214,.04); }
 #ledgerBody .hm-row { --div: 16px; padding: 13px 14px 13px 16px; } #ledgerBody .hm-row small { white-space: normal; }
-/* the swap: the card's container travels up and grows into the hero's place. The photo inside it is already laid out
-   at its final size and place, so only the container's edges move: no fill colour, no fade, no resize */
-.hm-open { position: absolute; left: 0; top: 0; right: 0; z-index: 0; pointer-events: none; will-change: clip-path; contain: strict; }
-.hm-open .hm-m-img { position: absolute; left: 0; right: 0; top: 0; background-size: cover; background-position: center 42%; }
-.hm-open .hm-veil { bottom: auto; }
+/* the swap: one container moves. Its edges (and outline) travel between the card and the hero; the photo inside fills it
+   (cover), so the photo grows and shrinks with the container, and lands exactly on the hero's own photo */
+.hm-morph { position: absolute; z-index: 0; pointer-events: none; overflow: hidden; will-change: left, top, width, height;
+  background: linear-gradient(140deg, rgba(240,232,214,.035), rgba(240,232,214,0) 40%), #283022; box-shadow: 0 1px 0 rgba(0,0,0,.2), 0 18px 34px -22px rgba(0,0,0,.62); }
+.hm-morph .hm-m-img { position: absolute; inset: 0; background-size: cover; background-position: center 42%; }
+.hm-m-edge { position: absolute; inset: 0; border-radius: inherit; border: 1px solid rgba(240,232,214,.2); border-bottom-color: rgba(240,232,214,.09); pointer-events: none; }
+.hm-m-card { position: absolute; left: 0; top: 0; margin: 0 !important; box-sizing: border-box; border-radius: 22px; padding: 10px 12px 10px 10px; display: flex; align-items: center; gap: 13px; }
 .hm-ghost { position: absolute; z-index: 3; pointer-events: none; margin: 0 !important; }
 .hm-ghost, .hm-ghost * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }   /* leaving copies don't re-blur every frame */
 
@@ -554,6 +556,8 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 /* manager introduction */
 .intro { align-items: center; text-align: center; padding-top: 30px; gap: 0; }
 .intro .mono { --d: 84px; margin-bottom: 18px; }
+/* her own photo (supplied by the client) in place of the AR initials */
+.mono.me { background: url('../MAV/Sources/MAV/Resources/resident-portrait.jpg') center / cover; box-shadow: inset 0 0 0 1px rgba(205,185,157,.45), 0 6px 12px rgba(0,0,0,.35); }
 .intro .name { font-size: 26px; margin-top: 8px; } .intro .c-sub { margin-top: 4px; font-size: 13px; }
 .intro p { margin: 18px 6px 26px; font-size: 16px; line-height: 24px; color: var(--ink-2); }
 .intro .btn { width: 100%; flex: none; } .intro .btn + .btn { margin-top: 12px; }
@@ -758,7 +762,7 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
       <div class="h2-top">
         <span class="h2-place">IRIS</span>
         <div class="h2-right"><div class="h2-btn" onclick="tab('concierge')" aria-label="Messages"><i class="ic" data-i="bell"></i></div>
-        <div class="mono click" style="--d:36px" onclick="go('profile')">AR</div></div>
+        <div class="mono click me" style="--d:36px" onclick="go('profile')" aria-label="Profile"></div></div>
       </div>
       <div class="hm-gap"></div>
       <div class="hm-head" id="hmHead">
@@ -1344,52 +1348,69 @@ function swapHome() {
   if (S.swapping) return; S.swapping = 1;
   const home = $('home'), card = $('hmCard'), hero = $('hmHero'), hr = home.getBoundingClientRect();
   const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - hr.left, t: r.top - hr.top + home.scrollTop, w: r.width, h: r.height }; };
-  const ghost = (el) => { const b = box(el), g = el.cloneNode(true); g.removeAttribute('id'); g.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+  const strip = (g) => { g.removeAttribute('id'); g.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')); return g; };
+  const ghost = (el) => { const b = box(el), g = strip(el.cloneNode(true));
     g.classList.add('hm-ghost'); Object.assign(g.style, { left: b.l + 'px', top: b.t + 'px', width: b.w + 'px', height: b.h + 'px' }); home.appendChild(g); return g; };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MOVE = reduce ? 0 : 560, END = reduce ? 220 : 600, EASE = 'cubic-bezier(.45,0,.2,1)';
-  // opening = Sky Island → the tower: the card's container grows into the photo's place.
-  // closing = the tower → Sky Island: the photo's container shrinks back down into the card's place.
+  const MOVE = reduce ? 1 : 620, EASE = 'cubic-bezier(.33,0,.15,1)';
+  // opening = Sky Island → the tower: the card's container, outline and all, grows into the photo's place, its photo growing with it.
+  // closing = the tower → Sky Island: the photo's container shrinks back into the card's place, its outline returning.
   const opening = !S.resMode;
   const c0 = box(card), heroImgNow = $('hmImg').style.backgroundImage, cardImgNow = $('h2Thumb').style.backgroundImage;
-  // what is leaving: the card's own words and photo, the greeting, the tiles or sections
-  const gCard = ghost(card), gHead = ghost($('hmHead')), gBody = ghost($('hmBody'));
+  const oldCard = strip(card.cloneNode(true));
+  // what is leaving: the greeting and the tiles or sections (and, when closing, the Sky Island card)
+  const gHead = ghost($('hmHead')), gBody = ghost($('hmBody')), leaving = [gHead, gBody];
   gHead.querySelectorAll('.h2-greet,.h2-live').forEach((x) => { x.classList.add('in'); x.style.transition = 'none'; });
   gHead.querySelectorAll('.hm-sk,.hm-tw').forEach((x) => { x.style.visibility = x.classList.contains(S.resMode ? 'hm-tw' : 'hm-sk') ? 'visible' : 'hidden'; });
   gBody.querySelectorAll('.h2-tiles,.hm-list').forEach((x) => { x.style.display = x.classList.contains(S.resMode ? 'hm-list' : 'h2-tiles') ? (S.resMode ? 'flex' : 'grid') : 'none'; });
-  gCard.style.background = 'none';
-  [gCard, gHead, gBody].forEach((g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' }).finished.then(() => g.remove()));
+  if (!opening) leaving.push(ghost(card));
+  leaving.forEach((g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).finished.then(() => g.remove()));
   // the new state underneath
   S.resMode = !S.resMode; paintHomeCard();
-  const hb = box(hero), c1 = box(card), H = hb.h;
-  // opening: the old photo stays until it is covered. closing: the new photo is already there, under the shrinking one
+  const hb = box(hero), c1 = box(card), H = hb.h, big = { l: 0, t: 0, w: hb.w, h: H }, small = opening ? c0 : c1;
+  // opening: the Sky Island stays under the growing container until it is covered. closing: it is already there, revealed as the tower shrinks
   if (opening) $('hmImg').style.backgroundImage = heroImgNow;
-  // the moving container, with its photo laid out in the hero's box from the first frame (only its edges move)
-  const open = document.createElement('div'); open.className = 'hm-open';
-  open.style.height = Math.max(H, (opening ? c0 : c1).t + c0.h) + 'px';
-  open.innerHTML = '<div class="hm-m-img"></div><div class="hm-veil"></div>';
-  open.children[0].style.cssText = `height:${H}px;background-image:${opening ? cardImgNow : heroImgNow}`; open.children[1].style.height = H + 'px';
-  hero.after(open); card.style.visibility = 'hidden';
-  const ins = (b, r) => `inset(${b.t}px ${hb.w - b.l - b.w}px ${open.offsetHeight - b.t - b.h}px ${b.l}px round ${r}px)`;
-  const full = ins({ l: 0, t: 0, w: hb.w, h: H }, 0), small = ins(opening ? c0 : c1, 22);
-  open.animate([{ clipPath: opening ? small : full }, { clipPath: opening ? full : small }], { duration: Math.max(MOVE, 1), easing: EASE, fill: 'forwards' });
+  // the container: the card's glass and outline, the photo filling it (cover, so the photo grows and shrinks with it), the hero's veil
+  const m = document.createElement('div'); m.className = 'hm-morph';
+  m.innerHTML = '<div class="hm-m-img"></div><div class="hm-veil"></div><i class="hm-m-edge"></i>';
+  m.children[0].style.backgroundImage = opening ? cardImgNow : heroImgNow;
+  const inner = opening ? oldCard : strip(card.cloneNode(true));   // the card's own words, at the card's size, in the container's corner
+  inner.className = 'h2-res hm-m-card'; Object.assign(inner.style, { width: small.w + 'px', height: small.h + 'px' });
+  m.appendChild(inner); hero.after(m); card.style.visibility = 'hidden';
+  const rect = (b, r) => ({ left: b.l + 'px', top: b.t + 'px', width: b.w + 'px', height: b.h + 'px', borderRadius: r + 'px' });
+  const o = { duration: MOVE, easing: EASE, fill: 'forwards' };
+  const from = opening ? rect(small, 22) : rect(big, 0), to = opening ? rect(big, 0) : rect(small, 22);
+  const runs = [m.animate([from, to], o)];
+  // opening: the card's words give way to the photo early, the outline stays until the container has nearly filled the top.
+  // closing: the outline returns early, the photo gives way to the card's words as it lands.
+  const fade = (el, kf) => runs.push(el.animate(kf, o));
+  if (opening) {
+    fade(m.children[0], [{ opacity: 0 }, { opacity: 1, offset: .32 }, { opacity: 1 }]);
+    fade(m.children[1], [{ opacity: 0 }, { opacity: 1 }]);
+    fade(m.children[2], [{ opacity: 1 }, { opacity: 1, offset: .72 }, { opacity: 0 }]);
+    fade(inner, [{ opacity: 1 }, { opacity: 0, offset: .24 }, { opacity: 0 }]);
+  } else {
+    fade(m.children[0], [{ opacity: 1 }, { opacity: 1, offset: .88 }, { opacity: 0 }]);
+    fade(m.children[1], [{ opacity: 1 }, { opacity: 0 }]);
+    fade(m.children[2], [{ opacity: 0 }, { opacity: 1, offset: .28 }, { opacity: 1 }]);
+    fade(inner, [{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }]);
+  }
   const rise = (el, d) => el.animate([{ opacity: 0, transform: reduce ? 'none' : 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: reduce ? 200 : 440, delay: reduce ? 0 : d, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
-  rise($('hmHead'), opening ? 560 : 300);
-  (S.resMode ? [...$('hmList').children] : [...$('h2Tiles').children]).forEach((el, i) => rise(el, (opening ? 420 : 300) + i * 80));
-  setTimeout(() => {
-    $('hmImg').style.backgroundImage = opening ? cardImgNow : $('hmImg').style.backgroundImage;
+  rise($('hmHead'), opening ? 600 : 380);
+  (S.resMode ? [...$('hmList').children] : [...$('h2Tiles').children]).forEach((el, i) => rise(el, (opening ? 440 : 320) + i * 80));
+  runs[0].finished.then(() => {
+    if (opening) $('hmImg').style.backgroundImage = cardImgNow;   // the container has become the hero: same photo, same box
     card.style.visibility = '';
     if (opening) {
-      open.remove();
-      // the other place returns as a card
+      m.remove();
+      // the Sky Island returns as the card
       card.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: reduce ? 200 : 360, easing: 'cubic-bezier(.16,1,.3,1)' });
     } else {
-      // the shrunk container has landed in the card's place: the card takes over from it
-      card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
-      open.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' }).finished.then(() => open.remove());
+      // the container has landed as the card: the real card (with its frosted glass) takes over
+      m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished.then(() => m.remove());
     }
     S.swapping = 0;
-  }, END);
+  });
 }
 function openScan() {
   openSheet(`${sheetHead('Scan a code', 'Done')}<div style="text-align:center;padding:6px 4px 4px">
@@ -1428,7 +1449,7 @@ function renderWave() {
   const itin = (title, list, showDay) => list.length ? `<div class="sec"><span class="over">${title}</span><div class="itin">${list.map((p) => { const l = planLabel(p); return `<div class="when"><small>${showDay ? (p.dayWord || 'Tomorrow') : ''}</small><b>${p.time.split(' – ')[0]}</b></div><div class="what"><div class="c-title">${p.title}</div><div class="c-sub">${p.place || ''}</div>${l ? pill(l[0], l[1]) : ''}</div>`; }).join('')}</div></div>` : '';
   const today = all.filter((p) => !p.day), up = all.filter((p) => p.day);
   $('waveBody').innerHTML = `
-    <div class="w-hdr"><img src="${R}wave-logo-gold.png" alt="Wave by Raghava"><div class="row" style="gap:17px"><div class="bellbtn" onclick="tab('concierge')"><i class="ic" data-i="bell"></i></div><div class="mono click" style="--d:36px;margin-top:4px" onclick="go('profile')">AR</div></div></div>
+    <div class="w-hdr"><img src="${R}wave-logo-gold.png" alt="Wave by Raghava"><div class="row" style="gap:17px"><div class="bellbtn" onclick="tab('concierge')"><i class="ic" data-i="bell"></i></div><div class="mono click me" style="--d:36px;margin-top:4px" onclick="go('profile')" aria-label="Profile"></div></div></div>
     <div class="w-hero">
       <div class="stack"><span class="serif t-hero">${g},</span><span class="serif t-hero">${RESIDENT.first}.</span></div>
       <div class="home">${w.home}</div><div class="over st">${statusLine()}</div></div>
@@ -1769,7 +1790,7 @@ function answerQuery() {
 function renderProfile() {
   const w = Wd();
   $('profileBody').innerHTML = `<div class="top"><span></span><b>Profile</b><span class="link" onclick="backTo()">Done</span></div>
-    <div class="row"><div class="mono" style="--d:64px">AR</div><div><div class="serif" style="font-size:${S.world === 'wave' ? 24 : 30}px;line-height:33px">${RESIDENT.name}</div><div class="soft small" style="margin-top:4px">${RESIDENT.role} · ${w.home}</div><div class="faint small" style="margin-top:2px;font-variant-numeric:tabular-nums">${RESIDENT.phone}</div></div></div>
+    <div class="row"><div class="mono me" style="--d:64px"></div><div><div class="serif" style="font-size:${S.world === 'wave' ? 24 : 30}px;line-height:33px">${RESIDENT.name}</div><div class="soft small" style="margin-top:4px">${RESIDENT.role} · ${w.home}</div><div class="faint small" style="margin-top:2px;font-variant-numeric:tabular-nums">${RESIDENT.phone}</div></div></div>
     <div class="sec"><span class="over">Your homes</span>${Object.values(WORLDS).map((h) => `<div class="glass row ${h === w ? '' : 'click'}" style="padding:12px 18px 12px 12px;border-radius:var(--r-tile)" ${h === w ? '' : `onclick="setWorld('${h.id}')"`}><div class="photo g cool" style="width:56px;height:56px;border-radius:12px;flex:none;background-image:url('${P(h.thumb)}')"></div><div class="grow"><div class="t-head">${h.full}</div><div class="soft small">${h.home} · ${h.tier}</div></div>${h === w ? '<i class="ic" data-i="check" style="width:20px;height:20px;color:var(--champ)"></i>' : '<i class="ic chev" data-i="chevR"></i>'}</div>`).join('')}</div>
     <div class="sec"><span class="over">Family</span><div class="glass list">${w.family.map(([n, r]) => `<div class="prow"><div class="mono" style="--d:40px">${initialsOf(n)}</div><div class="grow"><div class="c-title">${n}</div><div class="c-sub">${r}</div></div></div>`).join('')}</div></div>
     <div class="sec"><span class="over">Vehicles</span><div class="glass list">${w.vehicles.map(([n, p, bay]) => `<div class="prow"><i class="ic" data-i="car"></i><div class="grow"><div class="c-title">${n}</div><div class="c-sub" style="font-variant-numeric:tabular-nums">${p}</div><div class="c-sub">${bay}</div></div></div>`).join('')}</div></div>

@@ -23,6 +23,8 @@ struct HomeView: View {
     @State private var cardTops: [Bool: CGFloat] = [:]
     /// The shrinking container fades into the card once it lands (closing only).
     @State private var openFade: Double = 1
+    /// true while the card grows into the top, false while the top shrinks back into the card
+    @State private var morphOpening = true
     @State private var cardShown = true
     @State private var swapping = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -129,7 +131,7 @@ struct HomeView: View {
             .buttonStyle(PressStyle())
             .accessibilityLabel("Messages from \(c.manager.short)")
             Button { showProfile = true } label: {
-                Monogram(initials: store.residentName.initials, size: 36)
+                ResidentAvatar(size: 36)
                     .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             }
             .accessibilityLabel("Profile and homes")
@@ -150,27 +152,24 @@ struct HomeView: View {
                     removal: .opacity.animation(.easeIn(duration: 0.15)))
     }
 
-    /// The hero photo, and (during a swap) the card opening over it. The opening container's photo is laid out at its
-    /// final size from the first frame; only the container's edge moves (RevealShape), so nothing resizes while it opens.
+    /// The hero photo, and (during a swap) the one container travelling between the card and the hero: its outline and
+    /// glass are the card's, and its photo fills it, so the photo grows (or shrinks) with the container and lands exactly
+    /// on the hero's own photo.
     private func photoLayer(card: CGRect, width: CGFloat) -> some View {
         // ends just under the card's top edge, cut at the same height in both views (whichever card sits higher)
         let top = min(card.minY, cardTops.values.min() ?? card.minY)
         let hero = CGRect(x: 0, y: 0, width: width, height: top + 6)
-        // during a swap the old photo keeps its size and place; it never resizes under the opening
+        // during a swap the photo underneath keeps its size and place
         let held = CGSize(width: width, height: swapping && heldHero > 0 ? heldHero : hero.height)
         return ZStack(alignment: .topLeading) {
             HeroPhoto(name: heroImage, size: held)
                 .transaction { $0.animation = nil }
             if let opening {
-                // the container travelling up and growing; its photo is already in its final size and place inside it,
-                // so only the container's edges move (no fill colour, no fade, no resize)
-                HeroPhoto(name: opening, size: hero.size)
-                    .transaction { $0.animation = nil }
-                    .frame(width: width, height: max(hero.height, card.maxY), alignment: .topLeading)
-                    .mask(RevealShape(from: card, to: hero, progress: openProgress).fill(.black))
+                SwapMorph(name: opening, card: card, hero: hero, opening: morphOpening, progress: openProgress)
                     .opacity(openFade)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityHidden(true)
     }
 
@@ -188,6 +187,7 @@ struct HomeView: View {
         var still = Transaction(); still.disablesAnimations = true
         withTransaction(still) {
             openFade = 1
+            morphOpening = !closing
             if closing { opening = heroImage; heroImage = photo; openProgress = 1 }   // the new photo is already underneath
             else { opening = photo; openProgress = 0 }
         }
@@ -196,12 +196,12 @@ struct HomeView: View {
             withAnimation(curve) { openProgress = closing ? 0 : 1 }
             withAnimation(.easeOut(duration: 0.2)) { residenceMode = next }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.24 : 0.6)) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.24 : 0.62)) {
             var still = Transaction(); still.disablesAnimations = true
             if closing {
                 // the shrunk container has landed in the card's place: the card takes over from it
-                withAnimation(.easeOut(duration: 0.22)) { openFade = 0; cardShown = true }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) { withTransaction(still) { opening = nil; openFade = 1 }; swapping = false }
+                withAnimation(.easeOut(duration: 0.16)) { openFade = 0; cardShown = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { withTransaction(still) { opening = nil; openFade = 1 }; swapping = false }
             } else {
                 withTransaction(still) { heroImage = photo; opening = nil }
                 // the other place comes back as the card, photo and all
@@ -370,17 +370,40 @@ private struct SwapCardKey: PreferenceKey {
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
-/// A rounded rectangle travelling from one frame to another (`progress` 0…1), corners easing from the card's to square.
-private struct RevealShape: Shape {
-    let from: CGRect
-    let to: CGRect
+/// The swap's one container (web twin: .hm-morph). `progress` 0 = the card's frame, 1 = the hero's. Its photo fills it
+/// (scaled to fill), so it grows and shrinks with the container; the card's outline shows while it is card-sized and
+/// fades only as it fills the top; the hero's veil comes in as it grows.
+private struct SwapMorph: View, Animatable {
+    @Environment(AppStore.self) private var store
+    let name: String
+    let card: CGRect
+    let hero: CGRect
+    let opening: Bool
     var progress: Double
     var animatableData: Double { get { progress } set { progress = newValue } }
-    func path(in rect: CGRect) -> Path {
-        let p = CGFloat(progress)
+
+    var body: some View {
+        let p = CGFloat(min(max(progress, 0), 1))
         func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * p }
-        let r = CGRect(x: mix(from.minX, to.minX), y: mix(from.minY, to.minY), width: mix(from.width, to.width), height: mix(from.height, to.height))
-        return Path(roundedRect: r, cornerRadius: mix(Radius.md, 0), style: .continuous)
+        let r = CGRect(x: mix(card.minX, hero.minX), y: mix(card.minY, hero.minY), width: mix(card.width, hero.width), height: mix(card.height, hero.height))
+        let shape = RoundedRectangle(cornerRadius: Radius.md * (1 - p), style: .continuous)
+        // opening: the photo arrives in the first third; closing: it stays until the container is nearly card-sized
+        let photo = opening ? min(1, p / 0.32) : min(1, p / 0.12)
+        let edge = p < 0.72 ? 1 : (1 - p) / 0.28
+        let veil = Color(red: 8 / 255, green: 12 / 255, blue: 6 / 255)
+        return ZStack {
+            shape.fill(Color(red: 40 / 255, green: 48 / 255, blue: 34 / 255))
+            Assets.image(name).resizable().scaledToFill().frame(width: r.width, height: r.height).clipped().opacity(photo)
+            LinearGradient(stops: [.init(color: veil.opacity(0.74), location: 0), .init(color: veil.opacity(0.5), location: 0.34),
+                                   .init(color: veil.opacity(0.56), location: 0.7), .init(color: store.community.bg1, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .opacity(Double(p))
+        }
+        .frame(width: r.width, height: r.height)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Color(red: 240 / 255, green: 232 / 255, blue: 214 / 255).opacity(0.2), lineWidth: 1).opacity(Double(edge)))
+        .shadow(color: .black.opacity(0.4 * Double(1 - p)), radius: 14, y: 10)
+        .offset(x: r.minX, y: r.minY)
     }
 }
 

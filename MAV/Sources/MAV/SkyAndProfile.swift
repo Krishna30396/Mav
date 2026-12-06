@@ -16,7 +16,7 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: Layout.section) {
                 SheetHeader(title: "Profile", closeLabel: "Done").padding(.horizontal, -Layout.side)
                 HStack(spacing: Space.l) {
-                    Monogram(initials: profile?.resident?.initials ?? store.residentName.initials, size: 64)
+                    ResidentAvatar(size: 64)
                         .onLongPressGesture { showConsole.toggle() }
                         .accessibilityAddTraits(.isButton)
                     VStack(alignment: .leading, spacing: 4) {

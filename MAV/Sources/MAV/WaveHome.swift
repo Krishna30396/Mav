@@ -67,7 +67,7 @@ struct WaveHome: View {
                 .buttonStyle(PressStyle())
                 .accessibilityLabel("Messages from \(c.manager.short)")
                 Button { openProfile() } label: {
-                    Monogram(initials: store.residentName.initials, size: 36)
+                    ResidentAvatar(size: 36)
                         .padding(.top, 4)
                         .frame(minWidth: 44, minHeight: 44, alignment: .top)
                         .contentShape(Rectangle())

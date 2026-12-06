@@ -919,6 +919,19 @@ struct CircleIconButton: View {
 
 /// A person: a softly lit olive disc, a fine champagne ring, champagne Garamond initials (no stock portraits).
 /// `halo` adds the Guest Arrival card's wide dark ring.
+/// The resident's own photo in a thin champagne ring (her profile picture; the image the client supplied, cropped to the face).
+struct ResidentAvatar: View {
+    @Environment(AppStore.self) private var store
+    var size: CGFloat = 36
+    var body: some View {
+        Assets.image("resident-portrait").resizable().scaledToFill()
+            .frame(width: size, height: size).clipShape(Circle())
+            .overlay(Circle().strokeBorder(store.community.accent.opacity(0.45), lineWidth: 1))
+            .shadow(color: .black.opacity(0.4), radius: 6, y: 6)
+            .accessibilityHidden(true)
+    }
+}
+
 struct Monogram: View {
     @Environment(AppStore.self) private var store
     let initials: String
