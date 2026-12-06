@@ -1,0 +1,338 @@
+{
+ "label": "ablate2",
+ "at": "2026-12-03T09:23:38.616Z",
+ "pids": {
+  "app": 6167,
+  "renderers": [
+   {
+    "pid": 6274,
+    "name": "com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0"
+   }
+  ]
+ },
+ "results": [
+  {
+   "id": "home",
+   "raf": {
+    "n": 178,
+    "med": 16.7,
+    "p95": 16.8,
+    "max": 33.4,
+    "over33": 1,
+    "fps": 59
+   },
+   "gfx": {
+    "frames": 199,
+    "janky": 153,
+    "p50": 32,
+    "p90": 36,
+    "p95": 38,
+    "p99": 48,
+    "missedVsync": 3,
+    "slowUI": 36,
+    "slowDraw": 153,
+    "deadline": 153,
+    "gpu50": 13,
+    "gpu95": 20
+   },
+   "cpu": {
+    "app": 128,
+    "renderer": 39
+   },
+   "gpuBusy": 96,
+   "page": {
+    "layouts": 0,
+    "styles": 208,
+    "layoutMs": 0,
+    "styleMs": 56,
+    "scriptMs": 17,
+    "taskMs": 586,
+    "heapMB": 0.7,
+    "nodes": 1573
+   },
+   "three": null,
+   "load": null,
+   "ablation": "none"
+  },
+  {
+   "id": "home",
+   "raf": {
+    "n": 180,
+    "med": 16.7,
+    "p95": 16.8,
+    "max": 16.8,
+    "over33": 0,
+    "fps": 60
+   },
+   "gfx": {
+    "frames": 212,
+    "janky": 212,
+    "p50": 34,
+    "p90": 34,
+    "p95": 36,
+    "p99": 36,
+    "missedVsync": 0,
+    "slowUI": 1,
+    "slowDraw": 212,
+    "deadline": 212,
+    "gpu50": 21,
+    "gpu95": 22
+   },
+   "cpu": {
+    "app": 49,
+    "renderer": 28
+   },
+   "gpuBusy": 65,
+   "page": {
+    "layouts": 0,
+    "styles": 231,
+    "layoutMs": 0,
+    "styleMs": 40,
+    "scriptMs": 11,
+    "taskMs": 427,
+    "heapMB": 0.7,
+    "nodes": 1601
+   },
+   "three": null,
+   "load": null,
+   "ablation": "noBackdrop"
+  },
+  {
+   "id": "home",
+   "raf": {
+    "n": 180,
+    "med": 16.7,
+    "p95": 16.8,
+    "max": 17.1,
+    "over33": 0,
+    "fps": 60
+   },
+   "gfx": {
+    "frames": 0,
+    "janky": 0,
+    "p50": 4950,
+    "p90": 4950,
+    "p95": 4950,
+    "p99": 4950,
+    "missedVsync": 0,
+    "slowUI": 0,
+    "slowDraw": 0,
+    "deadline": 0,
+    "gpu50": 4950,
+    "gpu95": 4950
+   },
+   "cpu": {
+    "app": 5,
+    "renderer": 5
+   },
+   "gpuBusy": 2,
+   "page": {
+    "layouts": 0,
+    "styles": 0,
+    "layoutMs": 0,
+    "styleMs": 0,
+    "scriptMs": 10,
+    "taskMs": 80,
+    "heapMB": 0.7,
+    "nodes": 1629
+   },
+   "three": null,
+   "load": null,
+   "ablation": "noRing"
+  },
+  {
+   "id": "home",
+   "raf": {
+    "n": 181,
+    "med": 16.7,
+    "p95": 16.8,
+    "max": 16.8,
+    "over33": 0,
+    "fps": 60
+   },
+   "gfx": {
+    "frames": 196,
+    "janky": 0,
+    "p50": 30,
+    "p90": 30,
+    "p95": 30,
+    "p99": 31,
+    "missedVsync": 0,
+    "slowUI": 0,
+    "slowDraw": 0,
+    "deadline": 0,
+    "gpu50": 20,
+    "gpu95": 21
+   },
+   "cpu": {
+    "app": 87,
+    "renderer": 16
+   },
+   "gpuBusy": 86,
+   "page": {
+    "layouts": 0,
+    "styles": 182,
+    "layoutMs": 0,
+    "styleMs": 35,
+    "scriptMs": 12,
+    "taskMs": 202,
+    "heapMB": 0.8,
+    "nodes": 1657
+   },
+   "three": null,
+   "load": null,
+   "ablation": "ringOpacityOnly"
+  },
+  {
+   "id": "home",
+   "raf": {
+    "n": 175,
+    "med": 16.7,
+    "p95": 16.8,
+    "max": 33.4,
+    "over33": 1,
+    "fps": 58.3
+   },
+   "gfx": {
+    "frames": 194,
+    "janky": 167,
+    "p50": 23,
+    "p90": 31,
+    "p95": 32,
+    "p99": 36,
+    "missedVsync": 1,
+    "slowUI": 69,
+    "slowDraw": 167,
+    "deadline": 167,
+    "gpu50": 7,
+    "gpu95": 9
+   },
+   "cpu": {
+    "app": 118,
+    "renderer": 33
+   },
+   "gpuBusy": 100,
+   "page": {
+    "layouts": 0,
+    "styles": 202,
+    "layoutMs": 0,
+    "styleMs": 49,
+    "scriptMs": 13,
+    "taskMs": 482,
+    "heapMB": 0.8,
+    "nodes": 1685
+   },
+   "three": null,
+   "load": null,
+   "ablation": "ringNoWillChange"
+  },
+  {
+   "id": "home",
+   "raf": {
+    "n": 180,
+    "med": 16.7,
+    "p95": 16.8,
+    "max": 16.8,
+    "over33": 0,
+    "fps": 60
+   },
+   "gfx": {
+    "frames": 198,
+    "janky": 137,
+    "p50": 34,
+    "p90": 34,
+    "p95": 36,
+    "p99": 36,
+    "missedVsync": 0,
+    "slowUI": 0,
+    "slowDraw": 137,
+    "deadline": 137,
+    "gpu50": 19,
+    "gpu95": 20
+   },
+   "cpu": {
+    "app": 108,
+    "renderer": 34
+   },
+   "gpuBusy": 92,
+   "page": {
+    "layouts": 0,
+    "styles": 205,
+    "layoutMs": 0,
+    "styleMs": 39,
+    "scriptMs": 12,
+    "taskMs": 447,
+    "heapMB": 0.8,
+    "nodes": 1713
+   },
+   "three": null,
+   "load": null,
+   "ablation": "noHomeBg"
+  },
+  {
+   "id": "home",
+   "raf": {
+    "n": 181,
+    "med": 16.7,
+    "p95": 16.7,
+    "max": 16.8,
+    "over33": 0,
+    "fps": 60
+   },
+   "gfx": {
+    "frames": 199,
+    "janky": 0,
+    "p50": 30,
+    "p90": 31,
+    "p95": 31,
+    "p99": 32,
+    "missedVsync": 0,
+    "slowUI": 0,
+    "slowDraw": 0,
+    "deadline": 0,
+    "gpu50": 18,
+    "gpu95": 19
+   },
+   "cpu": {
+    "app": 110,
+    "renderer": 35
+   },
+   "gpuBusy": 92,
+   "page": {
+    "layouts": 0,
+    "styles": 204,
+    "layoutMs": 0,
+    "styleMs": 40,
+    "scriptMs": 12,
+    "taskMs": 498,
+    "heapMB": 0.7,
+    "nodes": 1574
+   },
+   "three": null,
+   "load": null,
+   "ablation": "noMist"
+  }
+ ],
+ "mem": {
+  "start": {
+   "app": {
+    "pss": 145,
+    "gfx": 53,
+    "gl": 30,
+    "egl": 30,
+    "native": 27
+   },
+   "renderers": [
+    {
+     "pid": 6274,
+     "pss": 59,
+     "gfx": 0,
+     "gl": null,
+     "egl": null,
+     "native": 1
+    }
+   ],
+   "sysAvailMB": 1018
+  }
+ }
+}

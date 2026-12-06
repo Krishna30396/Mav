@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAV · IRIS app preview</title>
+<!-- A web replica of the SwiftUI screens (MAV/Sources/MAV), for looking at the design without an iPhone.
+     Same tokens as Brand.swift / Theme.swift and the same brochure images. The real app is the SwiftUI code. -->
+<style>
+@font-face { font-family: "Cormorant"; src: url("../3d/web/CormorantGaramond-Light.ttf"); }
+:root {
+  --bgTop: #1F2A20; --bgBottom: #0C110C; --ink: #EDE7DA; --soft: #A9AA97; --faint: #939584;
+  --accent: #D8C4A0; --onAccent: #1C2219; --gold: #C9A665; --good: #7BC47F; --bad: #E5806E; --warn: #E0B35A;
+  --line: rgba(255,255,255,.11); --serif: "Cormorant", "New York", Georgia, serif;
+  --sans: -apple-system, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif;
+  --R: "../MAV/Sources/MAV/Resources/";
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #070a07; font-family: var(--sans); color: var(--ink); }
+body { display: grid; place-items: center; overflow: hidden; }
+.note { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #8b8d7c; white-space: nowrap; }
+.phone { width: 393px; height: 852px; border-radius: 54px; overflow: hidden; position: relative;
+  background: linear-gradient(var(--bgTop), var(--bgBottom)); box-shadow: 0 0 0 10px #1b1d1b, 0 0 0 11px #333, 0 40px 80px rgba(0,0,0,.6);
+  transform-origin: center; }
+.status { position: absolute; top: 0; left: 0; right: 0; height: 50px; display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 30px 0 36px; font-weight: 600; font-size: 15px; z-index: 30; pointer-events: none; }
+.island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 124px; height: 36px; background: #000; border-radius: 20px; z-index: 31; }
+.screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; display: none; }
+.screen::-webkit-scrollbar { display: none; }
+.screen.on { display: block; }
+.bgphoto { position: absolute; left: 0; right: 0; top: 0; background-size: cover; background-position: center; filter: saturate(.6) brightness(.86); z-index: 0; }
+.bgphoto { -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+.bgphoto::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(rgba(31,42,32,.6) 0%, rgba(31,42,32,.72) 45%, rgba(31,42,32,.4) 100%); }
+.content { position: relative; z-index: 1; padding: 54px 20px 120px; display: flex; flex-direction: column; gap: 28px; }
+.serif { font-family: var(--serif); font-weight: 300; letter-spacing: .005em; }
+/* three tiers only (Theme.swift TypeScale, x1.12 optical scale for Cormorant) */
+.t-hero { font-size: 47px; } .t-title { font-size: 34px; } .t-head { font-size: 21px; line-height: 1.15; }
+.body { font-size: 15px; } .meta { font-size: 12px; color: var(--soft); }
+.stack { display: flex; flex-direction: column; }
+.stack .serif { line-height: .98; }
+.over { font-size: 11px; font-weight: 500; letter-spacing: 1.8px; text-transform: uppercase; color: var(--soft); }
+.row { display: flex; align-items: center; gap: 16px; }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.glass { background: rgba(255,255,255,.055); border: 1px solid var(--line); border-radius: 22px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background-image: linear-gradient(rgba(255,255,255,.06), transparent 50%); }
+.glass.strong { background-color: rgba(255,255,255,.10); }
+.soft { color: var(--soft); } .faint { color: var(--faint); } .small { font-size: 13px; } .xs { font-size: 12px; }
+.chev { color: var(--soft); font-size: 18px; font-weight: 200; }
+.mono { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, rgba(31,42,32,.9), var(--bgBottom)); border: 1px solid rgba(216,196,160,.55);
+  box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 4px rgba(216,196,160,.15); color: var(--accent); font-family: var(--serif); font-weight: 300; }
+.circle { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(237,231,218,.3); display: grid; place-items: center; background: rgba(255,255,255,.04); cursor: pointer; flex: none; }
+.circle svg { width: 18px; height: 18px; stroke: var(--ink); fill: none; stroke-width: 1.3; }
+.btn { flex: 1 0 auto !important; height: 52px; border-radius: 999px; display: grid; place-items: center; font-weight: 500; font-size: 16px; cursor: pointer; flex: 1; border: 0; font-family: var(--sans); }
+.btn.primary { background: var(--accent); color: var(--onAccent); }
+.btn.secondary { background: rgba(255,255,255,.03); color: var(--ink); border: 1px solid rgba(237,231,218,.35); }
+.chip { height: 40px; padding: 0 16px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 13px; font-weight: 500; cursor: pointer;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); color: var(--ink); white-space: nowrap; }
+.dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--soft); }
+.dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--gold)); }
+.pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--accent); color: var(--onAccent); font-size: 12px; font-weight: 500; }
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 26px; }
+.seg span { height: 36px; padding: 0 16px; border-radius: 999px; display: grid; place-items: center; font-size: 13px; font-weight: 500; color: var(--soft); cursor: pointer; }
+.seg span.on { background: var(--accent); color: var(--onAccent); }
+.photo { background-size: cover; background-position: center; filter: saturate(.65) brightness(.88); }
+.pcard { padding: 6px; }
+.pcard .img { aspect-ratio: 16/9; border-radius: 16px; position: relative; overflow: hidden; }
+.pcard .img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 33%, rgba(12,17,12,.85)); }
+.pcard .cap { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 1; display: flex; justify-content: space-between; align-items: flex-end; }
+.icon { width: 26px; height: 26px; stroke: var(--ink); fill: none; stroke-width: 1; }
+.tabbar { position: absolute; left: 16px; right: 16px; bottom: 22px; height: 68px; border-radius: 30px; z-index: 20; display: flex; padding: 6px 8px;
+  background: rgba(12,17,12,.62); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--soft); cursor: pointer; }
+.tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.2; }
+.tab i { width: 22px; height: 1.5px; border-radius: 2px; background: transparent; }
+.tab.on { color: var(--accent); } .tab.on i { background: var(--accent); }
+.homebar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.85); z-index: 25; }
+.top { height: 48px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 -8px; }
+.top b { text-align: center; font-weight: 400; font-size: 17px; }
+.back { font-size: 26px; font-weight: 200; cursor: pointer; text-align: center; }
+.tl { display: grid; grid-template-columns: 14px 1fr; column-gap: 16px; }
+.tl .d { width: 14px; height: 14px; border-radius: 50%; margin-top: 4px; }
+.tl .cur { background: var(--gold); box-shadow: 0 0 0 5px rgba(201,166,101,.3); }
+.tl .up { border: 1.5px solid var(--soft); }
+.tl .ln { width: 1px; background: rgba(169,170,151,.35); justify-self: center; height: 40px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tile { padding: 14px; min-height: 112px; display: flex; flex-direction: column; justify-content: space-between; font-size: 13px; cursor: pointer; }
+.bubble { padding: 12px 16px; border-radius: 18px; font-size: 15px; max-width: 78%; }
+.amen { padding: 12px; display: flex; align-items: center; gap: 16px; }
+.amen .photo { width: 72px; height: 72px; border-radius: 14px; flex: none; }
+.click { cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="note">Web preview of the IRIS app UI (same design tokens and brochure images as the SwiftUI app) · tap the tabs and cards</div>
+<div class="phone" id="phone">
+  <div class="island"></div>
+  <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+
+  <!-- HOME -->
+  <section class="screen on" id="home">
+    <div class="bgphoto photo" style="height:520px;background-image:url('../MAV/Sources/MAV/Resources/iris-towers-dusk.jpg')"></div>
+    <div class="content">
+      <div class="between">
+        <img src="../MAV/Sources/MAV/Resources/iris-logo-white.png" style="height:46px" alt="IRIS by Raghava">
+        <div class="row" style="gap:12px">
+          <svg class="icon" style="width:22px;height:22px;stroke-width:1.2" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg>
+          <div class="mono click" style="width:40px;height:40px;font-size:16px" onclick="go('profile')">AR</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;padding-top:20px">
+        <div class="stack"><span class="serif t-hero">Good</span><span class="serif t-hero">evening,</span><span class="serif t-hero">Ananya.</span></div>
+        <div class="row" style="gap:12px"><i style="width:18px;height:1px;background:rgba(169,170,151,.6)"></i><span class="over">A guest is at the gate</span></div>
+      </div>
+      <div class="glass row click" style="padding:16px" onclick="tab('access')">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.5-3.5 3-5 6-5s5.5 1.5 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14c2.5 0 4.5 1.3 5 4"/></svg>
+        <i style="width:1px;height:40px;background:rgba(255,255,255,.12)"></i>
+        <div style="flex:1"><div class="dot body" style="color:var(--ink)">Guest arrival</div><div class="meta" style="margin-top:4px">Rohan Mehta · at the gate now</div></div>
+        <span class="chev">›</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="between"><span class="over">Your residence manager</span><span class="dot">Available</span></div>
+        <div class="between">
+          <div class="row"><div class="mono" style="width:58px;height:58px;font-size:26px">MI</div>
+            <div><div class="serif t-head">Meera Iyer</div><div class="meta">Your personal point of contact</div></div></div>
+          <div class="row" style="gap:12px">
+            <div class="circle" style="width:40px;height:40px"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg></div>
+            <div class="circle" style="width:40px;height:40px" onclick="tab('concierge')"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01" stroke-width="2.2"/></svg></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="between"><span class="over">Your residence</span><span class="small click" onclick="go('residence')">My residence ↗</span></div>
+        <div class="glass pcard click" onclick="openAmenity('sky')"><div class="img photo" style="aspect-ratio:2.3;background-image:url('../MAV/Sources/MAV/Resources/iris-sky-island-water-garden.jpg')">
+          <div class="cap"><div><div class="serif t-head">Sky Island</div><div class="meta" style="color:var(--ink);opacity:.85">Open until 11 PM</div></div><span class="chev">›</span></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACCESS -->
+  <section class="screen" id="access">
+    <div class="bgphoto photo" style="height:560px;background-image:url('../MAV/Sources/MAV/Resources/iris-entrance-canopy.jpg')"></div>
+    <div class="content">
+      <div class="top"><span></span><b>Guest Arrival</b><span></span></div>
+      <div id="guestOn" style="display:flex;flex-direction:column;gap:28px">
+        <div style="display:flex;flex-direction:column;gap:12px;padding-top:20px">
+          <div class="stack"><span class="serif t-title">A guest is</span><span class="serif t-title">at the gate</span></div>
+          <div class="soft">11:30 AM &nbsp;•&nbsp; Main Entrance</div>
+        </div>
+        <div class="glass row" style="padding:16px"><div class="mono" style="width:72px;height:72px;font-size:30px">RM</div>
+          <div style="display:flex;flex-direction:column;gap:8px"><div class="serif t-head">Rohan Mehta</div><div class="soft xs">Guest · 1 visit</div><span><span class="pill">Pending</span></span></div></div>
+        <div class="tl" style="padding:0 8px">
+          <span class="d cur"></span><div><div>Approval pending</div><div class="soft small">Since 9:15 AM</div></div>
+          <span class="ln"></span><span></span>
+          <span class="d up"></span><div><div class="soft">At the gate</div><div class="soft small">Security is holding the visitor</div></div>
+        </div>
+        <div class="row" style="gap:12px"><div class="btn secondary" onclick="guest(false)">Decline</div><div class="btn primary" onclick="approveGuest(this)">Approve</div></div>
+      </div>
+      <div id="guestOff" style="display:none;flex-direction:column;gap:28px">
+        <div style="display:flex;flex-direction:column;gap:12px;padding-top:20px">
+          <div class="stack"><span class="serif t-title">No guests</span><span class="serif t-title">expected</span></div>
+          <div class="soft">When someone arrives at the main entrance, you'll see them here and on your lock screen.</div>
+        </div>
+        <div class="tl" style="padding:0 8px">
+          <span class="d cur"></span><div><div>Invite a guest</div><div class="soft small">Share their name and time with the concierge</div></div>
+          <span class="ln"></span><span></span>
+          <span class="d up"></span><div><div class="soft">Pass ready at the gate</div><div class="soft small">Security is told before they arrive</div></div>
+        </div>
+        <div class="btn primary" onclick="guest(true)">Invite a guest</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONCIERGE -->
+  <section class="screen" id="concierge">
+    <div class="content" style="gap:16px;padding-bottom:200px">
+      <div class="top"><span></span><b>Concierge</b><span></span></div>
+      <div class="row" style="gap:12px"><div class="mono" style="width:48px;height:48px;font-size:21px">MI</div><div><div class="serif t-head">Meera Iyer</div><span class="dot">Available now</span></div></div>
+      <div class="row" style="align-items:flex-end;gap:8px"><div class="mono" style="width:32px;height:32px;font-size:14px">MI</div><div class="glass bubble" style="border-radius:18px">Anything for your home, the Sky Island or your guests, ask me here.</div></div>
+      <div class="row" style="align-items:flex-end;gap:8px"><div class="mono" style="width:32px;height:32px;font-size:14px">MI</div><div class="glass bubble" style="border-radius:18px">How can we assist you today?<div class="faint xs" style="margin-top:4px">9:41 AM</div></div></div>
+      <div style="display:flex;justify-content:flex-end"><div class="glass strong bubble" style="border-radius:18px">Please arrange a car for my afternoon meeting.<div class="faint xs" style="margin-top:4px;text-align:right">9:42 AM ✓</div></div></div>
+      <div class="row" style="align-items:flex-end;gap:8px"><div class="mono" style="width:32px;height:32px;font-size:14px">MI</div><div class="glass bubble" style="border-radius:18px">Your request has been received. Car will arrive in 15 mins.<div class="faint xs" style="margin-top:4px">9:43 AM</div></div></div>
+      <div class="glass row" style="border-radius:14px;padding:12px;gap:12px"><span style="color:var(--gold)">✓</span><span class="small">Request created: Car for 2:00 PM · #A41F</span></div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:92px;padding:8px 20px;display:flex;gap:8px;align-items:center;z-index:5;background:linear-gradient(transparent,rgba(12,17,12,.95) 40%)">
+      <div class="glass" style="flex:1;height:48px;border-radius:24px;display:flex;align-items:center;padding:0 16px;color:var(--faint)">Type a message…</div>
+      <div style="width:48px;height:48px;border-radius:50%;background:var(--accent);display:grid;place-items:center"><svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--onAccent);fill:none;stroke-width:1.5"><path d="M4 12l16-8-6 16-2-7z"/></svg></div>
+    </div>
+  </section>
+
+  <!-- EVENTS -->
+  <section class="screen" id="events">
+    <div class="bgphoto photo" style="height:460px;background-image:url('../MAV/Sources/MAV/Resources/iris-sky-island-water-garden.jpg')"></div>
+    <div class="content">
+      <div class="top"><span></span><b>Events</b><div class="circle" style="justify-self:center"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div></div>
+      <div style="display:flex;flex-direction:column;gap:12px;padding-top:70px">
+        <div class="stack"><span class="serif t-title">Evenings</span><span class="serif t-title">&amp; spaces</span></div>
+        <div class="row" style="gap:8px"><span class="dot xs" style="--c:var(--good);color:var(--ink);background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);padding:4px 10px;border-radius:99px">Open now</span><span class="meta">Sky Island · 12 km/h · 24°</span></div>
+        <div><span class="chip" onclick="openAmenity('sky')">Explore Sky Island →</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px"><span class="over">Your plans</span>
+        <div id="plans" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px"><span class="over">How you'd like it</span><div class="glass" id="howList"></div></div>
+      <div style="display:flex;flex-direction:column;gap:12px"><span class="over">This week at IRIS</span>
+        <div id="weekList" style="display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px"><span class="over">Collections</span>
+        <div id="colGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- A COLLECTION (filled by script) -->
+  <section class="screen" id="collection">
+    <div class="bgphoto photo" id="colBg" style="height:360px"></div>
+    <div class="content" id="colBody"></div>
+  </section>
+
+  <!-- ONE SPACE (filled by script) -->
+  <section class="screen" id="amenity"><div class="content" id="amBody"></div></section>
+
+  <!-- MORE / SERVICES -->
+  <section class="screen" id="more">
+    <div class="content">
+      <div class="top"><span></span><b>Services</b><div class="mono click" style="width:36px;height:36px;font-size:14px;justify-self:center" onclick="go('profile')">AR</div></div>
+      <div class="stack"><span class="serif t-title">Curated services</span><span class="serif t-title">for your lifestyle.</span></div>
+      <div class="grid3">
+        <div class="glass tile" onclick="tab('access')"><svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.5-3.5 3-5 6-5s5.5 1.5 6 5"/><circle cx="17" cy="9" r="2.5"/></svg>Invite Guests</div>
+        <div class="glass tile" onclick="tab('events')"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Book Amenities</div>
+        <div class="glass tile" onclick="tab('concierge')"><svg class="icon" viewBox="0 0 24 24"><path d="M5 14v-2a7 7 0 0 1 14 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/></svg>Get Help (Concierge)</div>
+        <div class="glass tile"><svg class="icon" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><circle cx="16" cy="8" r="3"/><circle cx="17" cy="17" r="2"/></svg>Housekeeping</div>
+        <div class="glass tile" onclick="go('residence')"><svg class="icon" viewBox="0 0 24 24"><path d="M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/></svg>Maintenance</div>
+        <div class="glass tile" onclick="go('passport')"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l2.5 2 3-.5.5 3 2 2.5-2 2.5-.5 3-3-.5L12 21l-2.5-2-3 .5-.5-3L4 14l2-2.5-.5-3 3 .5z"/><path d="M9 12l2 2 4-4"/></svg>Home Passport</div>
+      </div>
+      <div class="glass click" style="display:flex;min-height:96px;overflow:hidden;border-radius:22px" onclick="openAmenity('spa')">
+        <div class="photo" style="width:132px;background-image:url('../MAV/Sources/MAV/Resources/iris-salon-spa.jpg');filter:saturate(.75) brightness(.92)"></div>
+        <div style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 16px"><div><div class="serif t-head">Spa &amp; Wellness</div><div class="soft small">Book your session</div></div><span class="chev">›</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <span class="over">Your home</span>
+        <div class="glass row click" style="padding:12px 16px;min-height:60px" onclick="go('residence')"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><div style="flex:1"><div>My residence</div><div class="soft small">Tower 2 · Residence 3201</div></div><span class="chev">›</span></div>
+        <div class="glass row click" style="padding:12px 16px;min-height:60px" onclick="go('profile')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg><div style="flex:1"><div>Profile &amp; homes</div><div class="soft small">Ananya Rao</div></div><span class="chev">›</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MY RESIDENCE -->
+  <section class="screen" id="residence">
+    <div class="content">
+      <div class="top"><span class="back" onclick="backTo()">‹</span><b>My Residence</b><div class="circle" style="justify-self:center"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></div></div>
+      <div style="display:flex;flex-direction:column;gap:16px;align-items:center">
+        <div style="position:relative;width:100%;aspect-ratio:4/3;display:grid;place-items:center">
+          <div style="position:absolute;left:5%;right:5%;bottom:4%;height:40%;border-radius:50%;background:radial-gradient(rgba(216,196,160,.16),transparent 70%)"></div>
+          <img id="resImg" src="../MAV/Sources/MAV/Resources/flat3d-poster.png" style="position:relative;width:96%">
+        </div>
+        <div class="glass seg" id="mode"><span>2D</span><span class="on">3D</span></div>
+      </div>
+      <div class="glass row" style="padding:12px">
+        <div class="photo" style="width:60px;height:60px;border-radius:14px;background-image:url('../MAV/Sources/MAV/Resources/flat3d-poster.png');background-color:rgba(0,0,0,.3)"></div>
+        <div><div class="serif t-head">Tower 2 · Residence 3201</div><span class="dot" style="--c:var(--good)">All systems normal</span></div>
+      </div>
+      <div class="row" style="gap:8px;justify-content:space-around">
+        <div style="text-align:center;font-size:13px;flex:1"><svg class="icon" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><div style="margin-top:8px">Report issue</div></div>
+        <div style="text-align:center;font-size:13px;flex:1" class="click" onclick="go('passport')"><svg class="icon" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M10 11h6M10 15h6"/></svg><div style="margin-top:8px">Home passport</div></div>
+        <div style="text-align:center;font-size:13px;flex:1;opacity:.45"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><div style="margin-top:8px">Requests</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOME PASSPORT -->
+  <section class="screen" id="passport">
+    <div class="content">
+      <div class="top"><span class="back" onclick="backTo()">‹</span><b>Home Passport</b><span></span></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="stack"><span class="serif t-title">6 of 6 promises</span><span class="serif t-title">delivered.</span></div>
+        <div class="soft small">Each one checked and signed off before handover.</div>
+      </div>
+      <div><div class="glass seg"><span class="on">All</span><span>Your home</span><span>Tower</span><span>Community</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:12px" id="promises"></div>
+    </div>
+  </section>
+
+  <!-- PROFILE (sheet) -->
+  <section class="screen" id="profile">
+    <div class="content">
+      <div class="top"><span></span><b>Profile</b><span class="click" style="color:var(--accent);text-align:center" onclick="backTo()">Done</span></div>
+      <div class="row"><div class="mono" style="width:64px;height:64px;font-size:28px">AR</div><div><div class="serif t-title">Ananya Rao</div><div class="soft small">Owner · Tower 2 · Residence 3201</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:12px"><span class="over">Your homes</span>
+        <div class="glass row" style="padding:12px"><div class="photo" style="width:56px;height:56px;border-radius:14px;background-image:url('../MAV/Sources/MAV/Resources/iris-towers-dusk.jpg')"></div><div style="flex:1"><div class="serif t-head">IRIS by Raghava</div><div class="soft small">Tower 2 · Residence 3201</div></div><span style="color:var(--accent)">✓</span></div>
+        <div class="glass row" style="padding:12px"><div class="photo" style="width:56px;height:56px;border-radius:14px;background-image:url('../MAV/Sources/MAV/Resources/wave-towers-hero.jpg')"></div><div style="flex:1"><div class="serif t-head">Wave by Raghava</div><div class="soft small">Tower 3 · Residence 1904</div></div></div>
+      </div>
+      <div class="btn secondary" style="flex:none">Sign out</div>
+    </div>
+  </section>
+
+  <nav class="tabbar" id="tabbar"></nav>
+  <div class="homebar"></div>
+</div>
+
+<script>
+const R = '../MAV/Sources/MAV/Resources/';
+const ICONS = {
+  home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  access: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v3M20 12v2"/>',
+  concierge: '<path d="M3 6h12v8H7l-4 3z"/><path d="M15 9h6v8l-3-2h-6v-1"/>',
+  events: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  more: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+};
+const TABS = [['home', 'Home'], ['access', 'Access'], ['concierge', 'Concierge'], ['events', 'Events'], ['more', 'More']];
+let current = 'home', stack = [];
+const tb = document.getElementById('tabbar');
+tb.innerHTML = TABS.map(([id, l]) => `<div class="tab" data-t="${id}" onclick="tab('${id}')"><svg viewBox="0 0 24 24">${ICONS[id]}</svg>${l}<i></i></div>`).join('');
+function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); document.getElementById(id).scrollTop = 0; }
+function tab(id) { current = id; stack = []; show(id); tb.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.t === id)); }
+function go(id) { stack.push(document.querySelector('.screen.on').id); show(id); }
+function backTo() { show(stack.pop() || current); }
+function approveGuest(btn) {
+  const t = document.querySelectorAll('#guestOn .stack .serif'); t[0].textContent = 'Your guest'; t[1].textContent = 'is on the way';
+  document.querySelector('#guestOn .pill').textContent = 'Approved'; document.querySelector('#guestOn .pill').style.background = 'var(--good)';
+  btn.parentNode.style.display = 'none';
+}
+function guest(on) { document.getElementById('guestOn').style.display = on ? 'flex' : 'none'; document.getElementById('guestOff').style.display = on ? 'none' : 'flex'; }
+// amenities
+const P = (img) => `${R}${img}.jpg`;
+const A = (id, name, img, line, about, hours, cap, access, slots) => ({ id, name, img, line, about, hours, cap, access, slots: slots || ['7:00 AM', '10:00 AM', '4:00 PM', '7:00 PM'] });
+const COLS = [
+  { id: 'sky', name: 'Sky Island', line: 'A garden above the city', img: 'iris-sky-island-floating', items: [
+    A('sky', 'Sky Island', 'iris-sky-island-water-garden', 'Say hello to elevated living.', 'A landscaped level linking the towers: water garden, forest walk and social pods, beneath open sky.', '6:00 AM – 11:00 PM', 60, 'shared', ['Sunrise · 6:00 AM', 'Morning · 8:00 AM', 'Sunset · 5:45 PM', 'Evening · 7:30 PM']),
+    A('forest', 'Forest meander', 'iris-sky-island-forest-meander', 'A shaded walk among trees', 'A winding path through planted forest on the Sky Island.', '5:30 AM – 11:00 PM', 40, 'open'),
+    A('pods', 'Social pods', 'iris-sky-island-social-pod', 'Private pods for small gatherings', 'Sheltered pods for a quiet dinner or drinks with guests, served by the concierge team.', '5:00 PM – 11:00 PM', 8, 'private', ['5:30 PM', '7:30 PM', '9:00 PM']),
+    A('lawn', 'Party lawn', 'iris-sky-island-party-lawn', 'Celebrations beneath the sky', 'An open lawn for celebrations. The concierge arranges décor, catering and staff.', 'By arrangement', 80, 'private', ['Evening · 6:00 PM', 'Night · 8:00 PM'])] },
+  { id: 'wellness', name: 'Wellness', line: 'Spa, yoga and fitness', img: 'iris-salon-spa', items: [
+    A('spa', 'Spa & salon', 'iris-salon-spa', 'Treatments and grooming', 'Massage, facials and grooming by appointment, with a private room for each guest.', '9:00 AM – 9:00 PM', 6, 'private', ['10:00 AM', '1:00 PM', '4:00 PM', '7:00 PM']),
+    A('yoga', 'Yoga studio', 'iris-yoga-studio', 'Classes and open practice', 'Daily classes, or the studio to yourself for a private session.', '6:00 AM – 9:00 PM', 14, 'shared'),
+    A('gym', 'Gym', 'iris-gym', 'Strength and cardio', 'Strength and cardio floors with trainers on request.', '5:00 AM – 11:00 PM', 20, 'open')] },
+  { id: 'leisure', name: 'Leisure', line: 'Pool, screenings and games', img: 'iris-clubhouse-rooftop-pool', items: [
+    A('pool', 'Infinity pool', 'iris-clubhouse-rooftop-pool', 'Clubhouse rooftop', 'The rooftop infinity pool with loungers and poolside service.', '6:00 AM – 10:00 PM', 12, 'shared'),
+    A('theatre', 'Mini theatre', 'iris-mini-theatre', 'Private screenings', 'A private screening room for your family and guests. Tell the concierge the film; they handle the rest.', '11:00 AM – 11:00 PM', 18, 'private', ['4:00 PM', '7:00 PM', '9:30 PM']),
+    A('snooker', 'Snooker room', 'iris-game-room-snooker', 'Tables and a lounge', 'Full-size tables in a quiet lounge.', '10:00 AM – 11:00 PM', 4, 'shared'),
+    A('tt', 'Table tennis', 'iris-game-room-table-tennis', 'Two tables', 'Two competition tables.', '7:00 AM – 10:00 PM', 4, 'shared'),
+    A('reading', 'Reading lounge', 'iris-reading-lounge', 'A quiet room with a library', 'A library and reading room. No booking needed.', '7:00 AM – 11:00 PM', 10, 'open')] },
+  { id: 'work', name: 'Work', line: 'Desks and meeting rooms', img: 'iris-conference-room', items: [
+    A('cowork', 'Co-working', 'iris-coworking', 'Desks by the day', 'Bright desks with high-speed internet and coffee.', '7:00 AM – 10:00 PM', 24, 'shared', ['Morning', 'Afternoon', 'Full day']),
+    A('conf', 'Conference room', 'iris-conference-room', 'Meetings for up to 12', 'A private meeting room with a screen and video calling. Refreshments on request.', '8:00 AM – 9:00 PM', 12, 'private')] },
+  { id: 'host', name: 'Celebrations', line: 'Spaces to host', img: 'iris-amphitheatre-lawn', items: [
+    A('banquet', 'Banquet hall', 'iris-banquet-hall', 'Dinners and receptions', 'For dinners, receptions and family occasions. The concierge arranges catering, décor and staff.', 'By arrangement', 150, 'private', ['Lunch', 'Evening', 'Full day']),
+    A('amphi', 'Amphitheatre lawn', 'iris-amphitheatre-lawn', 'Performances under the sky', 'Tiered lawn seating for performances and gatherings.', 'By arrangement', 120, 'private', ['Evening', 'Night'])] },
+  { id: 'stilt', name: 'Stilt level', line: 'Sport and water courts', img: 'iris-stilt-water-court', items: [
+    A('tennis', 'Tennis court', 'iris-tennis-court', 'Floodlit hard court', 'A floodlit hard court; coaching on request.', '6:00 AM – 10:00 PM', 4, 'shared'),
+    A('court', 'Water court', 'iris-stilt-water-court', 'A calm walk by water', 'Water features and seating on the car-free stilt level.', 'Open all day', 60, 'open')] },
+];
+const EVENTS = [['Sunset sound bath', 'Fri · 6:30 PM', 'Sky Island', 'iris-sky-island-social-pod'], ['Screening night', 'Sat · 8:00 PM', 'Mini theatre', 'iris-mini-theatre'],
+  ['Morning tennis clinic', 'Sun · 7:00 AM', 'Stilt level', 'iris-tennis-court'], ['Evening on the lawn', 'Sun · 7:30 PM', 'Amphitheatre lawn', 'iris-amphitheatre-lawn']];
+const ACCESS = { private: 'Arranged privately', shared: 'Shared · by booking', open: 'Open access' };
+const ACCESS_D = { private: 'Yours alone; the concierge arranges catering, décor and staff', shared: 'Book a time alongside other residents', open: 'Walk in, no booking needed' };
+const plans = [];
+function renderPlans() {
+  document.getElementById('plans').innerHTML = plans.length ? plans.map((p) => `<div class="glass between" style="padding:12px 16px"><div><div class="body">${p.t}</div><div class="meta">${p.w}</div></div><span class="pill" style="background:var(--gold)">Requested</span></div>`).join('')
+    : '<div class="glass row" style="padding:12px 16px;min-height:60px"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><div><div class="body">Nothing booked yet</div><div class="meta">Reserve a space or join an evening below</div></div></div>';
+}
+function togglePlan(t, w) { const i = plans.findIndex((p) => p.t === t && p.w === w); if (i >= 0) plans.splice(i, 1); else plans.unshift({ t, w }); renderPlans(); return i < 0; }
+function openAccess(k) {
+  document.getElementById('colBg').style.backgroundImage = 'none';
+  document.getElementById('colBody').innerHTML = `<div class="top"><span class="back" onclick="backTo()">‹</span><b>Amenities</b><span></span></div>
+    <div><div class="serif t-title">${ACCESS[k]}</div><div class="body soft">${ACCESS_D[k]}</div></div>` +
+    COLS.map((c) => { const its = c.items.filter((a) => a.access === k); return its.length ? `<div style="display:flex;flex-direction:column;gap:12px"><span class="over">${c.name}</span>${its.map(row).join('')}</div>` : ''; }).join('');
+  go('collection');
+}
+const BACK = `<span class="back" onclick="backTo()">‹</span>`;
+const ICON_A = { private: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v3M20 12v2"/>', shared: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.5-3.5 3-5 6-5s5.5 1.5 6 5"/><circle cx="17" cy="9" r="2.5"/>', open: '<circle cx="13" cy="4" r="2"/><path d="M11 21l2-7 3 3v5M9 12l2-4 4 3 3 1"/>' };
+document.getElementById('weekList').innerHTML = EVENTS.map(([t, w, p, img], i) => `
+  <div class="glass" style="padding:6px;min-width:220px;width:220px;display:flex;flex-direction:column;gap:8px">
+    <div class="photo" style="height:120px;border-radius:16px;background-image:url('${P(img)}');position:relative"><span class="xs" style="position:absolute;left:8px;top:8px;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15)">${w}</span></div>
+    <div style="padding:0 8px"><div class="serif t-head">${t}</div><div class="meta">${p}</div></div>
+    <div style="padding:0 4px 4px"><span class="chip" onclick="const on=togglePlan('${t}','${w} · ${p}');this.textContent=on?'You\'re going':'Join';this.style.background=on?'var(--accent)':'';this.style.color=on?'var(--onAccent)':''">Join</span></div>
+  </div>`).join('');
+document.getElementById('colGrid').innerHTML = COLS.map((c) => `
+  <div class="glass click" style="padding:6px;display:flex;flex-direction:column;gap:8px" onclick="openCollection('${c.id}')">
+    <div class="photo" style="aspect-ratio:4/3;border-radius:16px;background-image:url('${P(c.img)}')"></div>
+    <div style="padding:0 8px 8px"><div class="serif t-head">${c.name}</div><div class="meta">${[['private','private'],['shared','bookable'],['open','open']].map(([k,l])=>[c.items.filter(a=>a.access===k).length,l]).filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(' · ')}</div></div>
+  </div>`).join('');
+const row = (a) => `<div class="glass amen click" onclick="openAmenity('${a.id}')"><div class="photo" style="background-image:url('${P(a.img)}')"></div>
+  <div style="flex:1"><div class="serif t-head">${a.name}</div><div class="meta">${a.line}</div><div class="xs faint" style="margin-top:4px">${ACCESS[a.access]} · ${a.hours}</div></div><span class="chev">›</span></div>`;
+function openCollection(id) {
+  const c = COLS.find((x) => x.id === id);
+  document.getElementById('colBg').style.backgroundImage = `url('${P(c.img)}')`;
+  document.getElementById('colBody').innerHTML = `<div class="top">${BACK}<b>Amenities</b><span></span></div>
+    <div style="padding-top:110px"><div class="serif t-title">${c.name}</div><div class="body soft">${c.line}</div></div>` +
+    ['private', 'shared', 'open'].map((k) => { const its = c.items.filter((a) => a.access === k); return its.length ? `<div style="display:flex;flex-direction:column;gap:12px"><span class="over">${ACCESS[k]}</span>${its.map(row).join('')}</div>` : ''; }).join('');
+  go('collection');
+}
+function openAmenity(id) {
+  const a = COLS.flatMap((c) => c.items).find((x) => x.id === id);
+  const days = `<div class="glass seg"><span class="on">Today</span><span>Tomorrow</span><span>This week</span></div>`;
+  const slots = `<div class="glass" style="overflow:hidden">${a.slots.map((s, i) => `<div class="between click" style="padding:0 16px;min-height:54px;${i ? 'border-top:1px solid rgba(255,255,255,.08)' : ''}" onclick="this.parentNode.querySelectorAll('.ck').forEach(x=>{x.textContent='○';x.style.color='var(--soft)'});this.querySelector('.ck').textContent='●';this.querySelector('.ck').style.color='var(--accent)'"><span class="body">${s}</span><span class="ck" style="color:var(--soft);font-size:20px">○</span></div>`).join('')}</div>`;
+  const book = a.access === 'open'
+    ? `<div class="glass row" style="padding:12px 16px;min-height:60px"><svg class="icon" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M11 21l2-7 3 3v5M9 12l2-4 4 3 3 1"/></svg><div><div class="body">Open access · no booking needed</div><div class="meta">Open to residents and their guests, ${a.hours}</div></div></div>`
+    : `<div style="display:flex;flex-direction:column;gap:12px"><span class="over">When</span><div>${days}</div>${a.access === 'shared' ? '<span class="dot" style="--c:var(--good)">12 places left</span>' : ''}</div>${slots}
+      <div class="glass between" style="padding:8px 16px"><span class="body">Guests</span><div class="row" style="gap:16px"><div class="circle">−</div><span style="font-size:20px">2</span><div class="circle">+</div></div></div>
+      ${a.access === 'private' ? '<div class="meta">Reserved for you and your guests. Meera arranges catering, décor and staff, and confirms in Concierge.</div>' : ''}
+      <div style="display:flex;flex-direction:column;gap:12px"><div class="meta" style="text-align:center">Choose a time</div><div class="btn primary" onclick="togglePlan('${a.name}','Today · requested');this.textContent='Requested · Meera will confirm';this.previousElementSibling.remove()">${a.access === 'private' ? 'Arrange privately' : 'Request booking'}</div><div class="btn secondary" onclick="tab('concierge')">Ask the concierge</div></div>`;
+  document.getElementById('amBody').innerHTML = `<div class="top">${BACK}<b>Amenities</b><span></span></div>
+    <div class="photo" style="aspect-ratio:16/10;border-radius:22px;background-image:url('${P(a.img)}')"></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div class="serif t-title">${a.name}</div><div class="body soft">${a.about}</div></div>
+    <div class="glass" style="display:grid;grid-template-columns:1fr 1fr 1fr;padding:12px 0;text-align:center">
+      <div><div class="over">Hours</div><div class="xs" style="margin-top:4px">${a.hours}</div></div>
+      <div style="border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)"><div class="over">Up to</div><div class="xs" style="margin-top:4px">${a.cap} people</div></div>
+      <div><div class="over">Access</div><div class="xs" style="margin-top:4px">${ACCESS[a.access]}</div></div></div>${book}`;
+  wireSegs(document.getElementById('amBody'));
+  go('amenity');
+}
+// promises
+const PR = [['Sky Island linking all three towers', 'Community · 12 Oct 2026', 'iris-sky-island-water-garden'], ['Four homes per floor', 'Tower 2 · 30 Sep 2026', 'iris-towers-dusk'],
+  ['Double-height arrival lobby', 'Tower 2 · 18 Oct 2026', 'iris-tower-lobby'], ['Air-conditioning in every room', 'Your home · 21 Nov 2026', null],
+  ['Specified flooring and fittings', 'Your home · 21 Nov 2026', null], ['100% power backup', 'Community · 5 Nov 2026', null]];
+document.getElementById('promises').innerHTML = PR.map(([t, s, img]) => `
+  <div class="glass row" style="padding:12px"><div class="photo" style="width:56px;height:56px;border-radius:14px;flex:none;${img ? `background-image:url('${R}${img}.jpg')` : 'background:rgba(255,255,255,.05);display:grid;place-items:center;color:var(--accent)'}">${img ? '' : '✓'}</div>
+  <div style="flex:1"><div class="serif t-head">${t}</div><span class="dot" style="--c:var(--good)">Delivered · ${s}</span></div><span class="chev">›</span></div>`).join('');
+// segmented controls
+function wireSegs(root) { root.querySelectorAll('.seg').forEach((seg) => seg.querySelectorAll('span').forEach((s) => s.onclick = () => {
+  seg.querySelectorAll('span').forEach((x) => x.classList.toggle('on', x === s));
+  if (seg.id === 'mode') document.getElementById('resImg').src = R + (s.textContent === '2D' ? 'flat3d-plan.png' : 'flat3d-poster.png');
+})); }
+wireSegs(document);
+renderPlans();
+document.getElementById('howList').innerHTML = ['private', 'shared', 'open'].map((k, i) => `<div class="row click" style="padding:12px 16px;${i ? 'border-top:1px solid rgba(255,255,255,.08)' : ''}" onclick="openAccess('${k}')"><svg class="icon" viewBox="0 0 24 24">${ICON_A[k]}</svg><div style="flex:1"><div class="body">${ACCESS[k]}</div><div class="meta">${ACCESS_D[k]}</div></div><span class="chev">›</span></div>`).join('');
+// fit the phone to the window
+function fit() { const k = Math.min(1, (innerHeight - 50) / 872, (innerWidth - 30) / 413); document.getElementById('phone').style.transform = `scale(${k})`; }
+addEventListener('resize', fit); fit();
+tab('home');
+</script>
+</body>
+</html>

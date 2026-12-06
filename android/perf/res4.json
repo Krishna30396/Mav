@@ -1,0 +1,235 @@
+{
+ "label": "res4",
+ "at": "2026-12-03T09:46:36.914Z",
+ "pids": {
+  "app": 23641,
+  "renderers": [
+   {
+    "pid": 23712,
+    "name": "com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0"
+   }
+  ]
+ },
+ "results": [
+  {
+   "id": "residence",
+   "raf": {
+    "n": 180,
+    "med": 16.7,
+    "p95": 16.8,
+    "max": 16.8,
+    "over33": 0,
+    "fps": 60
+   },
+   "gfx": {
+    "frames": 0,
+    "janky": 0,
+    "p50": 4950,
+    "p90": 4950,
+    "p95": 4950,
+    "p99": 4950,
+    "missedVsync": 0,
+    "slowUI": 0,
+    "slowDraw": 0,
+    "deadline": 0,
+    "gpu50": 4950,
+    "gpu95": 4950
+   },
+   "cpu": {
+    "app": 5,
+    "renderer": 16
+   },
+   "gpuBusy": 3,
+   "page": {
+    "layouts": 0,
+    "styles": 0,
+    "layoutMs": 0,
+    "styleMs": 0,
+    "scriptMs": 322,
+    "taskMs": 427,
+    "heapMB": 48.9,
+    "nodes": 2011
+   },
+   "three": {
+    "why": "fans",
+    "dpr": 2,
+    "size": [
+     784,
+     920
+    ],
+    "frame": 54,
+    "tex": 157,
+    "geo": 1,
+    "renderCallsPerSec": 0
+   },
+   "load": {
+    "peak": {
+     "appRssMB": 237,
+     "rendRssMB": 581,
+     "minAvailMB": 782,
+     "minSwapFreeMB": 665
+    },
+    "readyS": 21.4,
+    "longTasks": 15,
+    "longTaskMs": 11021,
+    "maxTaskMs": 2641,
+    "frames": {
+     "n": 602,
+     "med": 16.7,
+     "p95": 16.8,
+     "max": 2635.6,
+     "over33": 18,
+     "fps": 30
+    }
+   }
+  },
+  {
+   "id": "residence-drag",
+   "raf": {
+    "n": 178,
+    "med": 16.7,
+    "p95": 16.8,
+    "max": 33.4,
+    "over33": 1,
+    "fps": 59.3
+   },
+   "gfx": {
+    "frames": 32,
+    "janky": 0,
+    "p50": 9,
+    "p90": 11,
+    "p95": 12,
+    "p99": 14,
+    "missedVsync": 0,
+    "slowUI": 0,
+    "slowDraw": 0,
+    "deadline": 0,
+    "gpu50": 4950,
+    "gpu95": 4950
+   },
+   "cpu": {
+    "app": 24,
+    "renderer": 36
+   },
+   "gpuBusy": 0,
+   "page": {
+    "layouts": 0,
+    "styles": 31,
+    "layoutMs": 0,
+    "styleMs": 5,
+    "scriptMs": 835,
+    "taskMs": 1067,
+    "heapMB": 22.4,
+    "nodes": 2010
+   },
+   "three": {
+    "why": "camera fans ui",
+    "dpr": 2,
+    "size": [
+     784,
+     920
+    ],
+    "frame": 54,
+    "tex": 157,
+    "geo": 1,
+    "renderCallsPerSec": 0
+   },
+   "load": null
+  },
+  {
+   "id": "residence-scroll",
+   "raf": {
+    "n": 177,
+    "med": 16.7,
+    "p95": 16.7,
+    "max": 66.8,
+    "over33": 1,
+    "fps": 59
+   },
+   "gfx": {
+    "frames": 173,
+    "janky": 0,
+    "p50": 8,
+    "p90": 11,
+    "p95": 11,
+    "p99": 20,
+    "missedVsync": 0,
+    "slowUI": 0,
+    "slowDraw": 0,
+    "deadline": 0,
+    "gpu50": 4950,
+    "gpu95": 4950
+   },
+   "cpu": {
+    "app": 59,
+    "renderer": 51
+   },
+   "gpuBusy": 0,
+   "page": {
+    "layouts": 0,
+    "styles": 62,
+    "layoutMs": 0,
+    "styleMs": 10,
+    "scriptMs": 741,
+    "taskMs": 1048,
+    "heapMB": 21.7,
+    "nodes": 2010
+   },
+   "three": {
+    "why": "camera fans",
+    "dpr": 2,
+    "size": [
+     784,
+     920
+    ],
+    "frame": 54,
+    "tex": 157,
+    "geo": 1,
+    "renderCallsPerSec": 0
+   },
+   "load": null
+  }
+ ],
+ "mem": {
+  "start": {
+   "app": {
+    "pss": 173,
+    "gfx": 54,
+    "gl": 30,
+    "egl": 30,
+    "native": 19
+   },
+   "renderers": [
+    {
+     "pid": 23712,
+     "pss": 82,
+     "gfx": 0,
+     "gl": null,
+     "egl": null,
+     "native": 1
+    }
+   ],
+   "sysAvailMB": 1206
+  },
+  "residence": {
+   "app": {
+    "pss": 173,
+    "gfx": 55,
+    "gl": 30,
+    "egl": 30,
+    "native": 27
+   },
+   "renderers": [
+    {
+     "pid": 23712,
+     "pss": 472,
+     "gfx": 0,
+     "gl": null,
+     "egl": null,
+     "native": 1
+    }
+   ],
+   "sysAvailMB": 864
+  }
+ }
+}

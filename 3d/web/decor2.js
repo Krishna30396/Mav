@@ -143,8 +143,9 @@ export function createDecor2(ctx) {
   }
 
   // ------------------------------------------------------------ glass vases with water and white flowers
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, transmission: 0.9, thickness: 0.01, transparent: true, opacity: 0.35, ior: 1.5 });
-  const water = new THREE.MeshPhysicalMaterial({ color: 0xdff1ee, roughness: 0.02, transmission: 0.8, transparent: true, opacity: 0.5 });
+  // plain transparent glass: 'transmission' on a few tiny vases made three.js render the whole flat twice per frame
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, transparent: true, opacity: 0.35, ior: 1.5 });
+  const water = new THREE.MeshPhysicalMaterial({ color: 0xdff1ee, roughness: 0.02, transparent: true, opacity: 0.5 });
   const stemMat = new THREE.MeshStandardMaterial({ color: '#4f6b3a', roughness: 0.8 });
   const petal = new THREE.MeshStandardMaterial({ color: '#f6f2ea', roughness: 0.75 });
   const leaf = new THREE.MeshStandardMaterial({ color: '#5b7a43', roughness: 0.7, side: THREE.DoubleSide });

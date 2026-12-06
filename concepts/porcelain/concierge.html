@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=393, initial-scale=1">
+<title>Concierge — MAV, Porcelain</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="screen">
+  <div class="statusbar" aria-hidden="true">
+    <span>9:41</span>
+    <svg width="78" height="14" viewBox="0 0 78 14" fill="#17181A">
+      <rect x="0" y="9" width="3.2" height="4.5" rx="1"/><rect x="5" y="6.5" width="3.2" height="7" rx="1"/><rect x="10" y="3.5" width="3.2" height="10" rx="1"/><rect x="15" y="0.5" width="3.2" height="13" rx="1"/>
+      <path d="M33.5 3.1c2.5 0 4.8 1 6.5 2.6l1.1-1.2A11.2 11.2 0 0 0 33.5 1.4c-2.9 0-5.6 1.1-7.6 3.1L27 5.7a9.4 9.4 0 0 1 6.5-2.6Zm0 3.8c1.5 0 2.9.6 3.9 1.6l1.1-1.2a7.3 7.3 0 0 0-10 0l1.1 1.2c1-1 2.4-1.6 3.9-1.6Zm0 3.7c-.7 0-1.3.3-1.8.7l1.8 2 1.8-2c-.5-.4-1.1-.7-1.8-.7Z"/>
+      <rect x="49.5" y="1" width="23" height="12" rx="3.6" fill="none" stroke="#17181A" stroke-opacity=".45"/><rect x="51.5" y="3" width="19" height="8" rx="2"/><rect x="74" y="4.8" width="1.8" height="4.4" rx=".9" fill-opacity=".5"/>
+    </svg>
+  </div>
+  <main class="main">
+    <header class="chat-top">
+      <a class="back" href="home.html" aria-label="Back to Home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>
+      <div class="who"><strong>Meera Iyer</strong><span>Residence Manager, on site until 10 PM</span></div>
+      <span class="mono" aria-hidden="true">MI</span>
+    </header>
+
+    <ol class="thread" aria-label="Conversation with Meera Iyer">
+      <li class="msg"><span class="sr">Meera: </span>How can we assist you today?</li>
+      <li class="msg msg--you"><span class="sr">You: </span>Please arrange a car for my afternoon meeting.</li>
+      <li class="msg msg--latest statement"><span class="sr">Meera: </span>Done. Your car will be at the porch at 2:30 PM.</li>
+    </ol>
+
+    <div class="replies">
+      <button class="reply" type="button">Any updates for me?</button>
+      <button class="reply" type="button">What’s new at IRIS?</button>
+    </div>
+
+    <form class="composer" action="#">
+      <input type="text" placeholder="Message Meera" aria-label="Message Meera">
+      <button class="btn btn--primary" type="submit" aria-label="Send"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.25V5.25M6 11.25l6-6 6 6"/></svg></button>
+    </form>
+
+    <div class="chat-foot"><span class="homebar" aria-hidden="true"></span></div>
+  </main>
+</div>
+</body>
+</html>

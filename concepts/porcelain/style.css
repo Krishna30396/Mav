@@ -1,0 +1,444 @@
+/* MAV concept A — Porcelain
+   One family (Instrument Sans, Regular + Bold), six colours, hairline structure.
+   Round means touchable or a person. Straight means information. */
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/InstrumentSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/InstrumentSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --porcelain: #F4F4F1; /* canvas */
+  --ink: #17181A;       /* text, structure that must be seen */
+  --slate: #5C5E62;     /* secondary text, inactive tabs, control outlines */
+  --hairline: #D9D9D4;  /* row rules only, never the sole mark of a control */
+  --copper: #9E5B2D;    /* the one primary action, the one live dot */
+  --night: #0F1910;     /* the frame behind the 3D render (its own background) */
+
+  --gutter: 24px;
+  --radius: 10px;       /* controls only */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--porcelain);
+}
+
+body {
+  font-family: "Instrument Sans", sans-serif;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  font-kerning: normal;
+}
+
+h1, h2, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+img { display: block; }
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* ---------- Phone frame ---------- */
+
+.screen {
+  position: relative;
+  width: 393px;
+  height: 852px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--porcelain);
+}
+
+.statusbar {
+  flex: none;
+  height: 54px;
+  padding: 0 30px 0 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.statusbar svg { display: block; }
+
+.main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 var(--gutter);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Type roles ---------- */
+
+.statement {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+.figure {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.secondary {
+  font-size: 15px;
+  color: var(--slate);
+}
+
+/* ---------- Icons: one grid, one stroke ---------- */
+
+.icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- People ---------- */
+
+.mono {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- The live dot (copper, one per screen) ---------- */
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--copper);
+  margin-right: 9px;
+  vertical-align: 1px;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  height: 56px;
+  border-radius: var(--radius);
+  border: 1.5px solid var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn--primary {
+  background: var(--copper);
+  border-color: var(--copper);
+  color: #FFFFFF;
+}
+.btn:active { opacity: 0.72; }
+
+.back {
+  width: 44px;
+  height: 44px;
+  margin-left: -11px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+/* ---------- Rows: text flush left, the figure flush right ---------- */
+
+.rows { border-bottom: 1px solid var(--hairline); }
+
+.row {
+  min-height: 78px;
+  padding: 15px 0;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.row__text { min-width: 0; display: block; }
+.row__title { display: block; font-weight: 700; }
+.row__sub { display: block; margin-top: 3px; font-size: 15px; color: var(--slate); }
+.row .figure { font-size: 22px; }
+.row .icon { color: var(--slate); }
+
+/* ---------- Tab bar ---------- */
+
+.tabbar {
+  flex: none;
+  height: 84px;
+  border-top: 1px solid var(--hairline);
+  background: var(--porcelain);
+  position: relative;
+}
+.tabbar ul {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 0 6px;
+}
+.tab {
+  position: relative;
+  height: 52px;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--slate);
+}
+.tab[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tab[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 36px;
+  height: 2px;
+  margin-left: -18px;
+  background: var(--ink);
+}
+
+.homebar {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 134px;
+  height: 5px;
+  margin-left: -67px;
+  border-radius: 3px;
+  background: var(--ink);
+}
+
+/* ================= Home ================= */
+
+.home-top {
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+.home-top .logo { height: 46px; width: auto; }
+
+.now { padding: 26px 0 38px; flex: none; }
+.now .live { font-size: 15px; font-weight: 700; }
+.now .statement { margin-top: 12px; }
+.now .secondary { margin-top: 10px; font-size: 17px; }
+.actions {
+  margin-top: 26px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* ================= Services ================= */
+
+.page-title { padding: 30px 0 26px; flex: none; }
+
+.menu { border-bottom: 1px solid var(--hairline); }
+.menu .row { min-height: 92px; padding: 18px 0; }
+.menu .row__title { font-size: 24px; letter-spacing: -0.015em; line-height: 1.15; }
+.menu .row__sub { margin-top: 6px; }
+
+.menu--quiet { margin-top: 34px; }
+.menu--quiet .row { min-height: 58px; padding: 10px 0; }
+.menu--quiet .row__title { font-size: 17px; font-weight: 400; letter-spacing: 0; }
+
+/* ================= My home ================= */
+
+.titlebar {
+  height: 52px;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.titlebar .statement { font-size: 30px; }
+
+.model {
+  position: relative;
+  margin-top: 14px;
+  height: 212px;
+  border-radius: var(--radius);
+  background: var(--night);
+  overflow: hidden;
+  flex: none;
+}
+.model img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 92% 50%;
+}
+.model .btn {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  height: 44px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  background: var(--porcelain);
+  font-size: 15px;
+}
+
+.facts {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 96px 1fr 1fr 1fr;
+  flex: none;
+}
+.facts dt {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.facts dd {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--slate);
+}
+
+.home-rows { margin-top: 22px; flex: none; }
+.home-rows .row { min-height: 70px; padding: 12px 0; }
+
+.systems { flex: none; }
+.systems li {
+  height: 44px;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.systems li:last-child { border-bottom: 0; }
+.systems .state { font-size: 15px; color: var(--slate); white-space: nowrap; }
+.systems .state--note { color: var(--ink); font-weight: 700; }
+
+/* ================= Concierge ================= */
+
+.chat-top {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--hairline);
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 0 var(--gutter);
+  flex: none;
+}
+.chat-top .who { flex: 1 1 auto; min-width: 0; }
+.chat-top .who strong { display: block; font-size: 17px; }
+.chat-top .who span { display: block; font-size: 14px; color: var(--slate); margin-top: 1px; }
+
+.thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 26px;
+  padding-top: 30px;
+}
+/* No bubbles. Meera speaks in ink from the left; your words sit right, in slate.
+   Her latest reply is the statement of the screen. */
+.msg { max-width: 292px; }
+.msg--you {
+  align-self: flex-end;
+  max-width: 250px;
+  text-align: right;
+  color: var(--slate);
+}
+.msg--latest { max-width: none; margin-top: 6px; }
+
+.replies {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  flex: none;
+}
+.reply {
+  height: 46px;
+  border: 1px solid var(--slate);
+  border-radius: var(--radius);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.composer {
+  margin-top: 12px;
+  display: flex;
+  gap: 9px;
+  flex: none;
+}
+.composer input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--slate);
+  border-radius: var(--radius);
+  background: transparent;
+  font-size: 17px;
+}
+.composer input::placeholder { color: var(--slate); opacity: 1; }
+.composer .btn { width: 52px; height: 52px; flex: none; }
+
+.chat-foot { height: 46px; position: relative; flex: none; }
+
+/* Screen-reader-only speaker names in the thread */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

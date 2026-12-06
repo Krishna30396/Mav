@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAV · Home screen variations</title>
+<style>
+@font-face { font-family: "Cormorant Garamond"; src: url("../MAV/Sources/MAV/Resources/Fonts/CormorantGaramond-Light.ttf"); font-weight: 300; }
+:root{
+  --bg-0:#0C120A;--bg-1:#131910;--bg-2:#1A2015;--haze:#2C3222;
+  --glass:rgba(62,66,46,.42);--glass-solid:#23291B;--line:rgba(232,225,209,.10);--line-hi:rgba(232,225,209,.22);
+  --display:#EEE2D4;--ink:#EFE9DA;--ink-2:#D6D2C3;--soft:#A8A797;--faint:#787A6A;
+  --champ:#CDB99D;--champ-hi:#D9C7AC;--onAccent:#1F170B;--good:#7FAF7F;--warn:#D8B36A;
+  --R:url("../MAV/Sources/MAV/Resources/");
+}
+*{box-sizing:border-box;margin:0}
+body{background:#0a0d08;color:var(--ink);font:14px/1.5 -apple-system,"SF Pro Text","Segoe UI",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.page{max-width:1500px;margin:0 auto;padding:44px 32px 90px}
+.serif{font-family:"Cormorant Garamond",Georgia,serif;font-weight:300}
+.kick{font-size:10.5px;letter-spacing:2.2px;text-transform:uppercase;color:var(--champ);font-weight:600}
+header h1{font-size:46px;line-height:1.05;margin:8px 0 10px;color:var(--display)}
+header p{color:var(--soft);max-width:760px;font-size:15px}
+.toggle{display:inline-flex;margin-top:22px;border:1px solid var(--line-hi);border-radius:999px;padding:3px}
+.toggle button{background:none;border:0;color:var(--soft);font:600 12px/1 inherit;padding:9px 16px;border-radius:999px;cursor:pointer}
+.toggle button.on{background:var(--champ);color:var(--onAccent)}
+body.quiet .busy{display:none!important} body:not(.quiet) .quietonly{display:none!important}
+
+.row{display:flex;gap:40px;flex-wrap:wrap;margin-top:40px;align-items:flex-start}
+.variant{width:340px}
+.variant h2{font-size:30px;color:var(--display);margin:2px 0 4px}
+.variant .why{color:var(--soft);font-size:13px;margin-bottom:14px;min-height:58px}
+.pros{font-size:12.5px;color:var(--ink-2);margin-top:14px}
+.pros div{margin:4px 0;padding-left:16px;position:relative}
+.pros .p::before{content:"+";position:absolute;left:0;color:var(--good)}
+.pros .m::before{content:"–";position:absolute;left:0;color:#c98f78}
+
+/* phone */
+.phone{width:340px;height:736px;border-radius:46px;background:var(--bg-0);position:relative;overflow:hidden;
+  box-shadow:0 0 0 10px #1c1f1a,0 0 0 11px #333,0 30px 60px rgba(0,0,0,.6)}
+.phone::before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);width:100px;height:28px;background:#000;border-radius:20px;z-index:20}
+.sb{position:absolute;top:14px;left:30px;right:26px;display:flex;justify-content:space-between;font:600 13px/1 -apple-system,sans-serif;z-index:19;color:var(--ink)}
+.scroll{position:absolute;inset:0;overflow:hidden;padding:58px 20px 0}
+.photo{position:absolute;inset:0;background-size:cover;background-position:center}
+.fade{position:absolute;inset:0}
+.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.glass{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line)}
+.small{font-size:11.5px;color:var(--soft)}
+.tiny{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--faint);font-weight:600}
+.dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--good)}
+.dot.w{background:var(--warn)} .dot.g{background:var(--faint)}
+.btnA{background:var(--champ);color:var(--onAccent);border-radius:999px;font-weight:650;font-size:12.5px;text-align:center;padding:10px 0}
+.btnB{border:1px solid var(--line-hi);color:var(--ink);border-radius:999px;font-weight:600;font-size:12.5px;text-align:center;padding:10px 0}
+.mono{width:34px;height:34px;border-radius:50%;border:1px solid var(--line-hi);display:grid;place-items:center;font:600 11px/1 inherit;color:var(--champ);flex:none}
+
+/* V1 quiet brief */
+.v1 .hello{font-size:38px;line-height:1.02;color:var(--display);margin-top:16px}
+.v1 .sum{margin-top:10px;color:var(--ink-2);font-size:13.5px}
+.v1 .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:22px}
+.v1 .act{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11px;color:var(--ink-2)}
+.v1 .act i{width:58px;height:58px;border-radius:20px;display:grid;place-items:center;color:var(--champ)}
+.v1 .needs{margin-top:20px;border-radius:20px;padding:15px}
+.v1 .feed{margin-top:18px}
+.v1 .fi{display:flex;gap:11px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+.v1 .fi .t{margin-left:auto;font-size:11px;color:var(--faint)}
+.v1 .scanbar{position:absolute;left:20px;right:20px;bottom:26px;display:flex;gap:10px;z-index:5}
+.v1 .scanbar .sc{flex:1;display:flex;gap:10px;align-items:center;justify-content:center;border-radius:999px;padding:15px 0;font-weight:650}
+.v1 .scanbar .menu{width:54px;border-radius:50%;display:grid;place-items:center}
+
+/* V2 photo hero + dock */
+.v2 .hero{position:absolute;left:0;right:0;top:0;height:330px}
+.v2 .hero .fade{background:linear-gradient(180deg,rgba(12,18,10,.35) 0%,rgba(12,18,10,0) 35%,rgba(12,18,10,.25) 60%,var(--bg-0) 100%)}
+.v2 .greet{position:absolute;left:22px;right:22px;top:178px}
+.v2 .greet .serif{font-size:36px;line-height:1;color:var(--display)}
+.v2 .sheet{position:absolute;left:0;right:0;top:300px;bottom:0;padding:0 18px}
+.v2 .status{display:flex;gap:8px}
+.v2 .chip{flex:1;border-radius:16px;padding:11px 12px}
+.v2 .chip b{display:block;font-size:28px;line-height:1;font-weight:500;color:var(--display);font-family:"Cormorant Garamond",Georgia,serif}
+.v2 .card{border-radius:20px;padding:14px;margin-top:10px}
+.v2 .line{display:flex;gap:10px;align-items:center;font-size:12.5px;padding:7px 0}
+.v2 .dock{position:absolute;left:14px;right:14px;bottom:22px;height:74px;border-radius:30px;display:flex;align-items:center;justify-content:space-around;padding:0 6px;z-index:5}
+.v2 .dock .d{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9.5px;color:var(--ink-2);width:56px}
+.v2 .dock .d .ic{color:var(--champ)}
+.v2 .dock .scan{width:62px;height:62px;border-radius:50%;background:var(--champ);color:var(--onAccent);display:grid;place-items:center;margin-top:-30px;box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 0 6px var(--bg-0)}
+.v2 .dock .d .scan .ic{width:28px;height:28px;stroke-width:1.7;color:var(--onAccent)}
+
+/* V3 today timeline */
+.v3 .scroll{background:radial-gradient(120% 60% at 80% 0%,rgba(205,185,157,.10),transparent 60%),var(--bg-0)}
+.v3 .top{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.v3 .date{font-size:40px;line-height:1;color:var(--display);margin-top:18px}
+.v3 .wx{color:var(--soft);font-size:12.5px;margin-top:6px}
+.v3 .needs{margin-top:18px;border-left:2px solid var(--warn);padding:2px 0 2px 14px}
+.v3 .tl{margin-top:20px;position:relative}
+.v3 .tl::before{content:"";position:absolute;left:46px;top:8px;bottom:8px;width:1px;background:var(--line-hi)}
+.v3 .ti{display:flex;gap:14px;align-items:flex-start;padding:8px 0;font-size:13px}
+.v3 .ti .h{width:36px;font-size:11px;color:var(--faint);text-align:right;padding-top:2px}
+.v3 .ti .dot{margin-top:5px;position:relative;z-index:2;box-shadow:0 0 0 4px var(--bg-0)}
+.v3 .ti.done{color:var(--soft)}
+.v3 .ti.now .h{color:var(--champ)}
+.v3 .pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px}
+.v3 .pill{border:1px solid var(--line-hi);border-radius:999px;padding:8px 13px;font-size:12px;display:flex;gap:7px;align-items:center}
+.v3 .pill .ic{width:15px;height:15px;color:var(--champ)}
+.v3 .bottom{position:absolute;left:0;right:0;bottom:0;padding:16px 20px 26px;background:linear-gradient(transparent,var(--bg-0) 30%);display:flex;gap:10px;align-items:center;z-index:5}
+.v3 .bottom .sc{flex:1;display:flex;align-items:center;gap:10px;justify-content:center;padding:15px 0;border-radius:18px;font-weight:650}
+.v3 .bottom .ask{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;color:var(--champ)}
+
+/* V4 tiles */
+.v4 .photo{opacity:.35;filter:blur(3px) saturate(.8)}
+.v4 .fade{background:linear-gradient(180deg,rgba(12,18,10,.45),rgba(12,18,10,.88) 40%,var(--bg-0) 70%)}
+.v4 .hello{font-size:30px;color:var(--display);line-height:1.05;margin-top:12px}
+.v4 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.v4 .tile{border-radius:22px;padding:14px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between}
+.v4 .tile.w{grid-column:span 2;min-height:0}
+.v4 .tile .ic{color:var(--champ)}
+.v4 .tile .tt{font-size:13.5px;font-weight:600}
+.v4 .tile.scan{background:var(--champ);color:var(--onAccent);border:0}
+.v4 .tile.scan .ic{color:var(--onAccent);width:30px;height:30px}
+.v4 .tile.res{background-size:cover;background-position:center;position:relative;overflow:hidden}
+.v4 .tile.res::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(12,18,10,.85))}
+.v4 .tile.res>*{position:relative;z-index:2}
+.v4 .edit{text-align:center;font-size:11px;color:var(--faint);margin-top:12px}
+
+/* scan sheet */
+.sheetS{position:absolute;left:0;right:0;bottom:0;background:var(--glass-solid);border-radius:30px 30px 0 0;padding:12px 20px 30px;border-top:1px solid var(--line-hi);z-index:6}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line-hi);margin:0 auto 14px}
+.opt{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.opt .ic{color:var(--champ)}
+.opt .chev{margin-left:auto;color:var(--faint)}
+.viewfinder{position:absolute;left:70px;top:150px;width:200px;height:200px;border-radius:26px}
+.viewfinder::before,.viewfinder::after{content:"";position:absolute;inset:0;border:2px solid var(--champ);border-radius:26px;clip-path:polygon(0 0,30% 0,30% 100%,70% 100%,70% 0,100% 0,100% 30%,0 30%,0 70%,100% 70%,100% 100%,0 100%)}
+
+/* answer */
+.answer{margin-top:80px;display:grid;grid-template-columns:1.1fr 1fr;gap:40px}
+@media(max-width:1000px){.answer{grid-template-columns:1fr}}
+.answer h2{font-size:34px;color:var(--display);margin:6px 0 12px}
+.answer p{color:var(--ink-2);margin:8px 0;max-width:640px}
+.answer ul{color:var(--ink-2);padding-left:18px}.answer li{margin:6px 0}
+.box{border:1px solid var(--line-hi);border-radius:22px;padding:22px 24px;background:var(--bg-1)}
+.box b{color:var(--display)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.mini{border-radius:16px;padding:12px;font-size:12px;border:1px solid var(--line)}
+.mini .lab{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;margin-bottom:8px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+  <symbol id="guest" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19.5c.8-3.3 3.4-5 6.5-5s5.7 1.7 6.5 5M18 8v6M15 11h6"/></symbol>
+  <symbol id="tool" viewBox="0 0 24 24"><path d="M14.5 5.5a4 4 0 0 0 4.9 4.9L12 17.8a2.1 2.1 0 1 1-3-3l7.4-7.4a4 4 0 0 0-1.9-1.9z" transform="translate(-2 0)"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M5 18.5 4 21l3.4-1.4A8.5 8.5 0 1 0 5 18.5z"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4.5 6.2 2 2 0 0 1 6.5 4z"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="cube" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="box" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></symbol>
+  <symbol id="leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l7-7"/></symbol>
+  <symbol id="car" viewBox="0 0 24 24"><path d="M5 16v-4l2-5h10l2 5v4M3.5 16h17v3h-17zM7 12h10"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></symbol>
+</svg>
+
+<div class="page">
+<header>
+  <div class="kick">MAV · Home screen · four directions</div>
+  <h1 class="serif">Home, about them.</h1>
+  <p>Each version keeps three jobs on one screen: what needs you, what happened today, and the actions you use most. The QR scanner always has a permanent place, and the tab bar is replaced. Switch between a busy day and a quiet day to see how each layout holds up when there's nothing to do.</p>
+  <div class="toggle"><button class="on" onclick="setQ(false,this)">Busy day</button><button onclick="setQ(true,this)">Quiet day</button></div>
+</header>
+
+<div class="row">
+
+<!-- V1 -->
+<div class="variant">
+  <div class="kick">Direction 1</div>
+  <h2 class="serif">The Quiet Brief</h2>
+  <div class="why">Typographic and calm. Greeting, a one-line summary of the day, four actions, then a short feed. The tab bar becomes one big Scan button plus a menu.</div>
+  <div class="phone v1"><div class="sb"><span>7:42</span><span>●●● ▮</span></div>
+    <div class="scroll" style="background:radial-gradient(90% 45% at 100% 0%,rgba(205,185,157,.13),transparent 70%),var(--bg-0)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <span class="tiny">Tower 1 · Flat D</span>
+        <span class="mono">AR</span>
+      </div>
+      <div class="hello serif">Good evening,<br>Ananya.</div>
+      <div class="sum busy">One guest arriving. Two requests handled today.</div>
+      <div class="sum quietonly">Nothing needs you today. Enjoy the evening.</div>
+      <div class="acts">
+        <div class="act"><i class="glass"><svg class="ic"><use href="#guest"/></svg></i>Invite</div>
+        <div class="act"><i class="glass"><svg class="ic"><use href="#tool"/></svg></i>Request</div>
+        <div class="act"><i class="glass"><svg class="ic"><use href="#cal"/></svg></i>Book</div>
+        <div class="act"><i class="glass"><svg class="ic"><use href="#chat"/></svg></i>Concierge</div>
+      </div>
+      <div class="needs glass busy">
+        <div style="display:flex;gap:10px;align-items:center"><span class="dot w"></span><b style="font-weight:600">Rohan Mehta is at Gate 1</b><span class="small" style="margin-left:auto">now</span></div>
+        <div style="display:flex;gap:8px;margin-top:12px"><div class="btnB" style="flex:1">Decline</div><div class="btnA" style="flex:1">Let in</div></div>
+      </div>
+      <div class="feed">
+        <div class="tiny" style="margin-bottom:2px">Today</div>
+        <div class="fi busy"><span class="dot"></span>AC serviced · photo<span class="t">5:52 pm</span></div>
+        <div class="fi busy"><span class="dot"></span>Parcel at concierge<span class="t">2:10 pm</span></div>
+        <div class="fi"><span class="dot g"></span>Spa · tomorrow 10 am<span class="t">booked</span></div>
+      </div>
+    </div>
+    <div class="scanbar">
+      <div class="sc" style="background:var(--champ);color:var(--onAccent)"><svg class="ic"><use href="#scan"/></svg>Scan</div>
+      <div class="menu glass"><svg class="ic" style="color:var(--champ)"><use href="#grid"/></svg></div>
+    </div>
+  </div>
+  <div class="pros">
+    <div class="p">The calmest option; reads in 3 seconds</div>
+    <div class="p">Empty state looks finished, not missing</div>
+    <div class="p">Scan is the biggest target, so you can reach it one-handed</div>
+    <div class="m">No photography, so less of the IRIS feeling</div>
+  </div>
+</div>
+
+<!-- V2 -->
+<div class="variant">
+  <div class="kick">Direction 2</div>
+  <h2 class="serif">Arrival</h2>
+  <div class="why">Image-led. The towers at dusk fade into a status sheet. A floating dock of five actions replaces the tab bar, with Scan raised in the centre.</div>
+  <div class="phone v2"><div class="sb"><span>7:42</span><span>●●● ▮</span></div>
+    <div class="hero"><div class="photo" style="background-image:url('../MAV/Sources/MAV/Resources/brochure-towers-dusk.jpg')"></div><div class="fade"></div></div>
+    <div class="greet"><div class="tiny" style="color:var(--ink-2)">Saturday · 24° · clear</div><div class="serif" style="margin-top:6px">Good evening, Ananya</div></div>
+    <div class="sheet">
+      <div class="status">
+        <div class="chip glass"><b class="busy">1</b><b class="quietonly">0</b><span class="small">needs you</span></div>
+        <div class="chip glass"><b class="busy">2</b><b class="quietonly">0</b><span class="small">done today</span></div>
+        <div class="chip glass"><b>1</b><span class="small">upcoming</span></div>
+      </div>
+      <div class="card glass busy">
+        <div style="display:flex;gap:10px;align-items:center"><span class="dot w"></span><b style="font-weight:600;font-size:13px">Rohan Mehta at Gate 1</b><span class="small" style="margin-left:auto">now</span></div>
+        <div style="display:flex;gap:8px;margin-top:10px"><div class="btnB" style="flex:1;padding:8px 0">Decline</div><div class="btnA" style="flex:1;padding:8px 0">Let in</div></div>
+      </div>
+      <div class="card glass">
+        <div class="line busy"><svg class="ic" style="width:16px;color:var(--good)"><use href="#check"/></svg>AC serviced · photo attached<span class="small" style="margin-left:auto">5:52</span></div>
+        <div class="line busy"><svg class="ic" style="width:16px;color:var(--good)"><use href="#check"/></svg>Parcel held at concierge<span class="small" style="margin-left:auto">2:10</span></div>
+        <div class="line"><svg class="ic" style="width:16px;color:var(--champ)"><use href="#cal"/></svg>Spa · tomorrow 10:00<span class="small" style="margin-left:auto">booked</span></div>
+      </div>
+    </div>
+    <div class="dock glass">
+      <div class="d"><svg class="ic"><use href="#guest"/></svg>Invite</div>
+      <div class="d"><svg class="ic"><use href="#tool"/></svg>Request</div>
+      <div class="d"><div class="scan"><svg class="ic"><use href="#scan"/></svg></div></div>
+      <div class="d"><svg class="ic"><use href="#chat"/></svg>Concierge</div>
+      <div class="d"><svg class="ic"><use href="#grid"/></svg>More</div>
+    </div>
+  </div>
+  <div class="pros">
+    <div class="p">Most premium and emotional; feels like coming home</div>
+    <div class="p">The counts give an instant glance before any detail</div>
+    <div class="p">The dock looks familiar, so nobody has to learn it</div>
+    <div class="m">The photo takes about 40% of the screen, so the status sits lower</div>
+  </div>
+</div>
+
+<!-- V3 -->
+<div class="variant">
+  <div class="kick">Direction 3</div>
+  <h2 class="serif">The Day</h2>
+  <div class="why">Built around time, like Aman's "Upcoming". One "needs you" line, the day as a timeline (done, now, next), quick pills, and Scan + Concierge pinned at the bottom.</div>
+  <div class="phone v3"><div class="sb"><span>7:42</span><span>●●● ▮</span></div>
+    <div class="scroll">
+      <div class="top"><span class="tiny">Tower 1 · Flat D</span><span style="display:flex;gap:12px;align-items:center;color:var(--champ)"><svg class="ic"><use href="#bell"/></svg><span class="mono">AR</span></span></div>
+      <div class="date serif">Saturday,<br>6 December</div>
+      <div class="wx">Good evening, Ananya · 24°, clear</div>
+      <div class="needs busy">
+        <div style="font-weight:600">Rohan Mehta is at Gate 1</div>
+        <div style="display:flex;gap:14px;margin-top:6px;font-size:12.5px;font-weight:650"><span style="color:var(--champ)">Let in</span><span style="color:var(--soft)">Decline</span><span style="color:var(--soft)">Call gate</span></div>
+      </div>
+      <div class="needs quietonly" style="border-color:var(--good)"><div style="font-weight:600">All clear</div><div class="small">Nothing needs you today.</div></div>
+      <div class="tl">
+        <div class="ti done busy"><span class="h">2:10</span><span class="dot"></span><span>Parcel held at concierge</span></div>
+        <div class="ti done busy"><span class="h">5:52</span><span class="dot"></span><span>AC serviced · <u>see photo</u></span></div>
+        <div class="ti now busy"><span class="h">7:45</span><span class="dot w"></span><span>Rohan Mehta · dinner guest</span></div>
+        <div class="ti"><span class="h">Sun</span><span class="dot g"></span><span>Spa · 10:00 am</span></div>
+        <div class="ti"><span class="h">Sun</span><span class="dot g"></span><span>Tennis clinic · 7:00 am <span class="small">· optional</span></span></div>
+      </div>
+      <div class="pills">
+        <span class="pill"><svg class="ic"><use href="#guest"/></svg>Invite</span>
+        <span class="pill"><svg class="ic"><use href="#tool"/></svg>Request</span>
+        <span class="pill"><svg class="ic"><use href="#cal"/></svg>Book</span>
+        <span class="pill"><svg class="ic"><use href="#cube"/></svg>My home</span>
+      </div>
+    </div>
+    <div class="bottom">
+      <div class="sc" style="background:var(--champ);color:var(--onAccent)"><svg class="ic"><use href="#scan"/></svg>Scan a code</div>
+      <div class="ask glass"><svg class="ic"><use href="#chat"/></svg></div>
+    </div>
+  </div>
+  <div class="pros">
+    <div class="p">Answers "what's happening today?" best</div>
+    <div class="p">Done and upcoming sit together, so no notification screen is needed</div>
+    <div class="p">Text-only actions keep it clean and quiet</div>
+    <div class="m">On busy days the timeline grows long and has to scroll</div>
+  </div>
+</div>
+
+<!-- V4 -->
+<div class="variant">
+  <div class="kick">Direction 4</div>
+  <h2 class="serif">Your Tiles</h2>
+  <div class="why">Widget-style, like the iPhone home screen. A big Scan tile, a status tile and their own flat in 3D. Residents choose and reorder their tiles.</div>
+  <div class="phone v4"><div class="sb"><span>7:42</span><span>●●● ▮</span></div>
+    <div class="photo" style="background-image:url('../MAV/Sources/MAV/Resources/brochure-tower-lobby-copper.jpg')"></div><div class="fade"></div>
+    <div class="scroll">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="tiny">Tower 1 · Flat D</span><span class="mono">AR</span></div>
+      <div class="hello serif">Good evening,<br>Ananya.</div>
+      <div class="grid">
+        <div class="tile w glass busy" style="flex-direction:row;align-items:center;gap:12px">
+          <span class="dot w"></span><div style="flex:1"><div class="tt">Rohan Mehta at Gate 1</div><div class="small">Dinner guest · now</div></div>
+          <div class="btnA" style="padding:8px 14px">Let in</div>
+        </div>
+        <div class="tile scan"><svg class="ic"><use href="#scan"/></svg><div><div class="tt">Scan</div><div style="font-size:11px;opacity:.75">Any IRIS code</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#check"/></svg><div><div class="tt busy">2 done today</div><div class="tt quietonly">All clear</div><div class="small busy">AC serviced · parcel</div><div class="small quietonly">Nothing pending</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#guest"/></svg><div class="tt">Invite a guest</div></div>
+        <div class="tile glass"><svg class="ic"><use href="#tool"/></svg><div class="tt">Request</div></div>
+        <div class="tile w res" style="background-image:url('../MAV/Sources/MAV/Resources/flat3d-poster.png');background-color:var(--bg-2);min-height:96px;background-size:contain;background-repeat:no-repeat;background-position:right center"><div class="tt">My Residence</div><div class="small">Your flat in 3D</div></div>
+      </div>
+      <div class="edit">Edit tiles</div>
+    </div>
+  </div>
+  <div class="pros">
+    <div class="p">Most personal: each resident shapes their own home screen</div>
+    <div class="p">Everything is a large, obvious tap target</div>
+    <div class="p">Shows their own flat, the strongest sense of ownership</div>
+    <div class="m">Busier than the others, and "edit tiles" is extra work most won't do</div>
+  </div>
+</div>
+
+<!-- Scan result -->
+<div class="variant">
+  <div class="kick">All directions · after Scan</div>
+  <h2 class="serif">What a code does</h2>
+  <div class="why">Each QR code in the building knows where it is. Scanning one opens a short sheet of what you can do there, already filled in. No forms.</div>
+  <div class="phone"><div class="sb"><span>7:42</span><span>●●● ▮</span></div>
+    <div class="photo" style="background-image:url('../MAV/Sources/MAV/Resources/brochure-clubhouse-pool-dusk.jpg');filter:blur(2px) brightness(.55)"></div>
+    <div class="viewfinder"></div>
+    <div class="sheetS">
+      <div class="grab"></div>
+      <div class="tiny">Scanned · Clubhouse</div>
+      <div class="serif" style="font-size:28px;color:var(--display);margin:4px 0 6px">Infinity Pool</div>
+      <div class="small">Open until 10 pm · 6 people here now</div>
+      <div style="margin-top:8px">
+        <div class="opt"><svg class="ic"><use href="#check"/></svg>Check in (you + 2 guests)<svg class="ic chev"><use href="#chev"/></svg></div>
+        <div class="opt"><svg class="ic"><use href="#leaf"/></svg>Order towels or drinks here<svg class="ic chev"><use href="#chev"/></svg></div>
+        <div class="opt"><svg class="ic"><use href="#tool"/></svg>Report something here<svg class="ic chev"><use href="#chev"/></svg></div>
+        <div class="opt" style="border:0"><svg class="ic"><use href="#chat"/></svg>Call the pool attendant<svg class="ic chev"><use href="#chev"/></svg></div>
+      </div>
+    </div>
+  </div>
+  <div class="pros">
+    <div class="p">Parking: find my car or call the valet. Lift lobby: report a fault with the location filled in.</div>
+    <div class="p">Gym or spa: check in. Your flat's door: home controls. Guest gate: a visitor scans to request entry.</div>
+    <div class="p">The code identifies the place; the app identifies the person. Nothing to type.</div>
+  </div>
+</div>
+
+</div>
+
+<!-- answers -->
+<div class="answer">
+  <div>
+    <div class="kick">Your questions</div>
+    <h2 class="serif">Personal, or full of tasks?</h2>
+    <p><b style="color:var(--display)">Personal in tone, but driven by their tasks.</b> Personal doesn't mean marketing ("Recommended for you", offers, news). It means the screen is about <i>their</i> day: their name, their guest, their request, their flat. Order it by urgency:</p>
+    <ul>
+      <li><b style="color:var(--display)">1. Needs you</b>: only when something does (a guest at the gate, a decision). If nothing does, this disappears.</li>
+      <li><b style="color:var(--display)">2. Today</b>: what was done and what's coming. This is your daily status and notification history in one place, so no separate inbox tab is needed.</li>
+      <li><b style="color:var(--display)">3. Actions</b>: four at most (Invite · Request · Book · Concierge), plus Scan permanently.</li>
+    </ul>
+    <p>The quiet-day test matters most. When nothing is happening, the home screen should look calm and complete ("Nothing needs you today"), never empty or padded with promotions. Use the toggle at the top to compare.</p>
+    <p><b style="color:var(--display)">The tab bar:</b> yes, replace it. Five tabs make residents feel they have to visit every section. A Scan button plus a menu (Direction 1 or 3), or a dock of actions (Direction 2), puts actions first. Access, Events and the Promise Ledger move behind "More", or open from the card that mentions them.</p>
+  </div>
+  <div class="box">
+    <div class="kick">Manager photo &amp; call on Home?</div>
+    <h2 class="serif" style="font-size:28px">Keep the person reachable, not on display.</h2>
+    <p>Both instincts are right. Research says a human must always be one tap away. But a staff member's face and number on <i>their</i> home screen, every single time they open the app, makes the screen about the building's staff instead of about them, and it can feel intrusive.</p>
+    <div class="cmp">
+      <div class="mini" style="background:rgba(197,138,114,.08)"><div class="lab" style="color:#d79d86">Avoid</div>A permanent card: manager's photo, name, call and chat buttons, sitting on Home all day.</div>
+      <div class="mini" style="background:rgba(127,175,127,.08)"><div class="lab" style="color:var(--good)">Do</div>A single <b>Concierge</b> action, always visible. The manager's name appears <i>in context</i>: "Meera has your request". Monogram, not photo.</div>
+    </div>
+    <p style="margin-top:14px">So the rule is: <b>the action is permanent, the person is contextual.</b> Tapping Concierge opens chat with the duty manager, with a call button at the top. Put the manager's full profile (photo, hours, backup contact) in More → My Residence for anyone who wants it.</p>
+    <p style="margin-top:14px"><b>Which point of view to take:</b> the resident's, on a normal Tuesday evening, opening the app for the 200th time. Anything that isn't useful to <i>them</i> at that moment belongs one level down.</p>
+  </div>
+</div>
+
+</div>
+<script>
+function setQ(q,b){document.body.classList.toggle('quiet',q);document.querySelectorAll('.toggle button').forEach(x=>x.classList.toggle('on',x===b));}
+</script>
+</body>
+</html>

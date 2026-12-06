@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAV · Home hero: two images</title>
+<style>
+@font-face { font-family: "Cormorant Garamond"; src: url("../MAV/Sources/MAV/Resources/Fonts/CormorantGaramond-Light.ttf"); font-weight: 300; }
+:root{
+  --bg-0:#0C120A;--bg-1:#131910;--bg-2:#1A2015;
+  --glass:rgba(62,66,46,.42);--glass-solid:#262C1E;--line:rgba(232,225,209,.10);--line-hi:rgba(232,225,209,.22);
+  --display:#EEE2D4;--ink:#EFE9DA;--ink-2:#D6D2C3;--soft:#A8A797;--faint:#787A6A;
+  --champ:#CDB99D;--onAccent:#1F170B;--good:#7FAF7F;--warn:#D8B36A;
+}
+*{box-sizing:border-box;margin:0}
+body{background:#0a0d08;color:var(--ink);font:14px/1.5 -apple-system,"SF Pro Text","Segoe UI",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.page{max-width:1200px;margin:0 auto;padding:44px 32px 80px}
+.serif{font-family:"Cormorant Garamond",Georgia,serif;font-weight:300}
+.kick{font-size:10.5px;letter-spacing:2.2px;text-transform:uppercase;color:var(--champ);font-weight:600}
+header h1{font-size:44px;line-height:1.05;margin:8px 0 10px;color:var(--display)}
+header p{color:var(--soft);max-width:720px;font-size:15px}
+.row{display:flex;gap:56px;flex-wrap:wrap;margin-top:40px;align-items:flex-start}
+.frame{width:340px}
+.frame .lab{font-size:13px;color:var(--ink-2);margin-bottom:14px}
+.frame .lab b{color:var(--display);font-weight:600}
+.notes{margin-top:18px;font-size:12.5px;color:var(--ink-2)}
+.notes div{margin:5px 0;padding-left:18px;position:relative}
+.notes div span{position:absolute;left:0;color:var(--champ);font-weight:700}
+
+.phone{width:340px;height:736px;border-radius:46px;background:var(--bg-0);position:relative;overflow:hidden;
+  box-shadow:0 0 0 10px #1c1f1a,0 0 0 11px #333,0 30px 60px rgba(0,0,0,.6)}
+.phone::before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);width:100px;height:28px;background:#000;border-radius:20px;z-index:30}
+.sb{position:absolute;top:14px;left:30px;right:26px;display:flex;justify-content:space-between;font:600 13px/1 -apple-system,sans-serif;z-index:29}
+.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.glass{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line)}
+.small{font-size:11.5px;color:var(--soft)}
+.tiny{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--faint);font-weight:600}
+
+/* 1 greeting + residence */
+.hero{position:absolute;left:0;right:0;top:0;height:330px;background:url("../MAV/Sources/MAV/Resources/brochure-towers-dusk.jpg") center 30%/cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,12,6,.78) 0%,rgba(8,12,6,.55) 38%,rgba(12,18,10,.35) 58%,var(--bg-0) 100%)}
+.top{position:absolute;top:56px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.mono{width:34px;height:34px;border-radius:50%;border:1px solid var(--line-hi);display:grid;place-items:center;font:600 11px/1 inherit;color:var(--champ);background:rgba(12,18,10,.35)}
+.greet{position:absolute;left:22px;right:22px;top:120px;z-index:3}
+.greet .serif{font-size:40px;line-height:1;color:var(--display);text-shadow:0 2px 18px rgba(0,0,0,.55)}
+.res{position:absolute;left:16px;right:16px;top:262px;z-index:3;border-radius:22px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;overflow:hidden}
+.res .img{width:96px;height:64px;background:url("../MAV/Sources/MAV/Resources/flat3d-poster.png") center/contain no-repeat;flex:none}
+.res .t{font-size:14px;font-weight:600}
+.res .go{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--champ);color:var(--onAccent);display:grid;place-items:center;flex:none}
+
+/* 3 tiles */
+.tiles{position:absolute;left:16px;right:16px;top:376px;display:grid;grid-template-columns:1fr 1fr;gap:10px;z-index:3}
+.tile{border-radius:20px;padding:14px;height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.tile .ic{color:var(--champ)}
+.tile .tt{font-size:13.5px;font-weight:600}
+.tile .st{font-size:11px;color:var(--soft);margin-top:1px}
+.tile.scan{background:var(--champ);color:var(--onAccent);border:0}
+.tile.scan .ic{color:var(--onAccent);width:24px;height:24px}
+.tile.scan .st{color:rgba(31,23,11,.7)}
+
+/* 4 manager */
+.mgr{position:absolute;left:16px;right:16px;top:600px;border-radius:22px;padding:14px;display:flex;align-items:center;gap:12px;z-index:3}
+.mgr .av{width:44px;height:44px;border-radius:50%;border:1px solid var(--line-hi);display:grid;place-items:center;font:600 13px/1 inherit;color:var(--champ);flex:none;background:var(--bg-2)}
+.mgr .n{font-size:13.5px;font-weight:600}
+.mgr .b{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--champ);border:1px solid var(--line-hi);flex:none}
+.on{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--good);margin-right:5px;vertical-align:1px}
+.home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:120px;height:5px;border-radius:3px;background:rgba(239,233,218,.5);z-index:30}
+
+/* 2 guest banner */
+.banner{position:absolute;left:10px;right:10px;top:48px;z-index:25;border-radius:24px;padding:13px 14px 14px;background:rgba(38,44,30,.86);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--line-hi);box-shadow:0 18px 40px rgba(0,0,0,.55);animation:drop .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes drop{from{transform:translateY(-130%);opacity:0}to{transform:none;opacity:1}}
+.banner .h{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--soft);letter-spacing:.3px}
+.banner .h b{color:var(--champ);letter-spacing:1.4px;font-size:10px}
+.banner .who{display:flex;gap:12px;align-items:center;margin-top:9px}
+.banner .face{width:46px;height:46px;border-radius:14px;background:#3a3f30 url("../MAV/Sources/MAV/Resources/iris-entrance-canopy.jpg") center/cover;flex:none;display:grid;place-items:center;font:600 13px/1 inherit;color:var(--display);position:relative}
+.banner .face::after{content:"RM";position:absolute;inset:0;border-radius:14px;background:rgba(20,26,16,.55);display:grid;place-items:center}
+.banner .nm{font-size:14.5px;font-weight:600}
+.banner .btns{display:flex;gap:8px;margin-top:12px}
+.banner .btns div{flex:1;text-align:center;border-radius:999px;padding:10px 0;font-weight:650;font-size:13px}
+.dec{border:1px solid var(--line-hi)}
+.acc{background:var(--champ);color:var(--onAccent)}
+.dim{position:absolute;inset:0;background:rgba(5,8,4,.35);z-index:20}
+
+.qa{margin-top:60px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:900px){.qa{grid-template-columns:1fr}}
+.box{border:1px solid var(--line-hi);border-radius:20px;padding:20px 22px;background:var(--bg-1);color:var(--ink-2);font-size:14px}
+.box h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:300;font-size:26px;color:var(--display);margin:4px 0 8px}
+.box li{margin:5px 0}.box ul{padding-left:18px}
+
+.tabbar{position:absolute;left:12px;right:12px;bottom:18px;height:66px;border-radius:33px;z-index:28;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(40,46,32,.55);backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2);border:1px solid rgba(232,225,209,.12)}
+.tabbar .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:9.5px;color:#9A988A}
+.tabbar .t .ic{width:19px;height:19px}
+.tabbar .t.cur{color:#D9C7AC;font-weight:600}
+.hero{height:380px;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.hero.sky{background:url("../MAV/Sources/MAV/Resources/brochure-sky-island-above.jpg") center 40%/cover}
+.hero.fountain{background:url("../MAV/Sources/MAV/Resources/brochure-arrival-fountain-night.jpg") 58% center/cover}
+
+.hero.n{background:url("../MAV/Sources/MAV/Resources/iris-sky-island-floating-night.jpg") center 62%/cover}
+.hero.t{background:url("../brochure/images/p03_13.jpeg") center 8%/cover}
+.hero.u{background:url("../brochure/images/p04_18.jpeg") center 20%/cover}
+.hero.s{background:url("../MAV/Sources/MAV/Resources/brochure-sky-island-above.jpg") center 40%/cover}
+.page{max-width:1600px}.row{flex-wrap:nowrap!important;gap:28px!important}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+  <symbol id="guest" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19.5c.8-3.3 3.4-5 6.5-5s5.7 1.7 6.5 5M18 8v6M15 11h6"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><path d="M12.5 5.5a4 4 0 0 0 4.9 4.9L10 17.8a2.1 2.1 0 1 1-3-3l7.4-7.4a4 4 0 0 0-1.9-1.9z"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M5 18.5 4 21l3.4-1.4A8.5 8.5 0 1 0 5 18.5z"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4.5 6.2 2 2 0 0 1 6.5 4z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h10"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.4"/></symbol>
+</svg>
+<div class="page">
+<header><div class="kick">MAV · Home · hero image</div><h1 class="serif">Sky Island photos without a white sky</h1><p>Same layout, same dark veil and same everything else, so only the photo changes.</p></header>
+<div class="row">
+  <div class="frame"><div class="lab"><b>A · Sky Island at night</b> · the brochure render, its white background removed and set on the app's dark green</div><div class="phone">
+      <div class="sb"><span>7:42</span><span>●●● ▮</span></div>
+      <div class="hero n"></div>
+      <div class="top"><span class="mono" style="font-size:0"><svg class="ic" style="width:18px"><use href="#menu"/></svg></span><span class="tiny" style="color:var(--ink-2)">IRIS</span><span class="mono">AR</span></div>
+      <div class="greet"><div class="tiny" style="color:var(--ink-2)">Saturday · 24° · clear</div><div class="serif" style="margin-top:6px">Good evening, Ananya.</div></div>
+      <div class="res glass"><div><div class="tiny">Your home</div><div class="t">Tower 1 · Flat D</div><div class="small">Walk through in 3D</div></div><div class="go"><svg class="ic" style="width:16px"><use href="#arrow"/></svg></div></div>
+      <div class="tiles">
+        <div class="tile scan"><svg class="ic"><use href="#scan"/></svg><div><div class="tt">Scan</div><div class="st">Codes around IRIS</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#guest"/></svg><div><div class="tt">Invite a guest</div><div class="st">Send a gate pass</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#help"/></svg><div><div class="tt">Get help</div><div class="st">Repairs and cleaning</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#cal"/></svg><div><div class="tt">Book</div><div class="st">Spa, courts, spaces</div></div></div>
+      </div>
+      <div class="tabbar"><div class="t cur"><svg class="ic"><use href="#home"/></svg>Home</div><div class="t"><svg class="ic"><use href="#guest"/></svg>Guests</div><div class="t"><svg class="ic"><use href="#chat"/></svg>Concierge</div><div class="t"><svg class="ic"><use href="#cal"/></svg>Events</div><div class="t"><svg class="ic"><use href="#dots"/></svg>More</div></div>
+      <div class="home-ind"></div>
+    </div></div>
+  <div class="frame"><div class="lab"><b>B · The towers at dusk</b> · Sky Island on top of the twin towers, blue evening sky</div><div class="phone">
+      <div class="sb"><span>7:42</span><span>●●● ▮</span></div>
+      <div class="hero t"></div>
+      <div class="top"><span class="mono" style="font-size:0"><svg class="ic" style="width:18px"><use href="#menu"/></svg></span><span class="tiny" style="color:var(--ink-2)">IRIS</span><span class="mono">AR</span></div>
+      <div class="greet"><div class="tiny" style="color:var(--ink-2)">Saturday · 24° · clear</div><div class="serif" style="margin-top:6px">Good evening, Ananya.</div></div>
+      <div class="res glass"><div><div class="tiny">Your home</div><div class="t">Tower 1 · Flat D</div><div class="small">Walk through in 3D</div></div><div class="go"><svg class="ic" style="width:16px"><use href="#arrow"/></svg></div></div>
+      <div class="tiles">
+        <div class="tile scan"><svg class="ic"><use href="#scan"/></svg><div><div class="tt">Scan</div><div class="st">Codes around IRIS</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#guest"/></svg><div><div class="tt">Invite a guest</div><div class="st">Send a gate pass</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#help"/></svg><div><div class="tt">Get help</div><div class="st">Repairs and cleaning</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#cal"/></svg><div><div class="tt">Book</div><div class="st">Spa, courts, spaces</div></div></div>
+      </div>
+      <div class="tabbar"><div class="t cur"><svg class="ic"><use href="#home"/></svg>Home</div><div class="t"><svg class="ic"><use href="#guest"/></svg>Guests</div><div class="t"><svg class="ic"><use href="#chat"/></svg>Concierge</div><div class="t"><svg class="ic"><use href="#cal"/></svg>Events</div><div class="t"><svg class="ic"><use href="#dots"/></svg>More</div></div>
+      <div class="home-ind"></div>
+    </div></div>
+  <div class="frame"><div class="lab"><b>C · Looking up</b> · the Sky Island bridging the towers, from below</div><div class="phone">
+      <div class="sb"><span>7:42</span><span>●●● ▮</span></div>
+      <div class="hero u"></div>
+      <div class="top"><span class="mono" style="font-size:0"><svg class="ic" style="width:18px"><use href="#menu"/></svg></span><span class="tiny" style="color:var(--ink-2)">IRIS</span><span class="mono">AR</span></div>
+      <div class="greet"><div class="tiny" style="color:var(--ink-2)">Saturday · 24° · clear</div><div class="serif" style="margin-top:6px">Good evening, Ananya.</div></div>
+      <div class="res glass"><div><div class="tiny">Your home</div><div class="t">Tower 1 · Flat D</div><div class="small">Walk through in 3D</div></div><div class="go"><svg class="ic" style="width:16px"><use href="#arrow"/></svg></div></div>
+      <div class="tiles">
+        <div class="tile scan"><svg class="ic"><use href="#scan"/></svg><div><div class="tt">Scan</div><div class="st">Codes around IRIS</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#guest"/></svg><div><div class="tt">Invite a guest</div><div class="st">Send a gate pass</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#help"/></svg><div><div class="tt">Get help</div><div class="st">Repairs and cleaning</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#cal"/></svg><div><div class="tt">Book</div><div class="st">Spa, courts, spaces</div></div></div>
+      </div>
+      <div class="tabbar"><div class="t cur"><svg class="ic"><use href="#home"/></svg>Home</div><div class="t"><svg class="ic"><use href="#guest"/></svg>Guests</div><div class="t"><svg class="ic"><use href="#chat"/></svg>Concierge</div><div class="t"><svg class="ic"><use href="#cal"/></svg>Events</div><div class="t"><svg class="ic"><use href="#dots"/></svg>More</div></div>
+      <div class="home-ind"></div>
+    </div></div>
+  <div class="frame"><div class="lab"><b>D · Sky Island from above</b> · daylight, lake and city (the earlier option A)</div><div class="phone">
+      <div class="sb"><span>7:42</span><span>●●● ▮</span></div>
+      <div class="hero s"></div>
+      <div class="top"><span class="mono" style="font-size:0"><svg class="ic" style="width:18px"><use href="#menu"/></svg></span><span class="tiny" style="color:var(--ink-2)">IRIS</span><span class="mono">AR</span></div>
+      <div class="greet"><div class="tiny" style="color:var(--ink-2)">Saturday · 24° · clear</div><div class="serif" style="margin-top:6px">Good evening, Ananya.</div></div>
+      <div class="res glass"><div><div class="tiny">Your home</div><div class="t">Tower 1 · Flat D</div><div class="small">Walk through in 3D</div></div><div class="go"><svg class="ic" style="width:16px"><use href="#arrow"/></svg></div></div>
+      <div class="tiles">
+        <div class="tile scan"><svg class="ic"><use href="#scan"/></svg><div><div class="tt">Scan</div><div class="st">Codes around IRIS</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#guest"/></svg><div><div class="tt">Invite a guest</div><div class="st">Send a gate pass</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#help"/></svg><div><div class="tt">Get help</div><div class="st">Repairs and cleaning</div></div></div>
+        <div class="tile glass"><svg class="ic"><use href="#cal"/></svg><div><div class="tt">Book</div><div class="st">Spa, courts, spaces</div></div></div>
+      </div>
+      <div class="tabbar"><div class="t cur"><svg class="ic"><use href="#home"/></svg>Home</div><div class="t"><svg class="ic"><use href="#guest"/></svg>Guests</div><div class="t"><svg class="ic"><use href="#chat"/></svg>Concierge</div><div class="t"><svg class="ic"><use href="#cal"/></svg>Events</div><div class="t"><svg class="ic"><use href="#dots"/></svg>More</div></div>
+      <div class="home-ind"></div>
+    </div></div>
+</div></div></body></html>

@@ -1,0 +1,121 @@
+// Whole-flat bake, step 4: per-room + whole-tour A/B in ONE page (same window, camera, GPU state).
+//   node 3d/scripts/bake_rooms.mjs [--dir flat] [--size 1280x720] [--rounds 3] [--n 7] [--calibrate] [--tour-step 4]
+// Writes 3d/build/bake/compare/<room>_<k>_{rt,baked,sbs}.png, dollhouse_*.png, tour_sheet.png (via PIL later) and rooms.json
+import { launch } from './bake_cdp.mjs';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const out = join(here, '..', 'build', 'bake', 'compare');
+mkdirSync(out, { recursive: true });
+const A = process.argv.slice(2);
+const opt = (k, d) => (A.includes(k) ? A[A.indexOf(k) + 1] : d);
+const [W, H] = opt('--size', '1280x720').split('x').map(Number);
+const dir = opt('--dir', 'flat'), ROUNDS = Number(opt('--rounds', 3)), N = Number(opt('--n', 7)), STEP = Number(opt('--tour-step', 4));
+const ONLYROOMS = opt('--rooms', '');
+const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+
+const PAGE = `(() => {
+  const m = window.__mav, r = m.renderer, gl = r.getContext(), px = new Uint8Array(4);
+  const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const b64 = async (b) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const tourOn = () => { if (!m.tour.active) m.startTour('drawing'); m.pause(true); if (m.tour.playing) m.tour.toggle(); };
+  window.__ab = {
+    plan() {   // for each tour chapter: the span of tour time with the camera inside that room
+      tourOn(); const ch = m.tour.chapters, out = [];
+      for (let i = 0; i < ch.length; i++) {
+        const t0 = ch[i].t, t1 = i + 1 < ch.length ? ch[i + 1].t : m.tour.total; const ins = [];
+        for (let t = t0; t < t1; t += 0.2) { m.tour.seek(t); if (m.tour.room?.id === ch[i].id) ins.push(+t.toFixed(2)); }
+        out.push({ id: ch[i].id, name: ch[i].name, t0, t1, ins: ins.length ? [ins[0], ins[ins.length - 1]] : null });
+      }
+      return { chapters: out, total: m.tour.total };
+    },
+    go(t) {
+      if (t == null) { if (m.tour.active) m.tour.exit(); m.pause(true); }
+      else { tourOn(); m.tour.seek(t); }
+      m.interior.snap(); r.shadowMap.needsUpdate = true; return m.tour.room?.id || 'dollhouse';
+    },
+    set(on) { window.__mavBakedSet(on); r.shadowMap.needsUpdate = true; },
+    async shot() { return b64(await m.capture()); },
+    async lum() {
+      const bm = await createImageBitmap(await m.capture()); const c = new OffscreenCanvas(bm.width, bm.height), x = c.getContext('2d');
+      x.drawImage(bm, 0, 0); const d = x.getImageData(0, 0, bm.width, bm.height).data; let s = 0;
+      const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      for (let i = 0; i < d.length; i += 16) s += 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]);
+      return s / (d.length / 16);
+    },
+    main(n) {
+      r.shadowMap.needsUpdate = true; r.render(m.scene, m.camera); sync();
+      for (let k = 0; k < 3; k++) { r.render(m.scene, m.camera); sync(); }
+      const ts = []; for (let k = 0; k < n; k++) { const t0 = performance.now(); r.render(m.scene, m.camera); sync(); ts.push(performance.now() - t0); }
+      return { ts, calls: r.info.render.calls, tris: r.info.render.triangles };
+    },
+  };
+  return true;
+})()`;
+
+const b = await launch({ port: 9383, width: W, height: H });
+const res = { size: [W, H], dir, views: {}, tour: [] };
+try {
+  console.log('ready', await b.open(`http://localhost:5700/3d/web/index.html?clean=1&baked=${dir}`), 'ms');
+  for (let i = 0; i < 300 && !(await b.evaluate('!!window.__mavBaked')); i++) await new Promise((r) => setTimeout(r, 1000));
+  res.baked = await b.evaluate('window.__mavBaked');
+  console.log('baked', JSON.stringify(res.baked));
+  await b.evaluate(PAGE);
+  const plan = await b.evaluate('__ab.plan()');
+  res.plan = plan;
+  const views = [];
+  for (const c of plan.chapters) {
+    if (!c.ins || (ONLYROOMS && !ONLYROOMS.split(',').includes(c.id))) continue;
+    const [a, z] = c.ins;
+    views.push([`${c.id}_1`, a + (z - a) * 0.25], [`${c.id}_2`, a + (z - a) * 0.8]);
+  }
+  if (A.includes('--calibrate')) {
+    const cal = views.filter(([n]) => n.endsWith('_1') || n.endsWith('_2'));
+    const rt = []; for (const [, t] of cal) { await b.evaluate(`__ab.go(${t})`); await b.evaluate('__ab.set(false)'); rt.push(await b.evaluate('__ab.lum()')); }
+    let lo = 0.2, hi = 1.6;
+    for (let it = 0; it < 8; it++) {
+      const g = Math.sqrt(lo * hi); await b.evaluate(`window.__mavBakedGain(${g})`);
+      let s = 0; for (let k = 0; k < cal.length; k++) { await b.evaluate(`__ab.go(${cal[k][1]})`); await b.evaluate('__ab.set(true)'); s += Math.log((await b.evaluate('__ab.lum()')) / rt[k]); }
+      s = Math.exp(s / cal.length); console.log('gain', g.toFixed(3), 'lum ratio (geo-mean)', s.toFixed(3));
+      if (s > 1) hi = g; else lo = g;
+    }
+    res.calibratedGain = Math.sqrt(lo * hi);
+    await b.evaluate(`window.__mavBakedGain(${res.calibratedGain})`);
+    console.log('calibrated gain', res.calibratedGain.toFixed(3));
+  }
+  views.push(['dollhouse', null]);
+  for (const [v, t] of views) {
+    const room = await b.evaluate(`__ab.go(${t})`);
+    const rec = { t, room, rt: [], baked: [] };
+    for (const mode of ['rt', 'baked']) {
+      await b.evaluate(`__ab.set(${mode === 'baked'})`);
+      writeFileSync(join(out, `${v}_${mode}.png`), Buffer.from(await b.evaluate('__ab.shot()'), 'base64'));
+      rec[mode + 'Lum'] = await b.evaluate('__ab.lum()');
+    }
+    for (let k = 0; k < ROUNDS; k++) for (const mode of (k % 2 ? ['baked', 'rt'] : ['rt', 'baked'])) {
+      await b.evaluate(`__ab.set(${mode === 'baked'})`);
+      const r = await b.evaluate(`__ab.main(${N})`);
+      rec[mode].push(...r.ts); rec[mode + 'Calls'] = r.calls; rec[mode + 'Tris'] = r.tris;
+    }
+    rec.rtMain = med(rec.rt); rec.bakedMain = med(rec.baked); delete rec.rt; delete rec.baked;
+    res.views[v] = rec;
+    console.log(v, room, `main rt ${rec.rtMain.toFixed(1)} / baked ${rec.bakedMain.toFixed(1)} ms`, `calls ${rec.rtCalls}/${rec.bakedCalls}`, `lum ${rec.rtLum.toFixed(3)}/${rec.bakedLum.toFixed(3)}`);
+  }
+  // whole tour: every STEP seconds, interleaved, main pass
+  if (!ONLYROOMS) for (let t = 1; t < plan.total; t += STEP) {
+    const room = await b.evaluate(`__ab.go(${t})`);
+    const rec = { t, room, rt: [], baked: [] };
+    for (let k = 0; k < 2; k++) for (const mode of (k % 2 ? ['baked', 'rt'] : ['rt', 'baked'])) {
+      await b.evaluate(`__ab.set(${mode === 'baked'})`);
+      rec[mode].push(...(await b.evaluate(`__ab.main(5)`)).ts);
+    }
+    rec.rtMain = med(rec.rt); rec.bakedMain = med(rec.baked); delete rec.rt; delete rec.baked;
+    for (const mode of ['rt', 'baked']) { await b.evaluate(`__ab.set(${mode === 'baked'})`); writeFileSync(join(out, `tour_${String(Math.round(t)).padStart(3, '0')}_${mode}.png`), Buffer.from(await b.evaluate('__ab.shot()'), 'base64')); }
+    res.tour.push(rec);
+    console.log('tour', t.toFixed(0), room, rec.rtMain.toFixed(1), rec.bakedMain.toFixed(1));
+  }
+} catch (e) { console.error(e.message); console.error(b.logs.slice(-20).join('\n')); process.exitCode = 1; }
+finally { await b.close(); }
+writeFileSync(join(out, 'rooms.json'), JSON.stringify(res, null, 1));

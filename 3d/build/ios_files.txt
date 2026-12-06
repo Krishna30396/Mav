@@ -1,4 +1,5 @@
 /3d/web/viewer.css
+/3d/web/CormorantGaramond-Light.ttf
 /3d/web/viewer.js
 /3d/web/node_modules/three/build/three.module.js
 /3d/web/node_modules/three/examples/jsm/controls/OrbitControls.js
@@ -14,6 +15,7 @@
 /3d/web/node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js
 /3d/web/node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js
 /3d/web/walk.js
+/3d/web/tour.js
 /3d/web/interior.js
 /3d/web/decor.js
 /3d/web/decor2.js
@@ -148,3 +150,10 @@
 /3d/assets/textures_1k/tile_wetk_wall/tile_wetk_wall_nor_gl_1k.jpg
 /3d/assets/textures_1k/tile_wetk_wall/tile_wetk_wall_rough_1k.jpg
 /3d/assets/textures_1k/poly_wool_herringbone/poly_wool_herringbone_nor_gl_1k.jpg
+/3d/web/baked.js
+/3d/build/bake/flat/baked.json
+/3d/build/bake/flat/uv.bin
+/3d/build/bake/flat/lm_0.webp
+/3d/build/bake/flat/lm_1.webp
+/3d/build/bake/flat/lm_2.webp
+/3d/web/node_modules/three/examples/jsm/environments/RoomEnvironment.js

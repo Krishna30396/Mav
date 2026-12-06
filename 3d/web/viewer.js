@@ -16,7 +16,9 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createWalk } from './walk.js';
+import { createTour } from './tour.js';
 import { createInterior } from './interior.js';
 import { createDecor } from './decor.js';
 import { createDecor2 } from './decor2.js';
@@ -57,7 +59,7 @@ Object.assign(labelRenderer.domElement.style, { position: 'fixed', inset: '0', p
 stage.appendChild(labelRenderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#f4f1ec');
+scene.background = new THREE.Color('#151D16');            // forest-night backdrop (matches the MAV app theme)
 
 const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 300);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -145,6 +147,12 @@ function material(key) {
   return m;
 }
 
+// ------------------------------------------------------------------ specs
+const FINISH = { floor_marble_ivory: 'Ivory marble floor', floor_marble_bath: 'Marble floor', floor_marble: 'Marble floor', floor_marble_crema: 'Crema marble floor',
+  floor_marble_pooja: 'Marble floor', floor_wood: 'Engineered oak floor', floor_deck: 'Timber deck', floor_wetk: 'Anti-skid tile floor', floor_utility: 'Anti-skid tile floor',
+  floor_tile: 'Vitrified tile floor', floor_tile_matte: 'Vitrified tile floor' };
+const ft = (m) => { const inch = Math.round(m / 0.0254); return `${Math.floor(inch / 12)}′${inch % 12}″`; };
+
 // ------------------------------------------------------------------ data
 async function json(p) { const r = await fetch(p); if (!r.ok) throw new Error(p); return r.json(); }
 
@@ -159,7 +167,7 @@ scene.add(root);
 
 let plan, furnish, center = new THREE.Vector3(), span = 20;
 const floorMeshes = [];
-let walk, interior, decor, decor2, roomMbed, roomSuite, roomKitchen, roomLiving, sun, hemi, bloom, roomRest;
+let walk, tour, interior, decor, decor2, roomMbed, roomSuite, roomKitchen, roomLiving, sun, hemi, bloom, roomRest;
 
 function buildShell() {
   const H = plan.wall_height;
@@ -210,11 +218,15 @@ function buildShell() {
       if (!touching(0, x0, y0, y1)) S.push(planBox(x0, y0, 0, x0 + t, y1, h).toNonIndexed());
       if (!touching(0, x1, y0, y1)) S.push(planBox(x1 - t, y0, 0, x1, y1, h).toNonIndexed());
     }
-    // label
+    // specs label: name, size in feet and metres, area and floor finish
     const el = document.createElement('div');
-    el.className = 'room-label';
-    const w = x1 - x0, d = y1 - y0;
-    el.innerHTML = `${r.name}<small>${w.toFixed(1)} × ${d.toFixed(1)} m</small>`;
+    const w = x1 - x0, d = y1 - y0, small = w * d < 9;
+    el.className = 'room-label' + (small ? ' sm' : '');
+    const name = r.id === 'sitout_s' ? 'Dining sitout' : r.id === 'sitout_w' ? 'Living sitout' : r.name;
+    const finish = FINISH[r.floor];
+    // the name and two short lines: size + area, and the floor finish (small rooms: just the size)
+    el.innerHTML = `<b>${name}</b><span>${ft(w)} × ${ft(d)}${small ? '' : ` · ${Math.round(w * d * 10.764)} sq ft`}</span>` +
+      (!small && finish ? `<small>${finish}</small>` : '');
     const lab = new CSS2DObject(el);
     lab.position.copy(P((x0 + x1) / 2, (y0 + y1) / 2, 0.05));
     if (w * d > 2.2) groups.labels.add(lab);
@@ -393,7 +405,7 @@ async function buildFurniture() {
   registerClipping();
 }
 function registerClipping() {
-  for (const g of [groups.furniture, groups.fitted]) {
+  for (const g of [groups.furniture, groups.fitted, groups.fixtures, interior?.group].filter(Boolean)) {
     g.traverse((o) => {
       if (!o.isMesh) return;
       for (const m of [].concat(o.material)) { m.clippingPlanes = cutPlanes; m.clipShadows = true; m.side = THREE.DoubleSide; clipMats.add(m); }
@@ -471,7 +483,17 @@ function buildFixtures() {
 async function buildLighting() {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const hdr = await new HDRLoader().loadAsync(`${ROOT}/assets/hdris/kloofendal_48d_partly_cloudy_puresky_2k.hdr`);
-  scene.environment = pmrem.fromEquirectangular(hdr).texture;
+  // Evening only: reflections and fill come from a warm, lamp-lit room, never the daytime sky
+  // (the sky map put blue clouds in every glossy tile, mirror edge and glass pane).
+  const room = new RoomEnvironment();
+  room.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (m.emissive && m.emissiveIntensity > 0) { m.emissive.set('#ffd2a1'); }            // its softboxes become ~2900 K lamps
+    else if (m.color) m.color.set(o.geometry.type === 'BoxGeometry' && m.side === THREE.BackSide ? '#8a7a66' : '#6e604f');   // warm walls
+  });
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   scene.environmentIntensity = 0.95;
   hdr.dispose();
 
@@ -511,8 +533,8 @@ function buildComposer() {
 
 // ------------------------------------------------------------------ UI state
 const Q = new URLSearchParams(location.search);
-const state = { variant: Q.get('variant') || 'furnished', style: Q.get('style') || 'raghava',
-  cut: Q.get('walls') !== 'full', labels: false, top: false };
+const state = { variant: Q.get('variant') || 'furnished', style: 'raghava',      // the show-flat furnishing is the one built from the brochure
+  cut: Q.get('walls') === 'cut', labels: Q.has('specs'), top: Q.has('specs') };          // walls on by default
 if (Q.has('clean')) document.body.classList.add('clean');
 if (Q.has('app')) document.body.classList.add('in-app');      // inside the MAV iPhone app: room for its close button
 function applyState() {
@@ -521,22 +543,22 @@ function applyState() {
   groups.furniture.visible = state.variant === 'furnished';
   groups.labels.visible = state.labels;
   document.querySelectorAll('[data-variant]').forEach((b) => b.setAttribute('aria-checked', b.dataset.variant === state.variant));
-  document.querySelectorAll('[data-style]').forEach((b) => b.setAttribute('aria-checked', b.dataset.style === state.style));
-  $('#styles').classList.toggle('hidden', state.variant !== 'furnished');
-  $('#walls').setAttribute('aria-pressed', state.cut);
-  $('#labels').setAttribute('aria-pressed', state.labels);
+  $('#walls').setAttribute('aria-pressed', !state.cut);
   $('#top').setAttribute('aria-pressed', state.top);
-  applyStyle(state.style);
-  decor?.applyStyle(state.style);
-  decor2?.applyStyle(state.style);
-  registerClipping();
-  setSection(state.cut);
+  if (interior) interior.ceil.visible = !!tour?.active;
+  if (sectionNow !== state.cut) { sectionNow = state.cut; registerClipping(); setSection(state.cut); }
+  invalidate(4);
 }
+let sectionNow = null;
 document.querySelectorAll('[data-variant]').forEach((b) => b.onclick = () => { state.variant = b.dataset.variant; applyState(); });
-document.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => { state.style = b.dataset.style; applyState(); });
 $('#walls').onclick = () => { state.cut = !state.cut; applyState(); };
-$('#labels').onclick = () => { state.labels = !state.labels; applyState(); };
-$('#top').onclick = () => { state.top = !state.top; applyState(); flyTo(state.top ? 'top' : 'home'); };
+// Specs: fly to the top view first, then show the labels once the camera has arrived
+$('#top').onclick = () => {
+  state.top = !state.top;
+  state.labels = false;
+  applyState();
+  flyTo(state.top ? 'top' : 'home', () => { if (state.top) { state.labels = true; applyState(); } });
+};
 
 // camera moves
 let fly = null;
@@ -550,9 +572,9 @@ function views() {
     top: { pos: center.clone().add(new THREE.Vector3(0, fit * 1.02, 0.02)), target: center.clone() },
   };
 }
-function flyTo(name) {
+function flyTo(name, done) {
   const v = views()[name];
-  fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: v.pos, t1: v.target };
+  fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: v.pos, t1: v.target, done };
 }
 
 // fixture picking
@@ -563,12 +585,13 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
   const nd = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(nd, camera);
-  const hit = ray.intersectObjects(fixtureMeshes, false)[0];
-  if (walk?.active) { if (hit) select(hit.object); return; }
-  if (!hit && state.top && walk) {        // plan view: tap a room to walk into it
+  // with the walls off, fittings above the cut are not drawn, so they can't be tapped either
+  const hit = ray.intersectObjects(fixtureMeshes, false).find((h) => !(state.cut && !tour?.active && h.point.y > CUT_H + 0.02));
+  if (tour?.active) { if (hit) select(hit.object); return; }
+  if (!hit && state.top && tour) {        // plan view: tap a room to start the tour there
     const f = ray.intersectObjects(floorMeshes, false)[0];
     const r = f && walk.rooms.find((q) => { const x = f.point.x, y = -f.point.z; return x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1; });
-    if (r) { startWalk(r.id); return; }
+    if (r && TOUR_ROOMS.includes(r.id)) { startTour(r.id); return; }
   }
   select(hit ? hit.object : null);
 });
@@ -594,104 +617,91 @@ $('#card-report').onclick = () => {
   setTimeout(() => { $('#card-report').textContent = 'Report a problem'; }, 1800);
 };
 
-// ------------------------------------------------------------------ walk-through
-const WALK_ROOMS = ['drawing', 'tv', 'living', 'dining', 'kitchen', 'wetk', 'mbed', 'mcloset', 'mtoilet', 'bed2', 'bed3', 'bed4', 'sitout_s', 'sitout_w', 'pooja', 'utility'];
+// ------------------------------------------------------------------ evening lighting + tour
+// Every view is the evening scene with the lamps on. The set of lights never changes between views
+// (only where the downlight pool points), so no shader ever recompiles when you switch.
+const TOUR_ROOMS = ['drawing', 'tv', 'living', 'sitout_w', 'bed3', 'dining', 'kitchen', 'bed4', 'bed2', 'mbed'];   // entry is the drawing room; ordered for the shortest glide
+const TOUR_NAME = { sitout_s: 'Dining sitout', sitout_w: 'Living sitout' };
 let saved = null;
-let lightMode = 'day';
-/** Day: sunlight through the windows + soft sky, artificial light almost off. Evening: warm downlights + cove. */
-function setLight(mode) {
-  lightMode = mode;
-  if (mode === 'day') {
-    // late-afternoon sun does the work: low, warm, crisp shadows; sky fill kept low so rooms keep their shade
-    scene.environmentIntensity = 0.2;
-    hemi.color.set('#fff1de'); hemi.groundColor.set('#bfae96'); hemi.intensity = 0.45;
-    sun.color.set('#ffd9a6'); sun.intensity = 12.0;
-    renderer.toneMappingExposure = 1.08;
-    bloom.strength = 0.08;
-    interior.setLevel(0);
-    roomMbed?.setLevel(0); roomSuite?.setLevel(0); roomKitchen?.setLevel(0); roomLiving?.setLevel(0);
-  } else {
-    scene.environmentIntensity = 0.18;
-    hemi.color.set('#ffe9cf'); hemi.groundColor.set('#d9c4a6'); hemi.intensity = 0.4;
-    sun.color.set('#ffcf9a'); sun.intensity = 1.2;
-    renderer.toneMappingExposure = 1.05;
-    bloom.strength = 0.25;
-    interior.setLevel(1);
-    roomMbed?.setLevel(1); roomSuite?.setLevel(1); roomKitchen?.setLevel(1); roomLiving?.setLevel(1);
-  }
-  aimSun();
-  if (mirrorRooms.length) mirrorQueue = [...mirrorRooms];   // reflections follow the new light, one room per frame
-  invalidate(90);
-  const b = document.querySelector('#walk-light');
-  if (b) b.textContent = mode === 'day' ? 'Evening' : 'Day';
+const lightMode = 'evening';
+function setEvening(inside) {
+  // inside (tour): exactly the lamps-on evening look; dollhouse / plan: the same lamps, a little more sky fill so every room reads from above
+  // (from above the blue sky map would outweigh the lamps, so the dollhouse gets less sky and a warmer fill)
+  scene.environmentIntensity = inside ? 0.18 : 0.12;
+  if (inside) { hemi.color.set('#ffe9cf'); hemi.groundColor.set('#d9c4a6'); hemi.intensity = 0.4; }
+  else { hemi.color.set('#ffdcb4'); hemi.groundColor.set('#b8946c'); hemi.intensity = 0.85; }
+  sun.color.set('#ffcf9a'); sun.intensity = 1.2;
+  renderer.toneMappingExposure = inside ? 1.05 : 1.12;
+  bloom.enabled = true; bloom.strength = 0.25;
+  gtao.blendIntensity = inside ? 1.0 : 0.85;
+  interior.setLevel(1);
+  roomMbed?.setLevel(1); roomSuite?.setLevel(1); roomKitchen?.setLevel(1); roomLiving?.setLevel(1);
+  if (!inside) interior.overview();
+  invalidate(30);
 }
-// In walk mode the sun's shadow map is fitted to the room you are in, so its shadows are crisp.
-const SUN_DAY = new THREE.Vector3(-0.71, 0.5, 0.49).normalize();     // ~4 pm: low sun from the west-south-west
+// On the tour the sun's shadow map is fitted to the room you are in, so its shadows are crisp.
 const SUN_EVE = new THREE.Vector3(-0.55, 1.0, 0.65).normalize();
 let sunRoom = null;
 function aimSun(r) {
   if (r) sunRoom = r;
-  if (!sunRoom || !walk?.active) return;
+  if (!sunRoom || !tour?.active) return;
   const c = P((sunRoom.x0 + sunRoom.x1) / 2, (sunRoom.y0 + sunRoom.y1) / 2, 1.2);
   sun.target.position.copy(c);
-  sun.position.copy(c).addScaledVector(lightMode === 'day' ? SUN_DAY : SUN_EVE, 30);
+  sun.position.copy(c).addScaledVector(SUN_EVE, 30);
   const s = Math.max(sunRoom.x1 - sunRoom.x0, sunRoom.y1 - sunRoom.y0) / 2 + 3.5;
   Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 70 });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.radius = 1.5;
 }
 function resetSun() {
-  const dir = new THREE.Vector3(-0.55, 1.0, 0.65).normalize(), s = span * 0.62;
-  sun.target.position.copy(center); sun.position.copy(center).addScaledVector(dir, 40);
+  const s = span * 0.62;
+  sun.target.position.copy(center); sun.position.copy(center).addScaledVector(SUN_EVE, 40);
   Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 90 });
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.radius = 3;
 }
-function startWalk(roomId) {
+function startTour(roomId) {
   select(null);
   $('#rooms-sheet').hidden = true;
-  walk.walkTo(roomId);
+  tour.start(TOUR_ROOMS, roomId);
 }
-function enterWalk() {
+function enterTour() {
   saved = { cut: state.cut, labels: state.labels, top: state.top };
   state.cut = false; state.labels = false; state.top = false;
-  applyState();
-  interior.group.visible = true;
-  setLight(lightMode);
-  bloom.enabled = true;
-  gtao.blendIntensity = 1.0;
   document.body.classList.add('walking');
+  applyState();                      // ceilings on (tour.active is already true)
+  setEvening(true);
 }
-function leaveWalk() {
-  interior.group.visible = false;
+function leaveTour() {
   sunRoom = null; resetSun();
-  scene.environmentIntensity = 0.95; hemi.color.set('#fbf8f2'); hemi.groundColor.set('#b9ab98'); hemi.intensity = 0.35; sun.intensity = 3.2;
-  renderer.toneMappingExposure = 1.25; bloom.enabled = false; gtao.blendIntensity = 0.85;
   camera.fov = 32; camera.updateProjectionMatrix();
   Object.assign(state, saved || {});
-  applyState();
   document.body.classList.remove('walking');
-  const v = views().home;
+  applyState();
+  setEvening(false);
+  const v = views()[state.top ? 'top' : 'home'];
   camera.position.copy(v.pos); controls.target.copy(v.target); controls.update();
+}
+function tourUI() {
+  $('#tour-play').textContent = !tour.playing ? (tour.t >= tour.total ? 'Replay' : 'Play') : 'Pause';
 }
 function buildRoomSheet() {
   const list = $('#rooms-list');
   list.innerHTML = '';
-  for (const id of WALK_ROOMS) {
+  for (const id of TOUR_ROOMS) {
     const r = walk.rooms.find((q) => q.id === id);
     if (!r) continue;
     const b = document.createElement('button');
-    const w = (r.x1 - r.x0).toFixed(1), d = (r.y1 - r.y0).toFixed(1);
-    b.innerHTML = `<span>${id === 'sitout_s' ? 'Dining sitout' : id === 'sitout_w' ? 'Living sitout' : r.name}</span><small>${w} × ${d} m</small>`;
-    b.onclick = () => startWalk(id);
+    const w = r.x1 - r.x0, d = r.y1 - r.y0;
+    b.innerHTML = `<span>${TOUR_NAME[id] || r.name}</span><small>${ft(w)} × ${ft(d)} · ${Math.round(w * d * 10.764)} sq ft</small>`;
+    b.onclick = () => startTour(id);
     list.appendChild(b);
   }
 }
-$('#walk').onclick = () => { $('#rooms-sheet').hidden = !$('#rooms-sheet').hidden; };
+$('#walk').onclick = () => startTour();
 $('#walk-rooms').onclick = () => { $('#rooms-sheet').hidden = !$('#rooms-sheet').hidden; };
 $('#rooms-close').onclick = () => { $('#rooms-sheet').hidden = true; };
-$('#walk-skip').onclick = () => walk.skip();
-$('#walk-light').onclick = () => setLight(lightMode === 'day' ? 'evening' : 'day');
-$('#walk-exit').onclick = () => { $('#rooms-sheet').hidden = true; walk.exit(); };
+$('#tour-play').onclick = () => tour.toggle();
+$('#walk-exit').onclick = () => { $('#rooms-sheet').hidden = true; tour.exit(); };
 
 // ------------------------------------------------------------------ boot
 addEventListener('resize', () => {
@@ -745,6 +755,7 @@ async function boot() {
   roomRest = createRoomRest({ THREE, P, planBox, mergeGeometries, material, worldUV, RoundedBoxGeometry, groups, plan }, roomLiving.kit);
   interior.group.add(roomMbed.lights, roomSuite.lights, roomKitchen.lights, roomLiving.lights);
   scene.add(interior.group);
+  applyStyle(state.style); decor?.applyStyle(state.style); decor2?.applyStyle(state.style);   // once: the show-flat finishes
   registerClipping();
   // focal piece per room: arrival frames the room around it
   const FOCAL = { tv: 'tv_unit', living: 'living_sofa_s', dining: 'dining_table', drawing: 'drawing_table', kitchen: 'kitchen_island', wetk: 'wetk_run', utility: 'utility_washer',
@@ -758,10 +769,11 @@ async function boot() {
     if (b.max.y - b.min.y > 0.7 && b.min.y < 1.2) tall.push([b.min.x - 0.35, -b.max.z - 0.35, b.max.x + 0.35, -b.min.z + 0.35]);   // overhead pieces (pendant, drying rack) don't block
   }));
   const blocked = (x, y) => tall.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
-  walk = createWalk({ THREE, camera, controls, renderer, plan, P, floorMeshes, focal, blocked, focalHeight: 0.9,
-    onEnter: enterWalk, onExit: leaveWalk,
+  walk = createWalk({ THREE, camera, controls, renderer, plan, P, floorMeshes, focal, blocked, focalHeight: 0.9 });   // room graph + viewpoints
+  tour = createTour({ THREE, camera, controls, walk, P, focal, blocked, focalHeight: 0.9,
+    onEnter: enterTour, onExit: leaveTour, onState: tourUI,
     onRoom: (r) => {
-      $('#walk-room').textContent = r.kind === 'out' ? (r.id === 'sitout_s' ? 'Dining sitout' : r.name) : r.name;
+      $('#walk-room').textContent = TOUR_NAME[r.id] || r.name;
       interior.focus(r.id, walk.debug.adj[r.id].map((e) => e.to));
       aimSun(r);
       roomSuite?.refresh(r.id, renderer, scene);
@@ -770,28 +782,31 @@ async function boot() {
   performance.mark('rest+walk');
   buildRoomSheet();
   applyState();
-  if (Q.get('walk')) { startWalk(Q.get('walk')); if (Q.has('instant')) walk.skip(); }
-  if (Q.get('view') === 'top') {
-    state.top = true; applyState();
+  if (Q.get('view') === 'top' || Q.has('specs')) {
+    state.top = true; state.labels = true; applyState();
     const t = views().top; camera.position.copy(t.pos); controls.target.copy(t.target); controls.update();
   }
-  loadingText.textContent = 'Preparing the walk-through';
+  loadingText.textContent = 'Preparing the tour';
   await prepare();
+  if (Q.has('tour')) startTour(Q.get('tour') || undefined);
   $('#loading').classList.add('done');
   setTimeout(() => { $('#loading').hidden = true; }, 700);
   window.__mavReady = true;
   window.webkit?.messageHandlers?.mav?.postMessage({ type: 'ready', ms: Math.round(performance.now()) });   // the MAV app fades the viewer in
   document.title = 'READY';
-  window.__mav = { THREE, camera, controls, scene, groups, state, applyState, P, pxToPlan, get walk() { return walk; }, startWalk, renderer, interior, get stats() { return prepStats; }, get why() { return frameWhy; },
-    pause: (on) => { paused = !!on; if (!paused) { clock.getDelta(); invalidate(30); } },
+  window.__mav = { THREE, camera, controls, scene, groups, state, applyState, P, pxToPlan, get walk() { return walk; }, get tour() { return tour; }, startTour, renderer, interior, get stats() { return prepStats; }, get why() { return frameWhy; },
+    compileSoon: LEAN ? (list) => { warmQueue.push({ meshes: list }); if (booted) warmUp(); return true; } : null,
+    pause: (on, frames = 30) => { paused = !!on; if (!paused) { clock.getDelta(); invalidate(frames); } },   // frames: fresh frames to draw on resume
     // QA: render one frame and return it as a PNG blob (canvas only, no UI)
     capture: () => new Promise((res) => { renderFrame(); renderer.domElement.toBlob(res, 'image/png'); }) };
+  // Baked evening lighting (all logic in baked.js): on by default inside the tour; ?baked=0 turns it off entirely.
+  if (Q.get('baked') !== '0') (await import('./baked.js')).applyBaked(window.__mav).catch((e) => console.warn('baked lighting failed', e));
 }
 
 // ------------------------------------------------------------------ phone performance (same picture, less work)
 let frameWhy = '', mirrorRooms = [], mirrorQueue = [], prepStats = null, paused = false, needFrames = 2;
 const invalidate = (n = 2) => { needFrames = Math.max(needFrames, n); };
-['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'click', 'touchmove'].forEach((ev) => addEventListener(ev, () => invalidate(ev === 'click' || ev === 'pointerup' ? 40 : 20), { capture: true, passive: true }));
+['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'click', 'touchmove'].forEach((ev) => addEventListener(ev, () => { lastInput = performance.now(); invalidate(ev === 'click' || ev === 'pointerup' ? 40 : 20); }, { capture: true, passive: true }));
 addEventListener('resize', () => invalidate(10));
 
 function mirrorRefresh(id, force) {
@@ -801,52 +816,126 @@ function mirrorRefresh(id, force) {
 function focusRoom(id) {
   interior.focus(id, (walk?.debug?.adj?.[id] || []).map((e) => e.to));
 }
+// ?lean (the Android app on phones): the viewer runs in an iframe on the app's own main thread and GPU thread, and this phone has
+// no parallel shader compile, so every program compiled before the flat appeared froze the whole app (about 190 programs: up to
+// 100 s and ~860 MB with a cold shader cache, and the system killed the app). Lean mode compiles only what the dollhouse needs
+// before it appears (~60 programs); the walls-off, off-screen (mirror) and walk-through variants follow in small batches while
+// nobody is touching the 3D, with the app drawing frames in between. Same scene, same shaders, same picture.
+const LEAN = new URLSearchParams(location.search).has('lean');
+let released = false, booted = false, lastInput = 0;
+const warmQueue = [];                                     // [{ meshes: [[geometry, material, source mesh]], cut, offscreen }]
+const glOf = () => renderer.getContext();
+function standIn(list) {
+  const stand = new THREE.Scene();
+  for (const [g, m, src] of list) {
+    const p = src?.isInstancedMesh ? new THREE.InstancedMesh(g, m, src.count) : new THREE.Mesh(g, m);
+    if (src?.isInstancedMesh) p.instanceColor = src.instanceColor;
+    stand.add(p);
+  }
+  return stand;
+}
+function uniqueMeshes() {
+  const seen = new Set(), out = [];
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh || o.isBatchedMesh || !o.material) return;
+    const k = [].concat(o.material).map((m) => m.uuid).join() + '|' + Object.keys(o.geometry.attributes).join() + '|' + !!o.isInstancedMesh + !!o.instanceColor;
+    if (!seen.has(k)) { seen.add(k); out.push([o.geometry, o.material, o]); }
+  });
+  return out;
+}
+// one small batch, start to finish inside one task: switch to the variant, compile, wait for the driver, switch back,
+// so no frame is ever drawn in the switched state
+function compileBatch(job, offRT) {
+  const before = new Set(renderer.info.programs);
+  if (job.cut) setSection(true);
+  renderer.setRenderTarget(job.offscreen ? offRT : null);
+  renderer.compile(standIn(job.meshes), camera, scene);
+  renderer.setRenderTarget(null);
+  if (job.cut) setSection(sectionNow);
+  const gl = glOf();
+  for (const p of renderer.info.programs) if (!before.has(p)) gl.getProgramParameter(p.program, gl.LINK_STATUS);
+}
+let warming = false;
+async function warmUp() {
+  if (warming) return; warming = true;
+  const offRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  while (warmQueue.length) {
+    // never while the 3D is hidden, being turned, flying or touring: those frames come first
+    if (paused || fly || tour?.active || performance.now() - lastInput < 1500) { await new Promise((r) => setTimeout(r, 400)); continue; }
+    const job = warmQueue[0], take = job.meshes.splice(0, 2);
+    if (!job.meshes.length) warmQueue.shift();
+    if (take.length) compileBatch({ ...job, meshes: take }, offRT);
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  offRT.dispose(); warming = false;
+}
+async function compileScene() { await renderer.compileAsync(scene, camera); }
+renderer.domElement.addEventListener('webglcontextlost', () => { if (released) location.reload(); });
+
 /** Everything the walk-through could need is done here, behind the loading screen, so nothing hitches later:
  *  static meshes merged, mirror reflections taken, every shader compiled and every texture on the GPU. */
 async function prepare() {
   const t0 = performance.now();
+  // Lamps to their (only) evening level before merging: merged pieces keep the material state they had here.
+  setEvening(false);
   // 1. merge static meshes (anything that changes at runtime stays separate)
-  const exclude = new Set([...fixtureMeshes, ...roleSlots.map((r) => r.mesh), ...assetSlots.map((a) => a.mesh),
-    ...(decor?.dynamic() || []), ...floorMeshes, ...(roomLiving?.kit?.candleFlames || [])]);
+  // The finish style is fixed now, so style-switched pieces are static too: give identical per-instance material
+  // clones one shared material, so they merge like everything else (same pixels, far fewer draw calls).
+  const shared = new Map();
+  for (const { mesh } of assetSlots) {
+    const m = mesh.material, k = [m.name, m.type, m.color?.getHexString(), m.map?.uuid, m.normalMap?.uuid, m.roughness, m.metalness, m.transparent, m.opacity].join('|');
+    if (!shared.has(k)) shared.set(k, m); else mesh.material = shared.get(k);
+  }
+  const exclude = new Set([...fixtureMeshes, ...(decor?.dynamic() || []), ...floorMeshes, ...(roomLiving?.kit?.candleFlames || [])]);
   const merged = mergeStatic(THREE, mergeGeometries, [groups.shell, groups.wallsFull, groups.wallsCut, groups.openingsFull, groups.openingsCut,
-    groups.fitted, groups.furniture, groups.fixtures, interior.group], { exclude });
+    groups.fitted, groups.furniture, groups.fixtures, interior.group, interior.ceil], { exclude });
   registerClipping();
   performance.mark('p:merge');
 
-  const keep = { env: scene.environmentIntensity, hc: hemi.color.clone(), hg: hemi.groundColor.clone(), hi: hemi.intensity, sc: sun.color.clone(), si: sun.intensity,
-    ex: renderer.toneMappingExposure, bs: bloom.strength, cut: state.cut, iv: interior.group.visible };
+  const keep = { cut: state.cut };
   // 2. compile every shader variant (walls whole and cut, walk lighting on) and upload every texture
-  const vis = [groups.wallsFull, groups.wallsCut, groups.openingsFull, groups.openingsCut, groups.furniture, interior.group];
+  const vis = [groups.wallsFull, groups.wallsCut, groups.openingsFull, groups.openingsCut, groups.furniture, interior.ceil];
   const was = vis.map((g) => g.visible);
   vis.forEach((g) => { g.visible = true; });
   renderer.shadowMap.autoUpdate = false;                 // shadow maps are redrawn only when asked (see shadowKey)
-  for (const cut of [false, true]) { setSection(cut); await renderer.compileAsync(scene, camera); }
-  // the mirror captures render off-screen, which needs its own (untone-mapped) shader variants: compile those in parallel too
-  const offRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
-  renderer.setRenderTarget(offRT); setSection(false); await renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); offRT.dispose();
-  performance.mark('p:compile');
+  if (LEAN) {
+    setSection(false); await compileScene();
+    const all = uniqueMeshes();
+    warmQueue.push({ meshes: all.slice(), cut: true }, { meshes: all.slice(), offscreen: true });
+  } else {
+    for (const cut of [false, true]) { setSection(cut); await compileScene(); }
+    // the mirror captures render off-screen, which needs its own (untone-mapped) shader variants: compile those in parallel too
+    const offRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+    renderer.setRenderTarget(offRT); setSection(false); await compileScene(); renderer.setRenderTarget(null); offRT.dispose();
+  }
+  performance.mark(`p:compile:${renderer.info.programs.length}`);
   for (const t of collectTextures(scene)) renderer.initTexture(t);
+  // ?lean (phones): every texture is on the GPU now, so let go of the decoded copies the model loader handed over (ImageBitmaps,
+  // ~4 MB each): the page no longer holds each texture twice. Nothing uploads them again; a lost GL context reloads the viewer.
+  if (LEAN) for (const t of collectTextures(scene)) { const im = t.image; if (typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) { im.close(); released = true; } }
   performance.mark('p:textures');
   // 3. mirror reflections for every room that has one, lit the way a visitor first sees it
   mirrorRooms = [...new Set([...(roomSuite?.mirrorRooms || []), ...(roomRest?.mirrorRooms() || [])])];
-  setSection(false); interior.group.visible = true; groups.wallsCut.visible = groups.openingsCut.visible = false; setLight(lightMode);
-  for (const id of mirrorRooms) { focusRoom(id); interior.snap(); renderer.shadowMap.needsUpdate = true; mirrorRefresh(id, true); }
+  setSection(false); interior.ceil.visible = true; groups.wallsCut.visible = groups.openingsCut.visible = false; setEvening(true);
+  // (lean: each mirror is captured on the first visit instead, which the tour does anyway, see onRoom)
+  if (!LEAN) for (const id of mirrorRooms) { focusRoom(id); interior.snap(); renderer.shadowMap.needsUpdate = true; mirrorRefresh(id, true); }
   mirrorQueue = [];
-  performance.mark('p:mirrors');
+  performance.mark(`p:mirrors:${renderer.info.programs.length}`);
 
   // one full frame through every post pass (bloom included) so their shaders exist too
-  const bl = bloom.enabled; bloom.enabled = true; renderer.shadowMap.needsUpdate = true; composer.render(); bloom.enabled = bl;
+  renderer.shadowMap.needsUpdate = true; composer.render();
   vis.forEach((g, i) => { g.visible = was[i]; });
-  performance.mark('p:frame');
+  performance.mark(`p:frame:${renderer.info.programs.length}`);
 
-  // back to the orbit view's lighting
-  interior.group.visible = keep.iv; scene.environmentIntensity = keep.env; hemi.color.copy(keep.hc); hemi.groundColor.copy(keep.hg); hemi.intensity = keep.hi;
-  sun.color.copy(keep.sc); sun.intensity = keep.si; renderer.toneMappingExposure = keep.ex; bloom.strength = keep.bs;
-  state.cut = keep.cut; applyState();
+  // back to the dollhouse view: same lights, pool spread over the flat
+  setEvening(false); interior.snap();
+  state.cut = keep.cut; sectionNow = null; applyState();
   renderer.shadowMap.needsUpdate = true; composer.render();
   renderer.shadowMap.needsUpdate = true;
   prepStats = { merged, ms: Math.round(performance.now() - t0), mirrors: mirrorRooms };
+  booted = true;
   invalidate(60);
+  if (LEAN) setTimeout(warmUp, 1500);
 }
 
 // shadows: redraw the shadow maps only when a shadow-casting light moves or what is visible changes
@@ -858,48 +947,76 @@ function shadowKey() {
     const p = l.position, t = l.target?.position, c = l.shadow.camera;
     k.push(p.x, p.y, p.z, t?.x, t?.y, t?.z, c.left, c.top, c.far, l.shadow.radius, l.intensity > 0, l.visible);
   }
-  k.push(cutPlanes.length, groups.furniture.visible, interior.group.visible, groups.wallsFull.visible, groups.openingsFull.visible, lightMode, state.variant, state.style);
+  k.push(cutPlanes.length, groups.furniture.visible, interior.ceil.visible, groups.wallsFull.visible, groups.openingsFull.visible, lightMode, state.variant, state.style);
   return k.join(',');
 }
 // ceiling fans are the only moving things: keep drawing while one can be seen (or, in its room, its shadow)
 const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), fanSphere = new THREE.Sphere(), fanBox = new THREE.Box3();
 function fansMoving() {
   const fans = decor?.fans; if (!fans?.length || !groups.furniture.visible) return false;
-  if (walk?.active && decor.fanRooms.includes(walk.room?.id)) return true;
-  if (state.cut && !walk?.active) return false;            // cut away with the walls
+  fanPx = 1e9;                                            // unknown size: treat as large (full frame rate)
+  if (tour?.active && decor.fanRooms.includes(tour.room?.id)) return true;
+  if (state.cut && !tour?.active) return false;            // cut away with the walls
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
-  return fans.some((f) => { fanBox.setFromObject(f).getBoundingSphere(fanSphere); return frustum.intersectsSphere(fanSphere); });
+  let seen = false; fanPx = 0;
+  for (const f of fans) {
+    fanBox.setFromObject(f).getBoundingSphere(fanSphere);
+    if (!frustum.intersectsSphere(fanSphere)) continue;
+    seen = true;
+    // radius on screen, in drawing-buffer pixels
+    const d = Math.max(0.01, fanSphere.center.distanceTo(camera.position) - fanSphere.radius);
+    fanPx = Math.max(fanPx, fanSphere.radius / (d * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) * renderer.domElement.height / 2);
+  }
+  return seen;
+}
+// ?fanstep=N (the Android app on phones): when the slowly turning fans are the only thing that changed, draw a new frame once the
+// blade tips have moved N drawing-buffer pixels instead of on every display refresh (at least 10 fps, at most every refresh).
+// Small, far fans (the dollhouse) move well under a pixel per refresh, so this skips frames nobody could see; close-up fans run at full rate.
+// On a GPU that cannot keep up (a frame takes longer than ~30 ms), fan-only frames also leave it two thirds of its time, so the
+// app's own UI, which shares that GPU, keeps drawing. Camera moves, flights and the tour are never held back.
+const FAN_STEP = Math.max(0, +new URLSearchParams(location.search).get('fanstep') || 0);
+let fanPx = 0, fanWait = 0, gpuCost = 0, renderedLast = false;
+function fanFrameDue(dt) {
+  if (!FAN_STEP) return true;
+  const spin = decor?.fans?.[0]?.userData.spin || 1;
+  let every = Math.min(0.1, FAN_STEP / Math.max(1e-6, spin * fanPx));     // seconds per frame for an N-pixel step at the tips
+  if (gpuCost > 0.03) every = Math.max(every, 3 * gpuCost);
+  fanWait += dt;
+  if (fanWait + 0.004 < every) return false;
+  fanWait = 0; return true;
 }
 
 const clock = new THREE.Clock();
 const lastCam = new THREE.Matrix4(), lastProj = new THREE.Matrix4();
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.1);
-  if (paused) return;
+  const raw = clock.getDelta(), dt = Math.min(raw, 0.1);
+  if (paused) { renderedLast = false; return; }
+  // the wait for this display frame after drawing one is about what that frame cost the GPU (Chrome holds rAF back while it is busy)
+  if (renderedLast) { const c = Math.min(raw, 1); gpuCost = gpuCost ? gpuCost * 0.7 + c * 0.3 : c; renderedLast = false; }
   if (fly) {
     fly.t = Math.min(1, fly.t + dt / 0.9);
     const k = 1 - Math.pow(1 - fly.t, 3);
     camera.position.lerpVectors(fly.p0, fly.p1, k);
     controls.target.lerpVectors(fly.t0, fly.t1, k);
-    if (fly.t >= 1) fly = null;
+    if (fly.t >= 1) { const d = fly.done; fly = null; d?.(); }
   }
-  if (walk?.active) walk.step(dt); else controls.update();
+  if (tour?.active) tour.step(dt); else controls.update();
   decor?.tick(dt);
   const fading = interior?.tick(dt);
-  if (mirrorQueue.length && walk) {                      // after Day / Evening: one reflection per frame
-    const id = mirrorQueue.shift(), here = walk.room?.id;
-    focusRoom(id); interior.snap(); renderer.shadowMap.needsUpdate = true; mirrorRefresh(id, true);
-    if (here) { focusRoom(here); interior.snap(); }
-    lastShadowKey = ''; invalidate(2);
-  }
   camera.updateMatrixWorld();
   const moved = !camera.matrixWorld.equals(lastCam) || !camera.projectionMatrix.equals(lastProj);
   const fans = fansMoving();
   frameWhy = [moved && 'camera', fly && 'fly', fading && 'lights', fans && 'fans', needFrames > 0 && 'ui'].filter(Boolean).join(' ');
   if (!composer || !(moved || fly || fading || fans || needFrames > 0)) return;   // nothing changed: no GPU work at all
+  if (LEAN && !booted) return;                                                     // still building: nothing on screen yet
+  // a new fan pose is due once the blade tips have moved a visible step (always, without ?fanstep); only then do the fans alone
+  // ask for a frame, or force the shadow maps to be redrawn (a camera move by itself never needs new shadow maps)
+  const fanDue = fans && fanFrameDue(dt);
+  if (!(moved || fly || fading || needFrames > 0) && !fanDue) return;
   lastCam.copy(camera.matrixWorld); lastProj.copy(camera.projectionMatrix);
   if (needFrames > 0) needFrames--;
-  renderFrame(fans);
+  renderFrame(fanDue);
+  renderedLast = true;
 });
 function renderFrame(force) {
   if (renderer.shadowMap.autoUpdate === false) {

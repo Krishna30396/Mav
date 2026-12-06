@@ -1,0 +1,427 @@
+/* MAV concept C — Console
+   Flat, opaque, static. No backdrop-filter, no blur, no shadows, no gradients, no looping motion. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../fonts/BricolageGrotesque-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/InstrumentSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/InstrumentSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+:root {
+  /* palette */
+  --night: #111821;   /* base */
+  --panel: #1B2531;   /* tiles */
+  --key: #2A394B;     /* raised controls, the resident's own messages */
+  --white: #EEF1F4;   /* primary text, icons */
+  --mist: #A9B4C1;    /* secondary text */
+  --brass: #C9A46A;   /* the one primary action per screen, the active tab */
+  /* structure */
+  --outline: #6F7F93; /* control outlines, 3:1 or better on night and panel */
+  --hair: #2B3848;    /* 1px grouping lines, not relied on for meaning */
+  /* status */
+  --ok: #7CC49A;
+  --warn: #F0A04B;
+  /* shape and rhythm */
+  --r-tile: 24px;
+  --r-key: 16px;
+  --gutter: 16px;
+  --gap: 12px;
+  --display: "Bricolage Grotesque", "Instrument Sans", sans-serif;
+  --text: "Instrument Sans", sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { background: var(--night); }
+
+body {
+  font-family: var(--text);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--white);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+ul { list-style: none; }
+img { display: block; }
+
+a:focus-visible, button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+
+/* ---------- phone frame ---------- */
+
+.phone {
+  position: relative;
+  width: 393px;
+  height: 852px;
+  overflow: hidden;
+  background: var(--night);
+}
+/* centre the mock only on a desktop-sized window; the phone itself is the 393 px frame */
+@media (min-width: 700px) { .phone { margin: 0 auto; } }
+
+.statusbar {
+  height: 54px;
+  padding: 18px 30px 0 36px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 22px;
+}
+.statusbar-sys { display: flex; align-items: center; gap: 7px; height: 22px; }
+.statusbar-sys svg { fill: var(--white); }
+
+.screen {
+  position: absolute;
+  top: 54px;
+  right: 0;
+  bottom: 84px;
+  left: 0;
+  padding: 0 var(--gutter) 14px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.screen-full { bottom: 0; padding-bottom: 30px; }
+
+.home-indicator {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 134px;
+  height: 5px;
+  margin-left: -67px;
+  border-radius: 3px;
+  background: var(--white);
+}
+
+/* ---------- icons: one weight everywhere ---------- */
+
+.ico {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ico * { vector-effect: non-scaling-stroke; }
+
+/* ---------- type ---------- */
+
+.headline {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 34px;
+  letter-spacing: -0.025em;
+}
+.label { font-size: 15px; line-height: 20px; color: var(--mist); }
+.value {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 44px;
+  letter-spacing: -0.03em;
+}
+
+/* ---------- status marks: shape and colour, always beside words ---------- */
+
+.mark {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.mark-warn {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--warn);
+  transform: rotate(45deg);
+}
+
+/* ---------- tiles ---------- */
+
+.tile {
+  display: block;
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: var(--r-tile);
+  padding: 16px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+/* ---------- keys (buttons) ---------- */
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 18px;
+  border: 1.5px solid var(--outline);
+  border-radius: var(--r-key);
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--white);
+}
+.btn-primary {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: var(--night);
+}
+.btn:active, .key:active { transform: scale(0.98); }
+
+.key {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid var(--outline);
+  border-radius: var(--r-key);
+  color: var(--white);
+}
+
+.mono {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-key);
+  background: var(--key);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  color: var(--white);
+}
+
+/* ---------- tab bar ---------- */
+
+.tabbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 84px;
+  padding: 6px 8px 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: start;
+  background: var(--night);
+  border-top: 1px solid var(--hair);
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 54px;
+  border-radius: var(--r-key);
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mist);
+}
+.tab.is-active {
+  background: var(--panel);
+  color: var(--brass);
+  font-weight: 700;
+}
+
+/* ---------- home ---------- */
+
+.topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+.place { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.place img { height: 34px; width: auto; }
+.place-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 22px;
+}
+.place-name .ico { color: var(--mist); }
+
+.gate { flex: none; padding: 24px 20px 20px; }
+.gate .headline { font-size: 36px; line-height: 38px; }
+.gate .label { margin-top: 8px; font-size: 16px; line-height: 22px; }
+.gate-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+.gate .btn { height: 60px; }
+
+.home-grid { flex: 1; grid-template-rows: 1fr 1fr; }
+.stat { display: flex; flex-direction: column; }
+.stat .value { margin-top: auto; }
+.detail {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  min-height: 40px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--white);
+}
+.detail .mark { margin-top: 5px; }
+
+/* ---------- services ---------- */
+
+.pagehead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+}
+.service-grid { flex: 1; grid-template-rows: 1fr 1fr; }
+.service { display: flex; flex-direction: column; justify-content: space-between; padding: 18px; }
+.service-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 24px;
+  letter-spacing: -0.015em;
+}
+.rowtile {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 68px;
+  padding: 0 16px 0 20px;
+  font-weight: 700;
+  font-size: 17px;
+}
+.rowtile .chev { margin-left: auto; color: var(--mist); }
+
+/* ---------- my home ---------- */
+
+.pagehead-tight { height: 56px; }
+.pagehead .label { margin-left: auto; text-align: right; }
+
+.plan { position: relative; flex: none; height: 184px; padding: 0; overflow: hidden; }
+.plan img { position: absolute; left: 2px; top: 3px; height: 176px; width: auto; }
+.plan .btn { position: absolute; right: 12px; bottom: 12px; height: 48px; padding: 0 16px; font-size: 16px; }
+
+.facts { flex: none; display: grid; grid-template-columns: 1fr 1fr; padding: 0; }
+.fact { padding: 8px 18px 9px; }
+.fact:nth-child(odd) { border-right: 1px solid var(--hair); }
+.fact:nth-child(-n+2) { border-bottom: 1px solid var(--hair); }
+.fact-num {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 32px;
+  letter-spacing: -0.025em;
+}
+.fact-extra {
+  font-family: var(--text);
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0;
+  color: var(--mist);
+}
+.fact .label { margin-top: 0; }
+
+.systems { flex: none; padding: 4px 18px; }
+.system {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  font-size: 16px;
+  line-height: 20px;
+}
+.system + .system { border-top: 1px solid var(--hair); }
+.system-state { margin-left: auto; font-size: 15px; color: var(--mist); }
+.system-state.is-warn { color: var(--white); }
+
+.request { flex: none; display: flex; align-items: center; gap: 12px; padding: 13px 14px 13px 18px; }
+.request-title { font-weight: 700; font-size: 17px; line-height: 22px; }
+.request .chev { margin-left: auto; color: var(--mist); }
+
+/* ---------- concierge ---------- */
+
+.chathead { flex: none; display: flex; align-items: center; gap: 12px; height: 64px; }
+.chathead-who { flex: 1; min-width: 0; }
+.chathead .headline { font-size: 24px; line-height: 28px; }
+
+.thread {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+.msg {
+  max-width: 290px;
+  padding: 13px 18px 14px;
+  border-radius: var(--r-tile);
+  font-size: 17px;
+  line-height: 24px;
+}
+.msg-them { align-self: flex-start; background: var(--panel); border: 1px solid var(--hair); border-bottom-left-radius: 8px; }
+.msg-me { align-self: flex-end; background: var(--key); border-bottom-right-radius: 8px; }
+
+.quick { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quick .btn { height: 52px; padding: 0 8px; font-weight: 400; font-size: 16px; }
+
+.composer { flex: none; display: flex; gap: 10px; }
+.composer-field {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  padding: 0 18px;
+  border: 1.5px solid var(--outline);
+  border-radius: var(--r-key);
+  background: var(--panel);
+  font: inherit;
+  font-size: 17px;
+  color: var(--white);
+}
+.composer-field::placeholder { color: var(--mist); opacity: 1; }
+.composer .btn { width: 56px; padding: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .key:active { transform: none; }
+}

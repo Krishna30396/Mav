@@ -1,0 +1,382 @@
+/* MAV concept B — Gallery
+   A graphite wall, one framed plate per screen, content as wall labels.
+   No backdrop-filter, no blur, no animation. Fonts are bundled, nothing loads from the network. */
+
+@font-face {
+  font-family: "Gloock";
+  src: url("../fonts/Gloock-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/InstrumentSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/InstrumentSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+:root {
+  /* palette */
+  --wall: #18191B;      /* the gallery wall */
+  --raised: #232527;    /* your own message, the composer field */
+  --rule: #34373A;      /* hairline between labels, decorative only */
+  --edge: #7A7E7F;      /* outline of a control, 3:1 or better on the wall */
+  --mineral: #A3A6A4;   /* secondary text, resting icons */
+  --ivory: #F0ECE5;     /* text, the matte, the one filled action */
+
+  /* type */
+  --display: "Gloock", Georgia, serif;
+  --ui: "Instrument Sans", system-ui, sans-serif;
+
+  /* measure */
+  --gutter: 20px;
+  --matte: 12px;
+  --corner: 2px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 393px;
+  height: 852px;
+  overflow: hidden;
+  background: var(--wall);
+}
+
+body {
+  position: relative;
+  color: var(--ivory);
+  font: 400 17px/1.4 var(--ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+img { display: block; }
+svg { display: block; }
+
+:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
+
+/* ---------- icons: one set, one stroke ---------- */
+.icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* ---------- status bar ---------- */
+.statusbar {
+  height: 54px;
+  padding: 18px 30px 0 34px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  font: 700 16px/22px var(--ui);
+  letter-spacing: -0.01em;
+}
+.statusbar .right { display: flex; align-items: center; gap: 6px; height: 22px; }
+.statusbar svg { fill: var(--ivory); }
+
+/* ---------- the plate ---------- */
+.plate {
+  position: relative;
+  margin: 6px var(--gutter) 0;
+  padding: var(--matte);
+  background: var(--ivory);
+  border-radius: var(--corner);
+}
+.plate .print {
+  position: relative;
+  background: #0E0F10;
+  overflow: hidden;
+}
+.plate .print > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the cut edge of the matte */
+.plate .print::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(24, 25, 27, 0.28);
+  pointer-events: none;
+}
+.plate .mark {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  height: 38px;
+  width: auto;
+}
+
+/* a control that grows out of the matte's corner */
+.plate .notch {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 46px;
+  padding: 0 14px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ivory);
+  color: var(--wall);
+  font: 700 16px/1 var(--ui);
+  border-top-right-radius: var(--corner);
+  z-index: 1;
+}
+
+/* ---------- wall labels ---------- */
+.display {
+  font: 400 34px/1.1 var(--display);
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.note { color: var(--mineral); font-size: 15px; line-height: 1.4; }
+
+.label { padding: 0 var(--gutter); }
+
+/* actions: decline left, approve right */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 0 var(--gutter);
+}
+.btn {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--corner);
+  font: 700 17px/1 var(--ui);
+}
+.btn-quiet { border: 1px solid var(--edge); color: var(--ivory); }
+.btn-solid { background: var(--ivory); color: var(--wall); }
+
+/* label rows */
+.rows { margin: 0 var(--gutter); border-top: 1px solid var(--rule); }
+.row {
+  min-height: 68px;
+  padding: 11px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.row .text { flex: 1; min-width: 0; }
+.row .title { font-weight: 700; font-size: 17px; line-height: 1.3; }
+.row .note { margin-top: 1px; }
+.row .icon { color: var(--mineral); width: 20px; height: 20px; }
+
+/* service rows carry a small plate */
+.rows.services { border-top: 0; }
+.rows.services .row { min-height: 94px; padding: 13px 0; gap: 16px; }
+.rows li:last-child .row { border-bottom: 0; }
+.rows.services .title { font-size: 20px; line-height: 1.25; }
+.thumb {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  padding: 4px;
+  background: var(--ivory);
+  border-radius: var(--corner);
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+/* facts: value over name, two by two */
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 16px;
+  padding: 0 var(--gutter);
+}
+.facts dd { font: 700 20px/1.2 var(--ui); }
+.facts dt { color: var(--mineral); font-size: 15px; line-height: 1.4; margin-top: 2px; }
+.facts .pair { display: flex; flex-direction: column-reverse; }
+
+/* systems: name left, state right */
+.pairs { margin: 0 var(--gutter); border-top: 1px solid var(--rule); }
+.pairs .pair {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 16px;
+}
+.pairs .pair:last-child { border-bottom: 0; }
+.pairs dd { color: var(--mineral); text-align: right; }
+.pairs .news dd { color: var(--ivory); font-weight: 700; }
+
+/* ---------- top row with a back control ---------- */
+.back {
+  height: 44px;
+  margin: 0 8px;
+  display: flex;
+  align-items: center;
+}
+.back a {
+  height: 44px;
+  min-width: 44px;
+  padding: 0 12px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 17px;
+}
+
+/* ---------- tab bar ---------- */
+.tabbar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 84px;
+  background: var(--wall);
+  border-top: 1px solid var(--rule);
+}
+.tabbar ul { display: grid; grid-template-columns: repeat(5, 1fr); height: 52px; }
+.tabbar a {
+  position: relative;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--mineral);
+  font: 400 12px/1.2 var(--ui);
+}
+.tabbar a[aria-current="page"] { color: var(--ivory); font-weight: 700; }
+.tabbar a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 32px;
+  margin-left: -16px;
+  height: 2px;
+  background: var(--ivory);
+}
+.homebar {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 134px;
+  height: 5px;
+  margin-left: -67px;
+  border-radius: 3px;
+  background: var(--ivory);
+  opacity: 0.55;
+}
+
+/* ---------- concierge ---------- */
+.chat-head {
+  height: 60px;
+  margin: 0 8px;
+  padding-right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-head .backbtn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.monogram {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  font: 700 15px/1 var(--ui);
+  letter-spacing: 0.02em;
+}
+.chat-head .title { font-weight: 700; font-size: 17px; line-height: 1.25; }
+
+.thread { padding: 0 var(--gutter); display: flex; flex-direction: column; }
+.thread .theirs { max-width: 300px; font-size: 17px; line-height: 1.4; }
+.thread .mine {
+  align-self: flex-end;
+  max-width: 272px;
+  padding: 12px 16px;
+  background: var(--raised);
+  border-radius: var(--corner);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.dock {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 0 var(--gutter) 34px;
+  background: var(--wall);
+}
+.replies { display: flex; gap: 8px; margin-bottom: 12px; }
+.replies button {
+  flex: 1;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.composer { display: flex; gap: 8px; align-items: center; }
+.composer .field {
+  flex: 1;
+  height: 48px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  color: var(--mineral);
+  font-size: 17px;
+}
+.composer .send {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ivory);
+  color: var(--wall);
+  border-radius: var(--corner);
+}
+.composer .send .icon { stroke-width: 2; }
+
+/* ---------- spacing, stated once ---------- */
+.gap-8 { margin-top: 8px; }
+.gap-12 { margin-top: 12px; }
+.gap-16 { margin-top: 16px; }
+.gap-20 { margin-top: 20px; }
+.gap-24 { margin-top: 24px; }
+.gap-28 { margin-top: 28px; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -59,8 +59,9 @@ export function createRoomMbed(ctx) {
   const ceramic = new THREE.MeshStandardMaterial({ color: 0xf1eee8, roughness: 0.42 });
   const driedMat = new THREE.MeshStandardMaterial({ color: 0x8b6d4e, roughness: 0.9 });
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x31492c, roughness: 0.55, side: THREE.DoubleSide });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transmission: 0.92, thickness: 0.01, transparent: true, opacity: 0.3 });
-  const water = new THREE.MeshPhysicalMaterial({ color: 0xe1efe9, roughness: 0.02, transmission: 0.8, transparent: true, opacity: 0.45 });
+  // plain transparent glass: 'transmission' on a few tiny vases made three.js render the whole flat twice per frame
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transparent: true, opacity: 0.3 });
+  const water = new THREE.MeshPhysicalMaterial({ color: 0xe1efe9, roughness: 0.02, transparent: true, opacity: 0.45 });
 
   // ---------------------------------------------------------------- lime-plaster feature wall (south wall, behind the bed)
   // Canvas: mottled lime wash, trowel sweeps and hairline cracks. The same relief drives a bump map,

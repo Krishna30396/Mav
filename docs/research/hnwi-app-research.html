@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How wealthy residents use apps: market research for MAV</title>
+<style>
+  :root{--ink:#1d211b;--mute:#62675d;--line:#dcd8cc;--bg:#f6f3ec;--card:#fff;--olive:#2f3a2a;--champ:#b89b5e;--good:#3f6b45;--bad:#9a3b2f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI",Inter,Arial,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:48px 28px 80px}
+  h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;letter-spacing:.2px;margin:0}
+  h1{font-size:46px;line-height:1.1}
+  h2{font-size:32px;margin:64px 0 6px;padding-top:24px;border-top:1px solid var(--line)}
+  h3{font-size:22px;margin:22px 0 6px}
+  .kicker{font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:var(--champ);font-weight:600}
+  .lede{font-size:18px;color:var(--mute);max-width:760px;margin:12px 0 0}
+  p{max-width:780px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:860px){.g2,.g3,.g4{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h3{margin-top:0}
+  .card p{margin:6px 0 0;color:var(--mute);font-size:14px}
+  .big{font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;line-height:1.15}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#efebe1;font-weight:600;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}
+  tr:last-child td{border-bottom:0}
+  .yes{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}
+  .tldr{background:var(--olive);color:#efe9da;border-radius:18px;padding:26px 30px;margin-top:30px}
+  .tldr ol{margin:8px 0 0;padding-left:20px}.tldr li{margin:6px 0}
+  .tldr b{color:#e3cc93}
+  /* gallery */
+  .app{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
+  .app-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline}
+  .app-head .meta{font-size:12px;color:var(--mute)}
+  .shots{display:flex;gap:10px;overflow-x:auto;padding:12px 0 4px}
+  .shots img{height:380px;border-radius:10px;border:1px solid var(--line);flex:none;background:#eee}
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:14px;margin-top:8px}
+  @media(max-width:860px){.notes{grid-template-columns:1fr}}
+  .notes div::before{content:"→ ";color:var(--champ)}
+  /* wireframes */
+  .wfrow{display:flex;gap:22px;flex-wrap:wrap;margin-top:18px}
+  .wf{flex:none;width:250px}
+  .phone{width:250px;height:520px;border:2px solid #2b2b2b;border-radius:34px;padding:14px 14px 12px;background:#fbfaf7;position:relative;overflow:hidden;font-size:11px;color:#333}
+  .phone .notch{width:80px;height:18px;background:#2b2b2b;border-radius:0 0 12px 12px;margin:-14px auto 10px}
+  .ph{background:repeating-linear-gradient(45deg,#e4e0d6 0 6px,#ece8df 6px 12px);border-radius:10px;display:flex;align-items:flex-end;padding:8px;color:#555;font-size:10px}
+  .blk{border:1.5px solid #8a8a84;border-radius:10px;padding:8px;margin-top:8px;background:#fff}
+  .line{height:7px;background:#d7d3c9;border-radius:4px;margin:5px 0}
+  .serif{font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;line-height:1.1;color:#222}
+  .btn{border:1.5px solid #333;border-radius:999px;text-align:center;padding:7px;font-weight:600;font-size:11px;margin-top:8px}
+  .btn.fill{background:#333;color:#fff}
+  .tabs{position:absolute;left:14px;right:14px;bottom:12px;border:1.5px solid #8a8a84;border-radius:999px;display:flex;justify-content:space-around;padding:7px 0;font-size:9px;background:#fff}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3f6b45;margin-right:5px}
+  .dot.o{background:#c9a24d}.dot.g{background:#bbb}
+  .step{display:flex;gap:8px;align-items:flex-start;margin:7px 0}
+  .cap{font-size:13px;color:var(--mute);margin-top:10px}
+  .cap b{color:var(--ink)}
+  .anno{font-size:10px;color:#9a3b2f;border-left:2px solid #9a3b2f;padding-left:6px;margin-top:6px}
+  .lock{position:absolute;inset:0;background:linear-gradient(#2a2f27,#1d211b);color:#e9e3d3;padding:60px 16px}
+  .noti{background:rgba(255,255,255,.12);border-radius:14px;padding:10px;margin-top:10px}
+  .src{font-size:13px}.src li{margin:4px 0}
+  .warn{background:#fff6e3;border:1px solid #ecd9a8;border-radius:12px;padding:12px 16px;font-size:14px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="kicker">MAV · Market research · December 2026</div>
+<h1>How wealthy residents use apps,<br>and what that means for MAV</h1>
+<p class="lede">What high-net-worth people expect from an app, what puts them off, whether to go minimal or image-led, what confirmation they need, and how they actually behave. Based on published research, nine real luxury apps, and wireframes applied to MAV.</p>
+
+<div class="tldr">
+  <div class="kicker" style="color:#e3cc93">In short</div>
+  <ol>
+    <li><b>They are buying back time.</b> The app has to make one thing happen in seconds, or hand it to a person. Anything that takes effort reads as cheap.</li>
+    <li><b>A person stays close.</b> They want to do routine things themselves and leave big or unusual things to a named human. Every serious screen keeps "call" or "message" one tap away.</li>
+    <li><b>Image-led minimalism.</b> Neither bare minimal nor busy. A few large, real photographs, lots of space, one serif for headings. Data screens (bills, statuses) stay plain and quiet.</li>
+    <li><b>Confirmation is a promise, not a pop-up.</b> They want who has it, by when, and proof when it is done. They don't want "Are you sure?" dialogs for small things.</li>
+    <li><b>Glance, act, leave.</b> Most sessions start from a notification or last under a minute. Staff and family often use the app for them, so delegated access matters.</li>
+    <li><b>Discretion is the feature.</b> No social feeds, leaderboards, ads, upsell banners, or showing their data where others can see it.</li>
+  </ol>
+</div>
+
+<h2>1 · How they think</h2>
+<p>Across private banking, concierge and branded-residence research, the same mindset keeps showing up.</p>
+<div class="grid g3">
+  <div class="card"><h3>Time is the luxury</h3><p>They have limited time and low tolerance for friction. NetJets sells its app with "time is your most precious asset". Every extra step costs more than it does for a normal user.</p></div>
+  <div class="card"><h3>Delegation, not DIY</h3><p>They are used to having someone else do it. An app is a remote control for their staff and service team, not a tool they want to learn.</p></div>
+  <div class="card"><h3>Privacy and reputation</h3><p>Their top worry is security and unwanted attention. They need to trust that their data, and their reputation, are protected in every interaction.</p></div>
+  <div class="card"><h3>Recognition</h3><p>They expect to be known: preferences remembered, greeted by name, never asked the same thing twice. Personalisation shows care. A generic flow feels like a call centre.</p></div>
+  <div class="card"><h3>Control without effort</h3><p>They want to see the whole picture (home, guests, requests, bills) at a glance and step in when they choose. Private banks lead with one total net-worth figure for this reason.</p></div>
+  <div class="card"><h3>Benchmark: the best apps they use</h3><p>They judge you against the best consumer apps on their phone, not against other property apps. Younger wealth holders expect more digital features than their parents.</p></div>
+</div>
+
+<h2>2 · What attracts them, what repels them</h2>
+<table>
+  <tr><th style="width:50%">Attracted by <span class="yes">✓</span></th><th>Put off by <span class="no">✕</span></th></tr>
+  <tr><td>A named person (residence manager) with a face or monogram and a direct line</td><td>Ticket numbers, bots that block reaching a human, "your call is important to us"</td></tr>
+  <tr><td>One-tap actions for routine things: approve a guest, book the spa, call the car</td><td>Long forms, mandatory fields, re-entering what you already know about them</td></tr>
+  <tr><td>Curated choices (2–3 good options, chosen for them)</td><td>Endless catalogues, filters, "1,240 results"</td></tr>
+  <tr><td>Calm status: what is happening, who has it, when it will be done</td><td>Red badges, counters, streaks, points, gamification</td></tr>
+  <tr><td>Real photography of their own building and spaces</td><td>Stock photos, cartoon illustrations, emoji, loud colour</td></tr>
+  <tr><td>Proof of quality: delivery evidence, specs, materials, a promise ledger</td><td>Marketing claims, upsell banners, "limited offer", ads of any kind</td></tr>
+  <tr><td>Private by default: invitation-only, no public profile, masked numbers</td><td>Community feeds, resident chat walls, likes, visible check-ins</td></tr>
+  <tr><td>Household access: spouse, children, staff, drivers, each with limits</td><td>One shared login, or the owner being the only one who can act</td></tr>
+  <tr><td>Quiet, purposeful motion; fast and smooth</td><td>Spinners, splash animations, bouncy effects, anything that lags</td></tr>
+</table>
+
+<h2>3 · Minimal or image-led?</h2>
+<p>Both, at different levels. Every luxury app reviewed uses the same split:</p>
+<div class="grid g2">
+  <div class="card"><div class="big">Images to set the mood</div><p>Home, welcome, dining, spa, events: one large, real photograph per screen with a short serif headline over it. Four Seasons, Soho House, Quintessentially and Mr Porter all open with a single full-width photo, not a grid of tiles.</p></div>
+  <div class="card"><div class="big">Minimal for decisions and data</div><p>Requests, approvals, bills, statuses: no pictures, plain sans-serif, generous space, one primary button. The J.P. Morgan Private Bank home is almost pure type: one large number and a calm bar.</p></div>
+</div>
+<div class="grid g4" style="margin-top:16px">
+  <div class="card"><h3>Space</h3><p>Generous margins; usually only 3–5 things per screen. Restraint is the main signal of luxury.</p></div>
+  <div class="card"><h3>Type</h3><p>Two typefaces at most: a light serif for headlines and a clean sans for everything else.</p></div>
+  <div class="card"><h3>Colour</h3><p>Dark or warm neutral base with a single accent (gold, champagne, deep green). No rainbow status colours.</p></div>
+  <div class="card"><h3>Photos</h3><p>Real, warm, with people seen from behind or at a distance. Never stock-looking or crowded.</p></div>
+</div>
+<p class="cap"><b>For MAV:</b> the current forest-night direction (olive, champagne, light serif, brochure photography) already matches this. Keep photography on Home, Events and My Residence, and keep Access, requests and the Promise Ledger text-only.</p>
+
+<h2>4 · What confirmation they need</h2>
+<p>They don't want to be asked "Are you sure?". They want to be told it is handled. Confirmation should answer four questions, in this order:</p>
+<div class="grid g4">
+  <div class="card"><div class="big">Who?</div><p>A named person has it ("Meera has your request"), not "Request #4471 submitted".</p></div>
+  <div class="card"><div class="big">When?</div><p>A firm time commitment ("Confirmed by 7:40 pm"), then live status: received → in progress → done.</p></div>
+  <div class="card"><div class="big">Proof</div><p>When it is done, show evidence: a photo of the repair, a guest's entry time, or a receipt. Your Promise Ledger already does this.</p></div>
+  <div class="card"><div class="big">Undo</div><p>Easy to change or cancel by replying in the same thread. This is how Velocity Black handles it.</p></div>
+</div>
+<table style="margin-top:16px">
+  <tr><th>Action</th><th>Confirmation level</th></tr>
+  <tr><td>Routine and reversible (approve a known guest, book the gym, order housekeeping)</td><td>None up front. One tap does it, then a quiet in-line "Done · undo".</td></tr>
+  <tr><td>Involves money or other people (paid service, event RSVP for 6, inviting a new guest)</td><td>A single summary sheet showing what, when, cost and who, with one confirm button. No second dialog.</td></tr>
+  <tr><td>Security or irreversible (gate access for a stranger, adding staff access, payments)</td><td>Face ID. For first-time visitors, show the photo plus the person's name before approving.</td></tr>
+  <tr><td>Anything unusual</td><td>No form. "Tell Meera" opens chat or a call, and the human confirms.</td></tr>
+</table>
+
+<h2>5 · How they behave</h2>
+<div class="grid g3">
+  <div class="card"><h3>Notification-first</h3><p>Most sessions start from a push (guest at gate, request done). The notification itself should allow action: Approve and Decline right on the lock screen.</p></div>
+  <div class="card"><h3>Short sessions</h3><p>They open the app, glance at status, and leave. Home must answer "is anything needing me?" in about 3 seconds. Aman's home is literally an "Upcoming" diary.</p></div>
+  <div class="card"><h3>Chat over forms</h3><p>For anything non-standard they would rather type one line, or call, than fill a form. Quintessentially and Velocity Black are built around a chat thread with a named manager.</p></div>
+  <div class="card"><h3>Used by others for them</h3><p>Personal assistants, house staff, spouses and drivers often operate it. Aman sets up staff, family, pet and vehicle profiles. Four Seasons lets owners switch between several homes.</p></div>
+  <div class="card"><h3>Hybrid by default</h3><p>Surveys show wealthier clients prefer people for big decisions and self-service for routine ones. A Capco Hong Kong study found hybrid the most popular option (39%).</p></div>
+  <div class="card"><h3>Low patience, high loyalty</h3><p>One failed or slow request costs more trust than ten successful ones earn. Reliability beats feature count, so do fewer things and never fail them.</p></div>
+</div>
+
+<h2>6 · Real apps: screenshots</h2>
+<p>These are the official App Store screenshots, loaded live from Apple's servers (you need to be online). They are the vendors' own marketing frames, so each app at its best.</p>
+
+<div class="app">
+  <div class="app-head"><h3>Aman Residences New York</h3><span class="meta">Branded residence app · closest match to MAV</span></div>
+  <div class="shots">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource122/v4/27/d3/f3/27d3f376-a065-065f-d805-a0a2150fc6d0/e4d28f53-c182-47d0-bc84-1d53ef949620_home.png/392x696bb.png" alt="Aman home">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource122/v4/d4/cc/e9/d4cce946-e676-847e-9f52-d485aa8f8f3d/1b360042-c6e6-4af0-b5b0-6f1085cc2fb2_main2.png/392x696bb.png" alt="Aman book">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource112/v4/ea/91/6b/ea916b63-c6d5-e4d1-355c-dcacf8f3a1cc/9f4f8e8a-f3bf-40ff-9434-00d3e6c7616f_service.png/392x696bb.png" alt="Aman service">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource122/v4/50/e3/5f/50e35fbe-368e-b58c-426c-c1df5f7d862c/1593290b-aad3-4935-b84d-78073509522d_dining.png/392x696bb.png" alt="Aman dining">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource112/v4/22/1c/d2/221cd2ff-a31a-198f-7b78-ff8888269479/dd18c7ca-47ce-47b2-9ec1-9de33520cf6f_amenity.png/392x696bb.png" alt="Aman amenity">
+  </div>
+  <div class="notes">
+    <div>Home is an "Upcoming" diary: a guest visiting, a package, a class. Status first, no photos.</div>
+    <div>A live status strip at the top ("Elevator requested", with a timer).</div>
+    <div>The service screen has a "Preferred time unavailable? Request a concierge callback" line and a phone number. A human is always there.</div>
+    <div>Charcoal and gold, a serif for titles, and photos only on Dining and Amenities.</div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="app-head"><h3>Four Seasons (incl. Private Residences)</h3><span class="meta">Hotels + residences</span></div>
+  <div class="shots">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/67/8e/9b/678e9b74-f494-49c9-320c-0a7cf52227c4/e36f15be-5b30-4ce8-ae68-52b2f5995f71_Explore_-_5.5_inch.jpg/392x696bb.jpg" alt="Four Seasons explore">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f1/6f/0f/f16f0f2e-6367-427c-0141-d6e05659d946/29b5f8be-316a-4099-a7eb-3d80439fe1e6_Manage_stay_-_5.5_inch.jpg/392x696bb.jpg" alt="Four Seasons manage stay">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8a/8f/31/8a8f315e-6c11-f3f1-1316-308f5261b3e2/f5afb489-cbec-4b48-b917-896078f6629e_Itinerary_-_5.5_inch.jpg/392x696bb.jpg" alt="Four Seasons itinerary">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/48/72/93/487293cc-c741-ae8a-154d-f17c2c34bf9c/bffdca69-271a-4c75-a6d3-69778f1ceb93_Residences_-_5.5_inch.jpg/392x696bb.jpg" alt="Four Seasons residences">
+  </div>
+  <div class="notes">
+    <div>One big human photo per screen, with a serif headline ("Hotels &amp; Resorts").</div>
+    <div>Chat and phone icons sit in the header of every stay screen.</div>
+    <div>A "Residences" list lets owners switch between several homes.</div>
+    <div>Four line-icon shortcuts. Never more than four actions in view.</div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="app-head"><h3>Quintessentially</h3><span class="meta">Members-only lifestyle concierge</span></div>
+  <div class="shots">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/dd/65/f2/dd65f209-eae7-4e21-a793-7f2778430972/APP_IPHONE_55_001.png/392x696bb.png" alt="Quintessentially home">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d2/25/8f/d2258fff-62c0-7b19-7681-46e9b70fa0f9/APP_IPHONE_55_004.png/392x696bb.png" alt="Quintessentially request">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/43/97/24/43972445-c79f-3404-20d5-52d6b637f4ca/APP_IPHONE_55_005.png/392x696bb.png" alt="Quintessentially chat">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/29/7b/a6/297ba65c-8d3b-8e58-226e-e79424c1b451/APP_IPHONE_55_003.png/392x696bb.png" alt="Quintessentially">
+  </div>
+  <div class="notes">
+    <div>"Welcome, John" over one landscape photo, with a single "Make a request" button.</div>
+    <div>Chat is with a named lifestyle manager. The manager asks the follow-up questions, so the member doesn't fill a form.</div>
+    <div>The request form is short (subject and detail), but chat is the main path.</div>
+    <div>Black and white with photography. No accent colour at all.</div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="app-head"><h3>J.P. Morgan Private Bank</h3><span class="meta">Private banking · data screen benchmark</span></div>
+  <div class="shots">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource116/v4/4d/1a/6d/4d1a6df7-de4e-8e01-45fc-345574161580/daafc1f3-31e6-4605-9481-3e57eeab5ee4_01_-_Home_-_iOS_-_Phone.png/392x696bb.png" alt="JPM home">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource126/v4/42/bc/4a/42bc4a10-b3eb-6eee-b4b4-ad57b3289648/8d6aab84-688e-4446-8728-f3de6e984d4b_02_-_Allocation_-_iOS_-_Phone.png/392x696bb.png" alt="JPM allocation">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource126/v4/b5/1c/5d/b51c5df7-28ae-3e2e-6ab5-7333dea374d6/9183ee64-3815-475c-918d-a88186ec2671_03_-_Transfer_-_iOS_-_Phone.png/392x696bb.png" alt="JPM transfer">
+  </div>
+  <div class="notes">
+    <div>The home screen leads with one large number and three small ones under it. Everything else is below the fold.</div>
+    <div>Pale neutral background, a single calm chart, no photos at all.</div>
+    <div>Shows that for money and data, extreme plainness reads as trustworthy.</div>
+    <div>Equivalent for MAV: the maintenance bill, the Promise Ledger and request status.</div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="app-head"><h3>Soho House</h3><span class="meta">Members' club · 4.9★ from 19k ratings</span></div>
+  <div class="shots">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a9/81/d6/a981d68b-a89d-3d6d-3419-7ce28f0bc336/iPhone5.5-1.png/392x696bb.png" alt="Soho home">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/17/27/11/17271182-3cf2-ee2d-bb08-61c3f2bc65cb/iPhone5.5-3.png/392x696bb.png" alt="Soho events">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/c8/17/0d/c8170ddc-6713-040c-69ff-d53eb226d843/iPhone5.5-2.png/392x696bb.png" alt="Soho">
+  </div>
+  <div class="notes">
+    <div>"Welcome, Christopher" over a photo of the House, with two pill buttons: Make a booking, Invite a guest.</div>
+    <div>"Invite a guest" sits on the home screen. Hosting is a core job for members.</div>
+    <div>Events are a simple tabbed list (Tables, Events, Bedrooms, Screenings) with large photos.</div>
+    <div>Warm off-white, a serif name, black pills. Very close to MAV's Events tab.</div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="app-head"><h3>NetJets · Wheels Up</h3><span class="meta">Private aviation</span></div>
+  <div class="shots">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/3d/31/55/3d315517-56ac-6864-a2bd-4e60e24136a8/Screenshot_2.jpg/392x696bb.jpg" alt="NetJets horizon">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/7a/eb/8a/7aeb8a57-5829-bfc8-d6cf-69a91268b413/Screenshot_3.jpg/392x696bb.jpg" alt="NetJets aircraft">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/05/5f/d6/055fd614-5829-a0af-e753-c584d58680ed/02-Results.png/320x480bb.jpg" alt="Wheels Up results">
+    <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/c3/74/18/c37418b0-3c74-26b8-a434-0b747919fb87/03-Trips.png/320x480bb.jpg" alt="Wheels Up trips">
+  </div>
+  <div class="notes">
+    <div>NetJets opens on "Your next 7 days": the week ahead, right after login.</div>
+    <div>Wheels Up's pitch is that you can handle everything without making a phone call. Its push and SMS updates include the tail number.</div>
+    <div>Ownership detail (hours used against the contract) is shown plainly. Owners like seeing what they own.</div>
+    <div>Equivalent for MAV: "Your flat" specs, the 3D model, and promises delivered.</div>
+  </div>
+</div>
+
+<div class="warn"><b>Pattern across all nine apps:</b> greet by name over one photo → show what's upcoming → one primary action → a human one tap away. None of them has a social feed, a points game or ads (Amex has offers, but it is a mass-market card app).</div>
+
+<h2>7 · Wireframes for MAV</h2>
+<p>Low-fidelity layouts that apply the findings to MAV's flows. Red notes explain each choice.</p>
+
+<div class="wfrow">
+  <div class="wf">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="ph" style="height:112px">building photo, evening</div>
+      <div class="serif" style="margin-top:10px">Good evening,<br>Ananya.</div>
+      <div class="blk"><span class="dot o"></span><b>Rohan Mehta is at the gate</b><div class="line" style="width:60%"></div>
+        <div style="display:flex;gap:6px"><div class="btn" style="flex:1">Decline</div><div class="btn fill" style="flex:1">Approve</div></div></div>
+      <div class="blk"><b>Today</b>
+        <div class="step"><span class="dot"></span>Housekeeping · done 11:20</div>
+        <div class="step"><span class="dot o"></span>AC service · Meera, by 6 pm</div></div>
+      <div class="blk" style="display:flex;justify-content:space-between;align-items:center"><span>Meera Iyer · Manager</span><span>☏ ✉</span></div>
+      <div class="tabs"><span>Home</span><span>Access</span><span>Concierge</span><span>Events</span><span>More</span></div>
+    </div>
+    <div class="anno">Only what needs her is at the top. Status before content. A person is one tap away.</div>
+    <div class="cap"><b>A · Home as a 3-second glance</b></div>
+  </div>
+
+  <div class="wf">
+    <div class="phone">
+      <div class="notch"></div>
+      <div style="font-weight:600;font-size:12px">Request</div>
+      <div class="serif" style="margin:8px 0 4px">What do you need?</div>
+      <div class="blk" style="height:70px;color:#999">"AC in the master bedroom is noisy"</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        <span class="btn" style="padding:4px 9px;margin:0">Today</span><span class="btn" style="padding:4px 9px;margin:0">Tomorrow am</span><span class="btn" style="padding:4px 9px;margin:0">I'm not home</span></div>
+      <div class="ph" style="height:60px;margin-top:10px">+ photo (optional)</div>
+      <div class="btn fill" style="margin-top:14px">Send to Meera</div>
+      <div style="text-align:center;margin-top:8px;color:#777">or call her</div>
+      <div class="anno">No category tree or mandatory fields. One sentence, a time chip, done.</div>
+    </div>
+    <div class="cap"><b>B · Asking: one line, not a form</b></div>
+  </div>
+
+  <div class="wf">
+    <div class="phone">
+      <div class="notch"></div>
+      <div style="font-weight:600;font-size:12px">AC service</div>
+      <div class="blk" style="margin-top:10px;border-color:#3f6b45">
+        <div style="font-size:12px"><b>Meera has it.</b></div>
+        <div style="color:#555">Technician confirmed for <b>5:30 pm today</b>.</div></div>
+      <div style="margin-top:12px">
+        <div class="step"><span class="dot"></span><div><b>Received</b> · 2:04 pm</div></div>
+        <div class="step"><span class="dot"></span><div><b>Assigned</b> · Ravi, HVAC · 2:09</div></div>
+        <div class="step"><span class="dot g"></span><div style="color:#999">On the way</div></div>
+        <div class="step"><span class="dot g"></span><div style="color:#999">Done + photo</div></div></div>
+      <div style="display:flex;gap:6px;margin-top:10px"><div class="btn" style="flex:1">Change time</div><div class="btn" style="flex:1">Message</div></div>
+      <div class="anno">Answers who, when and what's next. Changes happen in the same place.</div>
+    </div>
+    <div class="cap"><b>C · Confirmation as a promise</b></div>
+  </div>
+
+  <div class="wf">
+    <div class="phone" style="padding:0">
+      <div class="lock">
+        <div style="text-align:center;font-size:40px;font-weight:200">7:42</div>
+        <div style="text-align:center;font-size:10px;opacity:.7">Saturday, 6 December</div>
+        <div class="noti"><b>MAV · Gate</b><br>Rohan Mehta is at Gate 1 (expected 7:45).
+          <div style="display:flex;gap:6px;margin-top:8px"><div class="btn" style="flex:1;border-color:#e9e3d3">Decline</div><div class="btn" style="flex:1;background:#e9e3d3;color:#222;border-color:#e9e3d3">Approve</div></div></div>
+        <div class="noti" style="opacity:.75"><b>MAV · Done</b><br>AC serviced. Photo attached.</div>
+        <div style="font-size:10px;color:#e8a99c;border-left:2px solid #e8a99c;padding-left:6px;margin-top:16px">Most of the time the decision happens here, without opening the app. A first-time visitor would need Face ID.</div>
+      </div>
+    </div>
+    <div class="cap"><b>D · Act from the notification</b></div>
+  </div>
+
+  <div class="wf">
+    <div class="phone">
+      <div class="notch"></div>
+      <div style="font-weight:600;font-size:12px">Household</div>
+      <div class="serif" style="margin:8px 0">Who can act for you</div>
+      <div class="blk"><b>Vikram</b> · spouse<div style="color:#777">Everything</div></div>
+      <div class="blk"><b>Sunita</b> · house manager<div style="color:#777">Guests, deliveries, requests · no billing</div></div>
+      <div class="blk"><b>Raju</b> · driver<div style="color:#777">Parking &amp; gate only</div></div>
+      <div class="btn" style="margin-top:12px">+ Add someone</div>
+      <div class="anno">They rarely do it themselves: staff operate the app on their behalf, so each person gets limits.</div>
+    </div>
+    <div class="cap"><b>E · Delegated access</b></div>
+  </div>
+</div>
+
+<h2>8 · What this means for MAV's current UI</h2>
+<table>
+  <tr><th style="width:34%">Already right</th><th style="width:33%">Worth adding</th><th>Avoid</th></tr>
+  <tr>
+    <td>Forest-night palette, light serif headlines, brochure photography<br><br>Named residence manager on Home<br><br>Guest at gate with Approve / Decline<br><br>Promise Ledger with dated evidence (a strong trust signal; no competitor has one)<br><br>3D model of their own flat (an ownership feeling, like NetJets' aircraft card)</td>
+    <td>"Who has it and by when" line on every request and booking (C)<br><br>Status timeline that ends in proof (a photo or time)<br><br>Approve from the notification (D)<br><br>Household and staff access with limits (E)<br><br>"Not home" or preferred time on requests; remembered preferences</td>
+    <td>Long request forms or category pickers<br><br>Red badges, counts, gamified progress<br><br>Resident community feed or chat wall<br><br>Promotions or upsells inside the app<br><br>Stock or illustration imagery<br><br>"Are you sure?" on routine actions</td>
+  </tr>
+</table>
+
+<div class="warn"><b>Caveat on the evidence:</b> most published material on wealthy users' app preferences comes from consultancies, vendors and design agencies, not controlled studies, and very little of it is specific to India. Treat this as a strong starting hypothesis. The cheapest way to validate it is 5–6 short sessions with actual IRIS buyers (or Raghava's sales team on their behalf) using the clickable preview.</div>
+
+<h2>Sources</h2>
+<ul class="src">
+  <li><a href="https://www.backbase.com/blog/what-todays-wealthy-clients-really-expect-from-premium-banking-services">Backbase: what today's wealthy clients expect from premium banking</a></li>
+  <li><a href="https://www.backbase.com/blog/the-ultimate-guide-for-modern-private-banking">Backbase: HNW digital expectations in private banking</a></li>
+  <li><a href="https://beckdigital.com/insights/ux-for-high-net-worth-wealth-management/">Beck Digital: UX for high-net-worth clients</a></li>
+  <li><a href="https://altrata.com/articles/uhnw-banking-strategies">Altrata: hyper-personalised UHNW banking</a></li>
+  <li><a href="https://weareaffective.com/learning-centre/app-design-for-high-end-companies">Affective: app design for high-end companies</a></li>
+  <li><a href="https://www.mckinsey.com/industries/financial-services/our-insights/five-client-led-shifts-reshaping-european-wealth-management">McKinsey: five client-led shifts in European wealth management</a></li>
+  <li><a href="https://www2.deloitte.com/us/en/pages/consulting/articles/retooling-wealth-management-for-the-digital-age.html">Deloitte: retooling wealth management for the digital age</a></li>
+  <li><a href="https://theasset.com/article/52350/theasset.com">The Asset: Capco survey on hybrid service preference (Hong Kong)</a></li>
+  <li><a href="https://www.fourseasons.com/residences/residence-mobile-app/">Four Seasons Private Residences app</a></li>
+  <li><a href="https://apps.apple.com/app/id1636818485">Aman Residences New York (App Store)</a></li>
+  <li><a href="https://www.thetraveler.org/what-to-expect-from-velocity-black-concierge-services/">The Traveler: what to expect from Velocity Black</a></li>
+  <li><a href="https://cxl.com/blog/optimize-luxury-brand/">CXL: creating a luxurious user experience</a></li>
+  <li><a href="https://www.knightfrank.com/research/report-library/beyond-bricks-the-pulse-of-home-buying-2025-12177.aspx">Knight Frank: Beyond Bricks 2025 (India homebuyers)</a></li>
+  <li><a href="https://cxotoday.com/media-coverage/indias-hnwi-population-set-to-reach-93753-by-2028-knight-franks-the-wealth-report-2025/">Knight Frank Wealth Report 2025, India HNWI figures</a></li>
+  <li><a href="https://www.outlookindia.com/announcements/news-media-wire/luxury-living-shifts-from-space-to-experience">Outlook India: luxury living shifts from space to experience</a></li>
+  <li>App Store listings: <a href="https://apps.apple.com/app/id980069965">Four Seasons</a>, <a href="https://apps.apple.com/app/id6477575284">Quintessentially</a>, <a href="https://apps.apple.com/app/id1231001602">J.P. Morgan Private Bank</a>, <a href="https://apps.apple.com/app/id670256744">Soho House</a>, <a href="https://apps.apple.com/app/id1015051450">NetJets</a>, <a href="https://apps.apple.com/app/id956615077">Wheels Up</a>, <a href="https://apps.apple.com/app/id481673241">Mr Porter</a>, <a href="https://apps.apple.com/app/id362348516">Amex</a></li>
+</ul>
+
+</div>
+</body>
+</html>

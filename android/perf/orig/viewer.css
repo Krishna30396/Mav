@@ -1,0 +1,112 @@
+/* "Forest night" theme: same tokens as the MAV app (mav-ios/docs/04-ui-theme.md). */
+/* Display serif: Cormorant Garamond Light (SIL Open Font License), same file as the app. */
+@font-face { font-family: "Cormorant Garamond Light"; src: url("CormorantGaramond-Light.ttf") format("truetype"); font-display: swap; }
+:root {
+  --ink: #EDE7DA; --soft: #A9AA97; --faint: #77796A; --bg: #151D16;
+  --card: rgba(31, 42, 32, 0.62); --card-strong: rgba(31, 42, 32, 0.86);
+  --accent: #D8C4A0; --on-accent: #1C2219; --gold: #C9A665; --line: rgba(255, 255, 255, 0.11);
+  --serif: "Cormorant Garamond Light", "New York", ui-serif, Georgia, serif;
+  --pad: max(14px, env(safe-area-inset-left));
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+  font: 14px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, sans-serif; }
+#stage { position: fixed; inset: 0; }
+#stage canvas { display: block; touch-action: none; }
+
+.glass, .title, .facts, .seg, .chip, #card, #rooms-sheet, .walk-hud .where, .walk-actions .chip {
+  background: var(--card); backdrop-filter: blur(18px) saturate(1.1); -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  border: 1px solid var(--line);
+}
+
+.bar { position: fixed; left: var(--pad); right: var(--pad); display: flex; gap: 10px; align-items: center;
+  pointer-events: none; z-index: 2; }
+.bar > * { pointer-events: auto; }
+.top { top: max(12px, env(safe-area-inset-top)); justify-content: space-between; }
+.bottom { bottom: max(14px, env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; }
+
+.title { border-radius: 18px; padding: 9px 16px; display: flex; gap: 10px; align-items: baseline; }
+.title strong { font-family: var(--serif); font-weight: 300; letter-spacing: .28em; font-size: 18px; }
+.title span, .facts { color: var(--soft); font-size: 13px; }
+.facts { border-radius: 18px; padding: 9px 16px; }
+
+.seg { display: inline-flex; border-radius: 999px; padding: 4px; }
+.seg button, .chip { appearance: none; border: 0; background: transparent; color: var(--ink); font: inherit;
+  font-weight: 500; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
+.seg button { color: var(--soft); }
+.seg button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
+.toggles { display: inline-flex; gap: 6px; }
+.chip { border: 1px solid var(--line); font-size: 13px; }
+.chip[aria-pressed="true"] { border-color: rgba(216, 196, 160, .7); color: var(--accent); background: rgba(216, 196, 160, .12); }
+.chip.accent { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* specs labels */
+.room-label { font-size: 11px; letter-spacing: .01em; color: var(--ink); text-align: center;
+  background: rgba(21, 29, 22, .82); border: 1px solid var(--line); border-radius: 9px; padding: 5px 9px; white-space: nowrap; pointer-events: none;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.room-label b { display: block; font-family: var(--serif); font-weight: 400; font-size: 13.5px; letter-spacing: .01em; }
+.room-label span { display: block; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent); }
+.room-label small { display: block; font-weight: 400; color: var(--soft); font-size: 10px; }
+.room-label.sm { font-size: 9.5px; padding: 3px 7px; }
+.room-label.sm b { font-size: 12.5px; }
+
+/* tapped fitting */
+#card { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); top: calc(max(12px, env(safe-area-inset-top)) + 60px);
+  background: var(--card-strong); border-radius: 22px; padding: 16px 48px 16px 18px; box-shadow: 0 18px 40px rgba(0,0,0,.35); min-width: 250px; }
+#card .k { color: var(--soft); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+#card .t { font-family: var(--serif); font-weight: 300; font-size: 22px; margin: 4px 0 12px; }
+#card-report { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; }
+#card-close { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: transparent; font-size: 22px; color: var(--soft); }
+
+#loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px;
+  background: var(--bg); z-index: 5; transition: opacity .5s; color: var(--soft); }
+#loading-text { font-family: var(--serif); font-weight: 300; font-size: 20px; color: var(--ink); }
+#loading.done { opacity: 0; pointer-events: none; }
+.ring { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 640px) {
+  .facts { display: none; }
+  .bottom { gap: 6px; }
+  .seg button, .chip { padding: 0 12px; font-size: 13px; }
+}
+
+#loading[hidden], #card[hidden] { display: none; }
+
+body.clean .bar, body.clean #card, body.clean #loading { display: none !important; }
+
+/* ---------- tour ---------- */
+.walk-hud { display: none; }
+body.walking .bar { display: none; }
+body.walking .walk-hud { display: block; }
+.walk-hud .where { position: fixed; z-index: 3; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  color: var(--ink); border-radius: 999px; padding: 9px 18px; font-family: var(--serif); font-weight: 400; font-size: 16px;
+  display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+.walk-hud .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 4px rgba(201,166,101,.22); }
+.walk-actions { position: fixed; z-index: 3; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+.walk-actions .chip { color: var(--ink); }
+#rooms-sheet { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(440px, calc(100vw - 28px)); max-height: 62vh; overflow: auto; background: var(--card-strong); border-radius: 24px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.45); padding: 8px 8px 10px; }
+#rooms-sheet[hidden] { display: none; }
+#rooms-sheet header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px 6px; }
+#rooms-sheet header strong { font-family: var(--serif); font-weight: 300; font-size: 20px; }
+#rooms-sheet header button { border: 0; background: transparent; font-size: 22px; width: 44px; height: 44px; color: var(--soft); }
+#rooms-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#rooms-list button { text-align: left; border: 1px solid var(--line); background: rgba(255,255,255,.05); border-radius: 16px; padding: 10px 12px;
+  min-height: 56px; font: inherit; color: var(--ink); cursor: pointer; }
+#rooms-list button span { font-family: var(--serif); font-size: 15px; }
+#rooms-list button:hover { border-color: rgba(216, 196, 160, .6); }
+#rooms-list small { display: block; color: var(--soft); font-size: 11px; margin-top: 2px; }
+
+/* inside the MAV app: its native close button sits top-left */
+body.in-app .bar.top { left: calc(var(--pad) + 66px); }
+
+/* specs labels scale down on small screens (phones), so neighbouring rooms don't collide */
+@media (max-width: 700px) {
+  .room-label { font-size: 9px; padding: 3px 6px; border-radius: 7px; }
+  .room-label b { font-size: 11px; }
+  .room-label small { font-size: 8.5px; }
+  .room-label.sm { font-size: 8px; padding: 2px 5px; }
+  .room-label.sm b { font-size: 9.5px; }
+}

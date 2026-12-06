@@ -5,20 +5,27 @@ struct MAVApp: App {
     @State private var store = AppStore()
     @Environment(\.scenePhase) private var phase
     @State private var bgTask: UIBackgroundTaskIdentifier = .invalid
+    @State private var showLoader = true                  // the MAV loader, once per launch
+
+    init() { Typeface.register() }       // bundled display serif, before the first view draws
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(store)
                 .tint(store.community.accent)
-                .preferredColorScheme(store.community.forcedScheme)
+                .preferredColorScheme(.dark)              // the app is always the dark "forest night" world
                 .task { Notifier.shared.setUp(); store.startPolling() }
+                .overlay { if showLoader { MAVLoader { showLoader = false } } }
         }
         .onChange(of: phase) { _, p in
             // Keep listening for ~30 s after the phone is locked, so a gate event
             // fired from the console in that window still reaches the lock screen.
             if p == .background {
-                bgTask = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(bgTask) }
+                bgTask = UIApplication.shared.beginBackgroundTask {
+                    UIApplication.shared.endBackgroundTask(bgTask)
+                    bgTask = .invalid
+                }
             } else if p == .active, bgTask != .invalid {
                 UIApplication.shared.endBackgroundTask(bgTask); bgTask = .invalid
             }
@@ -26,29 +33,36 @@ struct MAVApp: App {
     }
 }
 
-enum Tab: Hashable { case home, manager, myHome, promises }
+enum Tab: Hashable { case home, access, concierge, events, more }
 
 struct RootView: View {
     @Environment(AppStore.self) private var store
-    @State private var tab: Tab = .home
 
     var body: some View {
+        @Bindable var store = store
         ZStack {
             if store.signedIn {
-                TabView(selection: $tab) {
-                    HomeView(tab: $tab)
-                        .tabItem { Label("Home", systemImage: "house") }.tag(Tab.home)
-                    ManagerChatView()
-                        .tabItem { Label(store.community.deskTitle, systemImage: "bubble.left.and.text.bubble.right") }
-                        .tag(Tab.manager)
-                    MyHomeView()
-                        .tabItem { Label("My home", systemImage: "cube.transparent") }.tag(Tab.myHome)
-                    PromiseLedgerView()
-                        .tabItem { Label("Promises", systemImage: "checkmark.seal") }.tag(Tab.promises)
+                // System tab bar hidden; the floating glass bar from the mockups sits on top.
+                TabView(selection: $store.tab) {
+                    HomeView().tag(Tab.home).toolbar(.hidden, for: .tabBar)
+                    AccessView().tag(Tab.access).toolbar(.hidden, for: .tabBar)
+                    ManagerChatView().tag(Tab.concierge).toolbar(.hidden, for: .tabBar)
+                    AmenitiesView().tag(Tab.events).toolbar(.hidden, for: .tabBar)
+                    ServicesView().tag(Tab.more).toolbar(.hidden, for: .tabBar)
                 }
-                .overlay(alignment: .top) { GuestBanner() }
-                // build the 3D flat in the background now, so "Walk through your home" opens instantly
-                .task { if store.community.tier == "Signature" { Flat3D.shared.preload() } }
+                .overlay(alignment: .bottom) {
+                    if !store.tabBarHidden && store.tab != .concierge {     // Concierge is a full-screen chat (back returns Home)
+                        FloatingTabBar()
+                            .padding(.bottom, 6)
+                            .ignoresSafeArea(.keyboard)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .overlay(alignment: .top) { if store.tab != .access && !store.tabBarHidden { GuestBanner() } }   // not over the full-screen 3D
+                // web .tabbar: slides down and fades over .35 s cubic-bezier(.2,.8,.2,1)
+                .animation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.35), value: store.tabBarHidden || store.tab == .concierge)
+                // build the 3D flat in the background now, so the residence opens instantly
+                .task { if store.community.isSignature && !Flat3D.paused { Flat3D.shared.preload() } }
                 .transition(.opacity)
             } else {
                 SignInView().transition(.opacity)

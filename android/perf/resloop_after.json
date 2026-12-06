@@ -1,0 +1,243 @@
+{
+ "label": "resloop_after",
+ "cycles": [
+  {
+   "cycle": 1,
+   "openToReadyMs": 31941,
+   "idleHero": {
+    "viewerRenderCallsIn4s": 1127,
+    "appFrames": 50
+   },
+   "turnHero": {
+    "rafMed": 66.7,
+    "rafP95": 83.3,
+    "rafFps": 16.4,
+    "viewerFrames": 1564,
+    "gfx": {
+     "frames": 92,
+     "janky": 0,
+     "p50": 11,
+     "p95": 13
+    }
+   },
+   "idleFull": {
+    "viewerRenderCallsIn4s": 1449,
+    "appFrames": 64
+   },
+   "turnFull": {
+    "rafMed": 50.1,
+    "rafP95": 66.8,
+    "rafFps": 17.4,
+    "viewerFrames": 1771,
+    "gfx": {
+     "frames": 78,
+     "janky": 0,
+     "p50": 10,
+     "p95": 12
+    }
+   },
+   "tourLost": false,
+   "memTour": {
+    "appPssMB": 338,
+    "pagePssMB": 444,
+    "availMB": 724
+   },
+   "reportFrom3D": "ok",
+   "memAfter": {
+    "appPssMB": 326,
+    "pagePssMB": 425,
+    "availMB": 741
+   },
+   "ok": true,
+   "pageErrors": [
+    "console.error THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshDepthMaterial\n\nProgram Info Log: \n\n",
+    "console.error THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshDepthMaterial\n\nProgram Info Log: \n\n",
+    "console.error THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: wall_paint\nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: \n\n",
+    "console.error THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: floor_marble_ivory\nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: \n\n",
+    "console.error THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: skirting\nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: \n\n",
+    "console.error THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: floor_tile_matte\nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: \n\n",
+    "console.error THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: floor_marble_pooja\nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: \n\n",
+    "console.error THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: \n\n"
+   ]
+  },
+  {
+   "cycle": 2,
+   "openToReadyMs": 736,
+   "idleHero": {
+    "viewerRenderCallsIn4s": 1380,
+    "appFrames": 62
+   },
+   "turnHero": {
+    "rafMed": 66.7,
+    "rafP95": 66.8,
+    "rafFps": 15.9,
+    "viewerFrames": 1656,
+    "gfx": {
+     "frames": 73,
+     "janky": 0,
+     "p50": 8,
+     "p95": 11
+    }
+   },
+   "idleFull": {
+    "viewerRenderCallsIn4s": 1380,
+    "appFrames": 61
+   },
+   "turnFull": {
+    "rafMed": 66.7,
+    "rafP95": 83.3,
+    "rafFps": 15.9,
+    "viewerFrames": 1656,
+    "gfx": {
+     "frames": 74,
+     "janky": 0,
+     "p50": 10,
+     "p95": 13
+    }
+   },
+   "tourLost": false,
+   "memTour": {
+    "appPssMB": 331,
+    "pagePssMB": 418,
+    "availMB": 747
+   },
+   "memAfter": {
+    "appPssMB": 326,
+    "pagePssMB": 417,
+    "availMB": 756
+   },
+   "ok": true,
+   "pageErrors": []
+  },
+  {
+   "cycle": 3,
+   "openToReadyMs": 725,
+   "idleHero": {
+    "viewerRenderCallsIn4s": 1403,
+    "appFrames": 63
+   },
+   "turnHero": {
+    "rafMed": 66.7,
+    "rafP95": 83.3,
+    "rafFps": 16.2,
+    "viewerFrames": 1656,
+    "gfx": {
+     "frames": 73,
+     "janky": 0,
+     "p50": 9,
+     "p95": 11
+    }
+   },
+   "idleFull": {
+    "viewerRenderCallsIn4s": 1403,
+    "appFrames": 62
+   },
+   "turnFull": {
+    "rafMed": 66.6,
+    "rafP95": 83.3,
+    "rafFps": 16,
+    "viewerFrames": 1679,
+    "gfx": {
+     "frames": 74,
+     "janky": 0,
+     "p50": 10,
+     "p95": 13
+    }
+   },
+   "tourLost": false,
+   "memTour": {
+    "appPssMB": 331,
+    "pagePssMB": 408,
+    "availMB": 748
+   },
+   "memAfter": {
+    "appPssMB": 317,
+    "pagePssMB": 401,
+    "availMB": 752
+   },
+   "ok": true,
+   "pageErrors": []
+  },
+  {
+   "cycle": 4,
+   "openToReadyMs": 718,
+   "idleHero": {
+    "viewerRenderCallsIn4s": 1541,
+    "appFrames": 68
+   },
+   "turnHero": {
+    "rafMed": 66.7,
+    "rafP95": 83.3,
+    "rafFps": 16,
+    "viewerFrames": 1679,
+    "gfx": {
+     "frames": 75,
+     "janky": 0,
+     "p50": 9,
+     "p95": 11
+    }
+   },
+   "idleFull": {
+    "viewerRenderCallsIn4s": 1564,
+    "appFrames": 70
+   },
+   "turnFull": {
+    "rafMed": 66.7,
+    "rafP95": 83.4,
+    "rafFps": 15.8,
+    "viewerFrames": 1656,
+    "gfx": {
+     "frames": 73,
+     "janky": 0,
+     "p50": 10,
+     "p95": 15
+    }
+   },
+   "tourLost": false,
+   "memTour": {
+    "appPssMB": 321,
+    "pagePssMB": 401,
+    "availMB": 715
+   },
+   "memAfter": {
+    "appPssMB": 314,
+    "pagePssMB": 400,
+    "availMB": 721
+   },
+   "ok": true,
+   "pageErrors": []
+  }
+ ],
+ "extra": [
+  {
+   "test": "background/foreground",
+   "error": "TypeError: Cannot read properties of null (reading 'contentWindow')\n    at <anonymous>:1:40"
+  },
+  {
+   "test": "cold restart into My Residence",
+   "homeInteractiveMs": 3654,
+   "residence3DReadyMs": 31559,
+   "mem": {
+    "appPssMB": 312,
+    "pagePssMB": 412,
+    "availMB": 784
+   }
+  }
+ ],
+ "logcat": [
+  "12-03 11:09:42.599  1737  2415 I am_proc_died: [0,22779,com.raghava.mav,910,16]\r",
+  "12-03 11:17:25.489  1737  1788 I am_proc_died: [0,30939,com.raghava.mav,0,2]\r",
+  "12-03 11:30:25.457  1737  3611 I am_proc_died: [0,5678,com.raghava.mav,701,16]\r",
+  "12-03 11:32:27.654  1737  2783 I am_proc_died: [0,9435,com.raghava.mav,900,18]\r",
+  "12-03 11:50:48.706  1737  3025 I am_proc_died: [0,11518,com.raghava.mav,900,18]\r",
+  "12-03 11:51:53.604  1737  4260 I am_proc_died: [0,12720,com.raghava.mav,905,19]\r",
+  "12-03 12:03:17.136  1737  5717 I am_proc_died: [0,13984,com.raghava.mav,701,16]\r",
+  "12-03 12:33:06.919  1737  4463 I am_proc_died: [0,26248,com.raghava.mav,915,19]\r",
+  "12-03 12:35:03.124  1737  4474 I am_proc_died: [0,27962,com.raghava.mav,0,2]\r",
+  "12-03 14:43:31.621  1737  2940 I am_proc_died: [0,31514,com.raghava.mav,0,2]\r",
+  "12-03 15:04:49.408  1737  4484 I am_proc_died: [0,15480,com.raghava.mav,0,2]\r",
+  "12-03 15:14:04.824  1737  1788 I am_proc_died: [0,18853,com.raghava.mav,102,2]\r",
+  "12-03 15:27:00.546  1737  4489 I am_proc_died: [0,26941,com.raghava.mav,900,18]\r",
+  "12-03 16:13:09.432  1737  6492 I am_proc_died: [0,20546,com.raghava.mav,200,2]\r"
+ ]
+}

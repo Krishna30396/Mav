@@ -141,7 +141,7 @@ export function createRoomMsuite(ctx) {
     const tray = new THREE.Group();
     box(0.36, 0.01, 0.24, walnut, 0, 0.005, 0, tray);
     [[-0.1, 0.13, 0xc58b4a], [0, 0.1, 0xe7e2d8], [0.1, 0.16, 0x5a6a62]].forEach(([x, hh, col]) => {
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, hh, 24), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.05, transmission: 0.6, transparent: true, opacity: 0.85 }));
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, hh, 24), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.05, transparent: true, opacity: 0.85 }));
       b.position.set(x, 0.01 + hh / 2, 0); tray.add(b);
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 16), brass); cap.position.set(x, 0.01 + hh + 0.015, 0); tray.add(cap);
     });

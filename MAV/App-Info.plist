@@ -8,6 +8,10 @@
     <true/>
     <key>NSFaceIDUsageDescription</key>
     <string>MAV uses Face ID to sign you in without a password.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>MAV uses the camera so you can add a photo of something that needs fixing.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>MAV lets you add a photo of something that needs fixing to your request.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>MAV connects to the demo concierge console on this network.</string>
     <key>NSAppTransportSecurity</key>

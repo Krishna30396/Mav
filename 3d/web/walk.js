@@ -247,7 +247,7 @@ export function createWalk(ctx) {
     get walking() { return !!anim; },
     get room() { return here; },
     rooms: rooms.filter((r) => r.kind !== 'out' || r.name === 'Sitout'),
-    walkTo, exit, step,
+    walkTo, exit, step, viewpoint, roomAt, byId,
     skip() { if (anim) { anim.s = anim.length - 0.001; } },
     debug: { adj, entry, route },
   };

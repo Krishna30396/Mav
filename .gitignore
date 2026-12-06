@@ -13,3 +13,6 @@ MAV/Sources/MAV/Resources/Flat3D/
 
 # QA renders (regenerate from the viewer)
 3d/build/compare/
+
+# lightmap bake intermediates (raw EXRs, source GLB; ~1 GB, regenerate with 3d/scripts/bake_*)
+3d/build/bake/

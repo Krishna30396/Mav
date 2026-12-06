@@ -10,7 +10,9 @@ export function createInterior(ctx) {
   const { THREE, plan, P, planBox, mergeGeometries, material } = ctx;
   const H = plan.wall_height;
   const group = new THREE.Group();
-  group.visible = false;
+  // everything at ceiling level: shown on the tour, hidden in the dollhouse / plan views (lights stay in `group`, so the light count never changes)
+  const ceilG = new THREE.Group();
+  group.add(ceilG);
 
   const STRIP_ON = new THREE.Color(1.0, 0.72, 0.42).multiplyScalar(4.0);
   const LENS_ON = new THREE.Color(1.0, 0.8, 0.55).multiplyScalar(7);
@@ -73,14 +75,14 @@ export function createInterior(ctx) {
   }
   const cm = new THREE.Mesh(mergeGeometries(ceil), ceilMat);
   cm.receiveShadow = true; cm.castShadow = true;
-  group.add(cm);
+  ceilG.add(cm);
   if (tray.length) {
     const tm = new THREE.Mesh(mergeGeometries(tray), ceilMat);
     tm.castShadow = tm.receiveShadow = true;
-    group.add(tm);
+    ceilG.add(tm);
     glowStrip.color.copy(STRIP_ON);
-    group.add(new THREE.Mesh(mergeGeometries(strip), glowStrip));
-    group.add(new THREE.Mesh(mergeGeometries(reveal), new THREE.MeshBasicMaterial({ color: 0x3a3632 })));
+    ceilG.add(new THREE.Mesh(mergeGeometries(strip), glowStrip));
+    ceilG.add(new THREE.Mesh(mergeGeometries(reveal), new THREE.MeshBasicMaterial({ color: 0x3a3632 })));
   }
 
   // ------------------------------------------------------------ downlight trims (instanced)
@@ -96,7 +98,7 @@ export function createInterior(ctx) {
     m4.makeTranslation(...P(x, y, z - 0.004).toArray()); trims.setMatrixAt(i, m4);
     m4.makeTranslation(...P(x, y, z - 0.008).toArray()); lenses.setMatrixAt(i, m4);
   });
-  group.add(trims, lenses);
+  ceilG.add(trims, lenses);
 
   // ------------------------------------------------------------ light pool
   // 8 spot lights aimed straight down: soft pools on floors and walls like real downlights.
@@ -234,7 +236,7 @@ export function createInterior(ctx) {
   // Bathroom false ceiling at 2.6 m (services boxed in)
   for (const id of ['mtoilet', 'toilet4', 'toilet3', 'toilet2', 'powder']) {
     const r = R(id); if (!r) continue;
-    group.add(new THREE.Mesh(planBox(r.x0, r.y0, H - 0.4, r.x1, r.y1, H - 0.38), ceilMat));
+    ceilG.add(new THREE.Mesh(planBox(r.x0, r.y0, H - 0.4, r.x1, r.y1, H - 0.38), ceilMat));
   }
 
   // VRV ducted air-conditioning: slim linear supply grilles in each habitable room's false ceiling
@@ -251,11 +253,11 @@ export function createInterior(ctx) {
     const n = Math.max(1, Math.round(((r.x1 - r.x0) * (r.y1 - r.y0)) / 9));
     for (let i = 0; i < n; i++) sprinklers.push([r.x0 + ((r.x1 - r.x0) * (i + 0.5)) / n, (r.y0 + r.y1) / 2 + 0.35, H]);
   }
-  group.add(new THREE.Mesh(mergeGeometries(ac), grilleMat), new THREE.Mesh(mergeGeometries(slots), slotMat));
+  ceilG.add(new THREE.Mesh(mergeGeometries(ac), grilleMat), new THREE.Mesh(mergeGeometries(slots), slotMat));
   const spr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.02, 0.012, 0.035, 12),
     new THREE.MeshStandardMaterial({ color: 0xd8d8d8, metalness: 0.8, roughness: 0.3 }), sprinklers.length);
   sprinklers.forEach(([x, y, z], i) => { m4.makeTranslation(...P(x, y, z - 0.018).toArray()); spr.setMatrixAt(i, m4); });
-  group.add(spr);
+  ceilG.add(spr);
 
   // Home automation: black-glass touch panel beside every room door (lights, AC, curtains, dimmer)
   const panelMat = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.08, metalness: 0.2 });
@@ -298,5 +300,21 @@ export function createInterior(ctx) {
     lensMat.color.copy(LENS_ON).multiplyScalar(k > 0 ? k : 0.11);
     if (lastFocus) focusRaw(...lastFocus);
   }
-  return { group, focus: (...a) => { lastFocus = a; focusRaw(...a); }, setLevel, lightSpots, tick, snap };
+  /** Dollhouse / plan view: the pool spreads one downlight over each of the biggest rooms (all lamps on, evening). */
+  function overview() {
+    lastFocus = null;
+    const big = rooms.filter((r) => lightSpots[r.id]).sort((p, q) => lightSpots[q.id].area - lightSpots[p.id].area);
+    let k = 0;
+    for (const r of big) {
+      if (k >= POOL) break;
+      const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, s = lightSpots[r.id];
+      place(pool[k], P(cx, cy, s.z - 0.03), P(cx, cy, 0));
+      pool[k++].userData.goal = 70 * Math.min(1, Math.max(0.4, s.area / 30)) * level;   // seen from above: pools must read as lamplight
+    }
+    for (; k < POOL; k++) pool[k].userData.goal = 0;
+    const lv = rooms.find((q) => q.id === 'living') || big[0];
+    place(key, P((lv.x0 + lv.x1) / 2, (lv.y0 + lv.y1) / 2, H - 0.05), P((lv.x0 + lv.x1) / 2, (lv.y0 + lv.y1) / 2, 0));
+    key.userData.goal = 45 * level;
+  }
+  return { group, ceil: ceilG, focus: (...a) => { lastFocus = a; focusRaw(...a); }, overview, setLevel, lightSpots, tick, snap };
 }

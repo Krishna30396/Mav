@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=393, initial-scale=1">
+<title>My home</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="phone">
+    <div class="statusbar" aria-hidden="true">
+      <span>9:41</span>
+      <span class="statusbar-sys">
+        <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" fill="none" stroke="#6F7F93"/><rect x="2" y="2" width="19" height="9" rx="2"/><rect x="24" y="4.5" width="2" height="4" rx="1"/></svg>
+      </span>
+    </div>
+    <main class="screen">
+      <div class="pagehead pagehead-tight">
+        <a class="key" href="home.html" aria-label="Back"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></a>
+        <h1 class="headline">My home</h1>
+        <span class="label">Tower 1, Flat D</span>
+      </div>
+
+      <section class="tile plan">
+        <img src="../../MAV/Sources/MAV/Resources/flat3d-poster.png" alt="Your flat in 3D, seen from above">
+        <a class="btn btn-primary" href="#">Walk through</a>
+      </section>
+
+      <dl class="tile facts">
+        <div class="fact"><dt class="fact-num">6,605 <span class="fact-extra">sft</span></dt><dd class="label">Area</dd></div>
+        <div class="fact"><dt class="fact-num">4</dt><dd class="label">Bedrooms</dd></div>
+        <div class="fact"><dt class="fact-num">4 <span class="fact-extra">+ powder</span></dt><dd class="label">Bathrooms</dd></div>
+        <div class="fact"><dt class="fact-num">5 <span class="fact-extra">+ 2 sit-outs</span></dt><dd class="label">Balconies</dd></div>
+      </dl>
+
+      <ul class="tile systems">
+        <li class="system"><i class="mark"></i><span>Power</span><span class="system-state">Normal</span></li>
+        <li class="system"><i class="mark mark-warn"></i><span>Water</span><span class="system-state is-warn">Planned pause on Thursday</span></li>
+        <li class="system"><i class="mark"></i><span>Air conditioning</span><span class="system-state">Normal</span></li>
+        <li class="system"><i class="mark mark-warn"></i><span>Lifts</span><span class="system-state is-warn">Lift 3 servicing on Saturday</span></li>
+        <li class="system"><i class="mark"></i><span>Security</span><span class="system-state">Gate 2 staffed, a guest waiting</span></li>
+      </ul>
+
+      <a class="tile request" href="#">
+        <span>
+          <span class="request-title">Pendant light, dining</span>
+          <span class="label" style="display:block">Arjun is on the way, with you by 7:20 PM</span>
+        </span>
+        <svg class="ico chev" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>
+      </a>
+    </main>
+    <nav class="tabbar" aria-label="Main">
+      <a class="tab is-active" href="home.html" aria-current="page"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.8 12 4l8 6.8V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span>Home</span></a>
+      <a class="tab" href="#"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.25"/><path d="M2.75 19.5c0-3.3 2.8-5.5 6.25-5.5s6.25 2.2 6.25 5.5"/><path d="M15.75 4.9a3.25 3.25 0 0 1 0 6.2"/><path d="M18 14.3c2 .8 3.25 2.6 3.25 5.2"/></svg><span>Access</span></a>
+      <a class="tab" href="concierge.html"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.5h9a3.5 3.5 0 0 1 3.5 3.5v5a3.5 3.5 0 0 1-3.5 3.5h-4L8 20.25V16.5h-.5A3.5 3.5 0 0 1 4 13V8a3.5 3.5 0 0 1 3.5-3.5z"/></svg><span>Concierge</span></a>
+      <a class="tab" href="#"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M8 3.5v4M16 3.5v4M4 10.5h16"/></svg><span>Events</span></a>
+      <a class="tab" href="services.html"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>More</span></a>
+      <span class="home-indicator" aria-hidden="true"></span>
+    </nav>
+  </div>
+</body>
+</html>
