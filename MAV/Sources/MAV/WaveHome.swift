@@ -9,6 +9,7 @@ struct WaveHome: View {
     var openProfile: () -> Void
     var openSky: () -> Void
     var openResidence: () -> Void
+    var openRequests: () -> Void = {}
 
     var c: Community { store.community }
 
@@ -20,8 +21,23 @@ struct WaveHome: View {
                 NowRow(openSky: openSky, openResidence: openResidence, topPadding: 30)
                     .padding(.horizontal, Layout.side)
                 glance
+                    .fixedSize(horizontal: false, vertical: true)      // the hairlines run the columns' height
+                    .padding(.horizontal, -12)                         // the first column's words start at the margin
                     .padding(.top, 18)
                     .padding(.horizontal, Layout.side)
+                // her residence as a card (as on IRIS Home), then her concierge desk as one line
+                residenceCard
+                    .padding(.top, 22)
+                    .padding(.horizontal, Layout.side)
+                ManagerLine()
+                    .padding(.top, 12)
+                    .padding(.horizontal, Layout.side)
+                // the open request, live (no box), as on IRIS Home
+                if store.liveTicket != nil {
+                    LiveTicketCard(open: openRequests)
+                        .padding(.top, 12)
+                        .padding(.horizontal, Layout.side)
+                }
                 // no "Today's plans" / "Coming up" on Home any more (web twin); notices stay
                 premium
                     .padding(.top, Layout.section + 4)
@@ -31,6 +47,7 @@ struct WaveHome: View {
             }
             .padding(.bottom, 11)
             .contentColumn()
+            .coordinateSpace(.named("wavePage"))
             .animation(NowRow.arrival, value: NowRow.isShowing(store))     // the page closes up / extends with the row
         }
         .scrollIndicators(.hidden)
@@ -86,6 +103,10 @@ struct WaveHome: View {
             // ~28 pt uppercase Bodoni with ~1 pt tracking (TypePairing.wave), on a soft dark scrim so the hairlines
             // hold over the bright render
             StackedDisplay(lines: greetingLines, size: 44, color: c.displayInk, alignment: .center)
+                // where the greeting sits, so the Events heading starts on the same line
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("wavePage")).minY } action: { y in
+                    store.homeHeadTop[c.id] = y
+                }
                 .background {
                     Ellipse().fill(c.bg0.opacity(0.55))
                         .padding(.horizontal, -44).padding(.vertical, -26)
@@ -93,7 +114,6 @@ struct WaveHome: View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
-            Text(store.homeLabel).font(.footnote).tracking(0.6).foregroundStyle(c.ink2)
             Text(HomeStatus.line(store)).overlineStyle(c, size: 10)
                 .foregroundStyle(c.accentHi)
                 .padding(.top, 2)
@@ -112,7 +132,8 @@ struct WaveHome: View {
     private var glance: some View {
         let sky = store.sky
         let openRepairs = store.tickets.filter { $0.isRepair && $0.isOpen }.count
-        return HStack(spacing: 10) {
+        // three columns on the background, split by 1 pt hairlines (no tiles, no icons)
+        return HStack(spacing: 0) {
             Button { Haptics.tap(); openSky() } label: {
                 tile(icon: sky.status == "open" ? "sun.horizon" : "wind", title: c.skyName,
                      value: "\(sky.tempC)° · \(sky.windKmh) km/h",
@@ -120,10 +141,12 @@ struct WaveHome: View {
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel("\(c.skyName), \(sky.liveLine)")
+            hairline
             Button { Haptics.tap(); store.tab = .concierge } label: {
                 tile(icon: "bell", title: "Concierge", value: c.manager.role, note: "Book, ask or report")
             }
             .buttonStyle(PressStyle())
+            hairline
             Button { Haptics.tap(); openResidence() } label: {
                 tile(icon: "square.split.2x2", title: "Residence",
                      value: openRepairs == 0 ? "All normal" : (openRepairs == 1 ? "1 request" : "\(openRepairs) requests"),
@@ -133,9 +156,10 @@ struct WaveHome: View {
         }
     }
 
+    private var hairline: some View { Rectangle().fill(c.line.opacity(0.09)).frame(width: 1).padding(.vertical, 4) }
+
     private func tile(icon: String, title: String, value: String, note: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            LineIcon(systemName: icon, size: 20, color: c.accent)
             Text(title).font(.caption2.weight(.semibold)).tracking(1.1).textCase(.uppercase).foregroundStyle(c.overline)
                 .lineLimit(1).minimumScaleFactor(0.8)
             VStack(alignment: .leading, spacing: 2) {
@@ -145,9 +169,38 @@ struct WaveHome: View {
             Spacer(minLength: 0)
         }
         .multilineTextAlignment(.leading)
-        .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
-        .glass(radius: Radius.tile)
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+        .contentShape(Rectangle())
+    }
+
+    // MARK: her residence
+
+    /// Thumbnail, "Tower 3 · Residence 1904", "Your residence · All is well", and the gold arrow. Opens her residence page.
+    private var residenceCard: some View {
+        let open = store.tickets.filter(\.isOpen).count
+        let status = open == 0 ? "All is well" : "\(open) in progress"
+        return Button { Haptics.tap(); openResidence() } label: {
+            HStack(spacing: 13) {
+                Assets.image("wave-towers-hero").resizable().scaledToFill()
+                    .frame(width: 58, height: 58)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(store.homeLabel).heading(relativeTo: .headline).foregroundStyle(c.ink).lineLimit(1)
+                    Text("Your residence · \(status)").font(.caption).foregroundStyle(c.inkSoft).lineLimit(1)
+                }
+                .layoutPriority(1)
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 14, weight: .medium)).foregroundStyle(c.onAccent)
+                    .frame(width: 40, height: 40).background(Circle().fill(c.accent))
+            }
+            .padding(.leading, 10).padding(.trailing, 12).padding(.vertical, 10)
+            .glass(radius: Radius.md)
+            .contentShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("Your residence, \(store.homeLabel). \(status)")
     }
 
     // MARK: the Premium tier's spaces
@@ -186,7 +239,6 @@ struct WaveHome: View {
                                     startPoint: .top, endPoint: .bottom))
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Rectangle().fill(c.accent).frame(width: 18, height: 1).padding(.bottom, 4)
                     Text(f.title).heading(19, relativeTo: .headline).foregroundStyle(c.ink).multilineTextAlignment(.leading)
                     Text(f.line).font(.caption).foregroundStyle(c.ink2).lineLimit(2).multilineTextAlignment(.leading)
                 }

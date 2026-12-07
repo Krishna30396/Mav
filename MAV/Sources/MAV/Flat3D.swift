@@ -61,13 +61,17 @@ private final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 @MainActor
 final class Flat3D: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate {
     static let shared = Flat3D()
-    /// The 3D home is on hold (client, 6 Dec 2026): nothing loads it and nothing links to it. Set false to bring it back.
-    static let paused = true
+    /// The 3D home is back as the walls-only shell (web/shell.html): loaded after sign-in, opened from her residence page.
+    static let paused = false
+    /// My Residence's old embedded 3D hero and walk-through stay off: the shell opens only from her residence page.
+    static let inMyResidence = false
     static let background = UIColor(red: 0x15 / 255, green: 0x1D / 255, blue: 0x16 / 255, alpha: 1)   // matches the viewer's evening backdrop
 
     @Published private(set) var ready = false
-    /// A fixture tapped inside the 3D view and sent with "Report a problem".
+    /// A fixture tapped inside the 3D view and sent with "Report a problem" (the old full viewer; unused by the shell).
     @Published var reported: Fixture?
+    /// A short tap on a surface of the shell: "Report a problem here".
+    @Published var tapped: Tap3D?
 
     let webView: WKWebView
     private var started = false
@@ -86,9 +90,9 @@ final class Flat3D: NSObject, ObservableObject, WKScriptMessageHandler, WKNaviga
         }
     }
 
-    /// Plan view (2D, with room specs) or the dollhouse (3D).
-    func setMode(_ m: Flat3DMode) {
-        run("(function(){var b=document.querySelector('#top');if(!b)return;if((b.getAttribute('aria-pressed')==='true')!==\(m == .plan))b.click();})()")
+    /// Frame the whole flat again.
+    func recentre() {
+        run("window.__mav && window.__mav.home && window.__mav.home()")
     }
 
     override init() {
@@ -113,7 +117,7 @@ final class Flat3D: NSObject, ObservableObject, WKScriptMessageHandler, WKNaviga
         guard !started else { return }
         started = true
         park()
-        webView.load(URLRequest(url: URL(string: "mav3d://flat/web/index.html?app=1")!))
+        webView.load(URLRequest(url: URL(string: "mav3d://flat/web/shell.html?app=1")!))
     }
 
     /// Keep the view in the window, behind everything, while it is not on screen.
@@ -186,6 +190,13 @@ final class Flat3D: NSObject, ObservableObject, WKScriptMessageHandler, WKNaviga
                                    room: fx["room"] as? String ?? "Home",
                                    category: fx["category"] as? String ?? "General",
                                    issues: (fx["issues"] as? [String]).flatMap { $0.isEmpty ? nil : $0 } ?? ["Not working"])
+            case "tap":
+                // {type:'tap', surface, room:{id,name}, point}
+                let room = body["room"] as? [String: Any]
+                Haptics.tap()
+                tapped = Tap3D(surface: body["surface"] as? String ?? "wall",
+                               roomId: room?["id"] as? String, roomName: room?["name"] as? String,
+                               point: (body["point"] as? [Double]) ?? (body["point"] as? [NSNumber])?.map(\.doubleValue) ?? [])
             default: break
             }
         }
@@ -315,55 +326,165 @@ final class TouchClaim: UIGestureRecognizer {
     }
 }
 
-enum Flat3DMode: String, Identifiable, Hashable { case orbit, plan; var id: String { rawValue } }
+/// Where she tapped in the 3D home: the surface and the room it belongs to.
+struct Tap3D: Identifiable, Equatable {
+    let id = UUID()
+    let surface: String
+    let roomId: String?
+    let roomName: String?
+    let point: [Double]
 
-/// Full-screen 3D home: orbit, cinematic tour, specs, plan view, tap a fitting to report it.
+    /// "Wall", "Floor", "Window", "Door", "Skirting", "Balcony railing" (as on the web twin).
+    var surfaceWord: String {
+        switch surface.lowercased() {
+        case "window", "glass": return "Window"
+        case "railing": return "Balcony railing"
+        default:
+            let s = surface.replacingOccurrences(of: "_", with: " ")
+            return s.prefix(1).uppercased() + s.dropFirst()
+        }
+    }
+    /// "Living room", "Pooja room", "Master bedroom": Living, Dining, Drawing, Pooja, Store and Utility get "room".
+    var roomWord: String? {
+        guard let r = roomName else { return nil }
+        return ["Living", "Dining", "Drawing", "Pooja", "Store", "Utility"].contains(r) ? "\(r) room" : r
+    }
+    /// "Living room · Floor"
+    var place: String { [roomWord, surfaceWord].compactMap { $0 }.joined(separator: " · ") }
+}
+
+/// The 3D home, full screen: the walls-only shell of her flat to turn and pinch, a back arrow and a small "Recentre".
+/// Nothing else sits over the model. A short tap on a wall, floor or ceiling opens "Report a problem here".
 struct Flat3DScreen: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var host = Flat3D.shared
-    var mode: Flat3DMode = .orbit
-    /// A request was sent from here: the 3D home closes so the resident sees its card on My Residence.
+    /// A request was sent from here: the 3D home closes and Requests opens.
     var onSent: () -> Void = {}
-    @State private var report: Fixture?
+    @State private var tap: Tap3D?
     @State private var sent = false
+    @State private var hint = true          // the one-time hint, gone at the first touch
 
     var body: some View {
         let c = store.community
-        ZStack(alignment: .topLeading) {
+        ZStack(alignment: .top) {
             Color(Flat3D.background).ignoresSafeArea()
-            Flat3DView()
+            Flat3DSlot(active: true) { if hint { withAnimation(.easeOut(duration: 0.4)) { hint = false } } }
                 .ignoresSafeArea()
                 .opacity(host.ready ? 1 : 0)
+            if host.ready && hint {
+                Text("Drag to turn · pinch to zoom · tap a wall to report a problem")
+                    .font(.caption).foregroundStyle(c.inkSoft).multilineTextAlignment(.center)
+                    .padding(.horizontal, 22).padding(.bottom, 18)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
             if !host.ready {
-                VStack(spacing: Space.l) {
+                VStack(spacing: Space.m) {
                     ProgressView().tint(c.accent)
-                    Text("Preparing your home").heading().foregroundStyle(c.ink)
-                    Text("Lighting every room for the evening").font(.caption).foregroundStyle(c.inkSoft)
+                    Text("Preparing your home").font(.subheadline).foregroundStyle(c.inkSoft)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .transition(.opacity)
             }
-            CircleIconButton(systemName: "xmark", label: "Close 3D home") { dismiss() }
-                .background(Circle().fill(.ultraThinMaterial))
-                .environment(\.colorScheme, .dark)
-                .padding(.leading, 14)
-                .padding(.top, 6)
+            HStack {
+                Button { Haptics.tap(); dismiss() } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 19, weight: .light)).foregroundStyle(c.ink)
+                        .frame(width: 44, height: 44, alignment: .leading).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Back")
+                Spacer()
+                if host.ready {
+                    Button { Haptics.tap(); host.recentre() } label: {
+                        Text("Recentre").font(.footnote.weight(.medium)).foregroundStyle(c.ink2)
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel("Recentre the view")
+                }
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 2)
         }
         .animation(.easeOut(duration: 0.35), value: host.ready)
-        .onAppear { host.preload(); host.setMode(mode) }
-        .onChange(of: host.reported) { _, f in if let f { report = f; host.reported = nil } }
-        .sheet(item: $report, onDismiss: {
+        .onAppear { host.preload() }
+        .onChange(of: host.tapped) { _, t in if let t { tap = t; host.tapped = nil } }
+        .sheet(item: $tap, onDismiss: {
             guard sent else { return }
             sent = false
             onSent()
             dismiss()
-        }) { f in
-            ReportSheet(fixture: f) { sent = true }
+        }) { t in
+            ReportHereSheet(tap: t) { sent = true }
                 .environment(store)
                 .themedSheet(c)
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.medium])
         }
         .preferredColorScheme(.dark)
+    }
+}
+
+/// "Report a problem here": the room and surface in plain words, a short note, and "Send to Meera"
+/// (Wave: "Send to the concierge"). Sent through the app's existing repair request.
+struct ReportHereSheet: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let tap: Tap3D
+    var onSent: () -> Void = {}
+    @State private var text = ""
+    @State private var sending = false
+    @State private var failed = false
+    @State private var sent = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let c = store.community
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        VStack(alignment: .leading, spacing: Space.l) {
+            SheetHeader(title: "Report a problem here", closeLabel: "Cancel").padding(.horizontal, -22)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(tap.place).heading(relativeTo: .title3).foregroundStyle(c.ink)
+                Text(store.homeLabel).font(.subheadline).foregroundStyle(c.inkSoft)
+            }
+            if sent {
+                Text("Sent. \(c.manager.shortAtStart) will be in touch.").font(.subheadline).foregroundStyle(c.inkSoft)
+            } else {
+                TextField("What's wrong", text: $text, prompt: Text("What's wrong? e.g. a damp patch").foregroundStyle(c.inkFaint), axis: .vertical)
+                    .lineLimit(2...4)
+                    .focused($focused)
+                    .foregroundStyle(c.ink)
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.14)).frame(height: 1) }
+                VStack(alignment: .leading, spacing: Space.m) {
+                    Button(sending ? "Sending" : (failed ? "Try again" : "Send to \(c.manager.short)")) { Task { await send(trimmed) } }
+                        .buttonStyle(.primary)
+                        .disabled(trimmed.isEmpty || sending)
+                    if failed { NotSentLine() }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, Space.l)
+        .onAppear { focused = true }
+    }
+
+    private func send(_ note: String) async {
+        sending = true; failed = false
+        let room = tap.roomWord ?? "Home"
+        let fixture = Fixture(id: "\(tap.roomId ?? "home")-\(tap.surface)", name: "\(room) \(tap.surfaceWord.lowercased())", room: room,
+                              category: "General", issues: [])
+        let ok = await store.raiseRepair(fixture: fixture, issue: String(note.prefix(200)), note: note, photoUrl: nil, tap: tap)
+        sending = false
+        if ok {
+            Haptics.success()
+            withAnimation { sent = true }
+            onSent()
+            try? await Task.sleep(for: .seconds(1.2))
+            dismiss()
+        } else {
+            failed = true; Haptics.alert()
+        }
     }
 }

@@ -140,7 +140,12 @@ enum Catalogue {
 
     static func events(for c: Community) -> [CommunityEvent] {
         if c.id == "wave" {
-            return [.init(id: "we1", title: "Rooftop sundowner", when: "Fri · 6:30 PM", place: "Rooftop", image: "wave-rooftop")]
+            return [
+                .init(id: "we1", title: "Sunset swim", when: "Fri · 6:30 PM", place: "Rooftop pool", image: "wave-rooftop"),
+                .init(id: "we2", title: "Golf night", when: "Sat · 7:00 PM", place: "Golf simulator", image: "wave-golf-simulator"),
+                .init(id: "we3", title: "Morning walk", when: "Sun · 6:30 AM", place: "Podium gardens", image: "wave-podium-landscape"),
+                .init(id: "we4", title: "Evening on the Sky Bridge", when: "Sun · 7:30 PM", place: "Sky Bridge", image: "wave-towers-skybridge"),
+            ]
         }
         return [
             .init(id: "e1", title: "Sunset sound bath", when: "Fri · 6:30 PM", place: "Sky Island", image: "iris-sky-island-social-pod"),
@@ -175,7 +180,8 @@ extension View {
 
 // MARK: - Events tab
 
-/// Events: what's booked, what's on this week, and every space grouped into the brochure's collections.
+/// Events: the heading on Home's line, every collection at a glance, then what's on this week. Her plans open from
+/// the calendar at the top (a dot shows when something is coming up).
 struct AmenitiesView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -183,21 +189,29 @@ struct AmenitiesView: View {
     @State private var showBookings = false
 
     var c: Community { store.community }
+    /// Bookings and requests still to come.
+    private var upcoming: Int { store.requested.count + store.bookings.filter { !$0.isCancelled }.count }
 
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Layout.section) {
                     TopBar(root: "Events") {
-                        Button { showBookings = true } label: { NavIcon(systemName: "calendar", size: 23) }
-                            .accessibilityLabel("Your bookings")
+                        Button { Haptics.tap(); showBookings = true } label: {
+                            NavIcon(systemName: "calendar", size: 23)
+                                .overlay(alignment: .topTrailing) {
+                                    if upcoming > 0 {
+                                        Circle().fill(c.accent).frame(width: 7, height: 7).offset(x: -8, y: 9)
+                                            .accessibilityHidden(true)
+                                    }
+                                }
+                        }
+                        .accessibilityLabel(upcoming > 0 ? "Your plans, \(upcoming) coming up" : "Your plans")
                     }
                     .padding(.horizontal, -Layout.side)
                     hero
-                    plans
-                    howYoudLikeIt
-                    thisWeek
                     collections
+                    thisWeek
                 }
                 .padding(.horizontal, Layout.side)
                 .padding(.bottom, Space.xl)
@@ -212,70 +226,38 @@ struct AmenitiesView: View {
         .sheet(isPresented: $showBookings) { BookingsSheet().themedSheet(c).presentationDetents([.medium, .large]) }
     }
 
+    /// The heading in Home's greeting face, size and line height, starting on the same line from the top of the page
+    /// (Home measures where its greeting sits; the top bar and the section gap above are taken off).
     private var hero: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            StackedDisplay(lines: ["Evenings", "& spaces"], size: TypeScale.title, color: c.ink)
+        let homeTop = store.homeHeadTop[c.id] ?? (c.isSignature ? 170 : 240)
+        return VStack(alignment: .leading, spacing: 12) {
+            StackedDisplay(lines: ["Evenings", "& spaces."], size: c.isSignature ? 46 : 44,
+                           lineHeight: c.isSignature ? 46 : nil, color: c.displayInk)
             HStack(spacing: 10) {
                 SkyPill(sky: store.sky)
                 Text("\(c.skyName) · \(store.sky.windKmh) km/h · \(store.sky.tempC)°").font(.caption).foregroundStyle(c.inkSoft)
             }
+            // a plain champagne text link, not a pill
             NavigationLink(value: EventsRoute.collection(Catalogue.collections(for: c).first?.id ?? "sky")) {
-                HStack(spacing: 9) { Text("Explore \(c.skyName)"); Chevron(size: 11) }
-            }
-            .buttonStyle(ChipButtonStyle())
-            .padding(.top, 4)
-        }
-        .padding(.top, 60 - Layout.section)
-        .padding(.leading, 11)
-    }
-
-    @ViewBuilder private var plans: some View {
-        let items = store.requested.map { ($0, false) } + store.bookings.filter { !$0.isCancelled }.map { ($0, $0.isConfirmed) }
-        VStack(alignment: .leading, spacing: Space.m) {
-            Overline("Your plans") { if !items.isEmpty { LinkAction(title: "All") { showBookings = true } } }
-            if items.isEmpty {
-                GlassRow(leading: { LineIcon(systemName: "calendar", size: 26) }, title: "Nothing booked yet",
-                         subtitle: "Reserve a space or join an evening below", chevron: false)
-            } else {
-                ForEach(items.prefix(3), id: \.0.id) { b, confirmed in PlanRow(booking: b, confirmed: confirmed) }
-            }
-        }
-    }
-
-    /// The three ways to get a space, up front: what's arranged for you, what you book, what's simply open.
-    private var howYoudLikeIt: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            Overline("How you'd like it")
-            VStack(spacing: 0) {
-                ForEach(Access.ordered, id: \.self) { kind in
-                    NavigationLink(value: EventsRoute.access(kind.rawValue)) {
-                        HStack(spacing: 15) {
-                            LineIcon(systemName: kind.icon, size: 24)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(kind.label).font(.subheadline.weight(.medium)).foregroundStyle(c.ink)
-                                Text(kind.detail).font(.caption).foregroundStyle(c.inkSoft).multilineTextAlignment(.leading)
-                            }
-                            .layoutPriority(1)
-                            Spacer(minLength: Space.s)
-                            Chevron()
-                        }
-                        .padding(.leading, 16).padding(.trailing, 18).padding(.vertical, 12)
-                        .frame(minHeight: 62)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    if kind != Access.ordered.last { Rectangle().fill(c.line.opacity(0.10)).frame(height: 1) }
+                HStack(spacing: 7) {
+                    Text("Explore \(c.skyName)").font(.subheadline.weight(.medium))
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .medium))
                 }
+                .foregroundStyle(c.accent)
+                .frame(minHeight: 44).contentShape(Rectangle())
             }
-            .glass(radius: Radius.tile)
+            .buttonStyle(PressStyle())
+            .padding(.top, -6)
         }
+        .padding(.top, max(0, homeTop - 44 - Layout.section))
+        .padding(.leading, 22 - Layout.side)          // the heading's left edge at exactly 22
     }
 
     private var thisWeek: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            Overline("This week at \(c.name)")
+            Overline("This week at \(c.name)").padding(.leading, 4)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Space.m) {
+                HStack(alignment: .top, spacing: 14) {
                     ForEach(Catalogue.events(for: c)) { e in eventCard(e) }
                 }
             }
@@ -283,89 +265,91 @@ struct AmenitiesView: View {
         }
     }
 
+    /// An evening: its photo, then what, when and where in plain words, and a champagne "Join" (then "Requested").
+    /// No panel around it.
     private func eventCard(_ e: CommunityEvent) -> some View {
         let on = store.requested.contains { $0.title == e.title && $0.when == e.when }
-        return VStack(alignment: .leading, spacing: 9) {
+        return VStack(alignment: .leading, spacing: 0) {
             Photo(name: e.image)
-                .frame(height: 120)
+                .frame(height: 128)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(alignment: .topLeading) {
-                    Text(e.when).font(.caption).foregroundStyle(c.ink)
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background { GlassBadgeFill() }
-                        .padding(Space.s)
-                }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(e.title).heading(relativeTo: .headline).foregroundStyle(c.ink).lineLimit(2)
-                Text(e.place).font(.caption).foregroundStyle(c.inkSoft)
-            }
-            .padding(.horizontal, Space.s)
-            Button(on ? "Requested" : "Join") {
+                .padding(.bottom, 10)
+            Text(e.title).heading(relativeTo: .headline).foregroundStyle(c.ink).lineLimit(2)
+            Text("\(e.when) · \(e.place)").font(.caption).foregroundStyle(c.inkSoft).lineLimit(1)
+                .padding(.top, 3)
+            Button {
                 Haptics.tap()
                 Task {
                     if on { await store.withdraw(e.title, when: e.when, message: "Please remove me from \(e.title), \(e.when).") }
                     else { await store.request(e.title, when: e.when, place: e.place, icon: "sparkles", message: "Please add me to \(e.title), \(e.when).") }
                 }
+            } label: {
+                Text(on ? "Requested" : "Join").font(.subheadline.weight(.medium))
+                    .foregroundStyle(on ? c.inkSoft : c.accent)
+                    .frame(minHeight: 44).contentShape(Rectangle())
             }
-            .buttonStyle(ChipButtonStyle(selected: on))
-            .padding(.horizontal, Space.xs).padding(.bottom, 5)
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(on ? "Requested, \(e.title). Tap to withdraw" : "Join \(e.title)")
+            .padding(.top, -2)
         }
-        .padding(6)
-        .frame(width: 220, alignment: .leading)
-        .glass(radius: Radius.tile)
+        .frame(width: 214, alignment: .leading)
     }
 
+    /// Every collection at once, image-led: three across (two at the largest text sizes), each photo with its name.
     private var collections: some View {
-        let cols = typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: Space.m), GridItem(.flexible(), spacing: Space.m)]
+        let n = typeSize.isAccessibilitySize ? 2 : 3
+        let cols = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: n)
         return VStack(alignment: .leading, spacing: Space.m) {
-            Overline("Collections")
-            LazyVGrid(columns: cols, spacing: Space.m) {
+            Overline("Collections").padding(.leading, 4)
+            LazyVGrid(columns: cols, alignment: .leading, spacing: 16) {
                 ForEach(Catalogue.collections(for: c)) { col in
                     NavigationLink(value: EventsRoute.collection(col.id)) {
-                        VStack(alignment: .leading, spacing: Space.s) {
-                            Photo(name: col.image).aspectRatio(4 / 3, contentMode: .fit)
+                        VStack(alignment: .leading, spacing: 7) {
+                            Photo(name: col.image)
+                                .aspectRatio(1, contentMode: .fit)
                                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(col.name).heading(relativeTo: .headline).foregroundStyle(c.ink)
-                                Text(mix(col)).font(.caption).foregroundStyle(c.inkSoft).lineLimit(1).multilineTextAlignment(.leading)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(col.name).font(.footnote.weight(.medium)).foregroundStyle(c.ink).lineLimit(1).minimumScaleFactor(0.85)
+                                Text(count(col)).font(.caption).foregroundStyle(c.inkSoft).lineLimit(1)
                             }
-                            .padding(.horizontal, Space.s).padding(.bottom, Space.s)
+                            .padding(.leading, 2)
                         }
-                        .padding(6)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .glass(radius: Radius.tile)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(PressStyle())
+                    .accessibilityLabel("\(col.name), \(count(col))")
                 }
             }
         }
     }
 
-    /// "4 spaces · 3 bookable"
-    private func mix(_ col: AmenityCollection) -> String {
-        let n = col.items.count, k = col.items.filter { $0.access != .open }.count
-        return "\(n) \(n == 1 ? "space" : "spaces") · \(k) bookable"
+    /// "4 spaces"
+    private func count(_ col: AmenityCollection) -> String {
+        "\(col.items.count) \(col.items.count == 1 ? "space" : "spaces")"
     }
 }
 
-/// A confirmed booking or a request that is still with the concierge.
+/// A confirmed booking or a request that is still with the concierge: icon, what and when on the left, the state in
+/// a word on the right. Rows sit on the page with a hairline under each.
 struct PlanRow: View {
     @Environment(AppStore.self) private var store
     let booking: Booking
     let confirmed: Bool
     var body: some View {
         let c = store.community
-        HStack(spacing: Space.l) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(booking.title).font(.subheadline.weight(.medium)).foregroundStyle(c.ink)
-                Text("\(booking.when) · \(booking.place)").font(.caption).foregroundStyle(c.inkSoft)
+        HStack(spacing: 14) {
+            LineIcon(systemName: "calendar", size: 21).frame(width: 24)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(booking.title).font(.subheadline.weight(.medium)).foregroundStyle(c.ink).lineLimit(1)
+                Text("\(booking.when) · \(booking.place)").font(.caption).foregroundStyle(c.inkSoft).lineLimit(1)
             }
-            .layoutPriority(1)
-            Spacer(minLength: Space.s)
-            StatusPill(text: confirmed ? "Confirmed" : "Requested", tone: confirmed ? StatusTone.good : nil)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(confirmed ? "Confirmed" : "Requested").font(.caption).foregroundStyle(c.inkSoft).fixedSize()
         }
-        .padding(.horizontal, Space.l).padding(.vertical, Space.m)
-        .glass(radius: Radius.tile)
+        .padding(.leading, 4).padding(.trailing, 2)
+        .frame(minHeight: 58)
+        .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -375,7 +359,7 @@ private struct BookingsButton: View {
     @State private var show = false
     var body: some View {
         Button { show = true } label: { NavIcon(systemName: "calendar", size: 23) }
-            .accessibilityLabel("Your bookings")
+            .accessibilityLabel("Your plans")
             .sheet(isPresented: $show) { BookingsSheet().themedSheet(store.community).presentationDetents([.medium, .large]) }
     }
 }
@@ -627,26 +611,43 @@ struct AmenityDetailView: View {
     }
 }
 
-/// The calendar button on Events: what's booked.
+/// The calendar button on Events: her plans, today and coming up (what's booked and what's still with the concierge).
 struct BookingsSheet: View {
     @Environment(AppStore.self) private var store
     var body: some View {
         let c = store.community
+        let items = store.requested.map { ($0, false) } + store.bookings.filter { !$0.isCancelled }.map { ($0, $0.isConfirmed) }
+        let today = items.filter { $0.0.when.hasPrefix("Today") }
+        let later = items.filter { !$0.0.when.hasPrefix("Today") }
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.l) {
-                SheetHeader(title: "Your bookings").padding(.horizontal, -Layout.side)
-                if store.bookings.isEmpty && store.requested.isEmpty {
-                    Text("Nothing booked yet").heading().foregroundStyle(c.ink)
-                    Text("Book a space or join an evening and it will appear here once the concierge confirms it.")
-                        .font(.subheadline).foregroundStyle(c.inkSoft)
+            VStack(alignment: .leading, spacing: Layout.section) {
+                SheetHeader(title: "Your plans", closeLabel: "Done").padding(.horizontal, -Layout.side)
+                if items.isEmpty {
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        Text("Nothing booked yet").heading().foregroundStyle(c.ink)
+                        Text("Book a space or join an evening, and it shows here.")
+                            .font(.subheadline).foregroundStyle(c.inkSoft)
+                    }
+                    .padding(.leading, 4)
                 } else {
-                    ForEach(store.requested) { b in PlanRow(booking: b, confirmed: false) }
-                    ForEach(store.bookings.filter { !$0.isCancelled }) { b in PlanRow(booking: b, confirmed: b.isConfirmed) }
+                    section("Today", today)
+                    section("Coming up", later)
                 }
             }
             .padding(.horizontal, Layout.side)
             .padding(.bottom, Space.xl)
             .contentColumn()
+        }
+    }
+
+    @ViewBuilder private func section(_ title: String, _ list: [(Booking, Bool)]) -> some View {
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 9) {
+                Overline(title).padding(.leading, 4)
+                VStack(spacing: 0) {
+                    ForEach(list, id: \.0.id) { b, confirmed in PlanRow(booking: b, confirmed: confirmed) }
+                }
+            }
         }
     }
 }

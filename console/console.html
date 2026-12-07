@@ -3,259 +3,308 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MAV Console · Concierge & Operations (demo)</title>
+<title>MAV · Residence console</title>
 <style>
-  :root { --bg:#F6F5F2; --card:#fff; --ink:#1B1A18; --soft:#6B675F; --faint:#9A958B; --line:#E7E3DC; --acc:#8E5226; --accSoft:#F4E6D3;
-          --good:#1F7A4D; --goodSoft:#E6F4EC; --warn:#9A5B00; --warnSoft:#FBF0DC; --bad:#B42318; --badSoft:#FDECEC; }
-  body[data-c="wave"] { --acc:#8A6420; --accSoft:#EFE5D0; }
+  @font-face { font-family:"Cormorant MAV"; src:url("/assets/fonts/CormorantGaramond-Light.ttf") format("truetype"); font-weight:300; font-display:swap; }
+  :root {
+    --ground:#151D16; --raise:#1B251C; --sel:#212C22; --ink:#EFE9DA; --soft:rgba(239,233,218,.66); --faint:rgba(239,233,218,.44);
+    --line:rgba(205,185,157,.16); --line2:rgba(205,185,157,.28); --acc:#CDB99D; --accInk:#151D16;
+    --late:#E0A189; --lateTint:rgba(224,161,137,.08); --lateLine:rgba(224,161,137,.42); --good:#A9C29A;
+    --display:"Cormorant MAV", "Cormorant Garamond", Georgia, serif;
+    --sans:"Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+  body[data-c="wave"] { --ground:#0F1B1D; --raise:#14232566; --sel:#182A2C; --acc:#D2B46A; --line:rgba(210,180,106,.16); --line2:rgba(210,180,106,.28); --accInk:#0F1B1D; }
   * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; background:var(--bg); color:var(--ink); }
-  header { display:flex; align-items:center; gap:14px; padding:12px 24px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
-  header h1 { font-size:16px; margin:0; letter-spacing:.02em; }
-  header .tag { font-size:11px; color:var(--soft); border:1px solid var(--line); border-radius:99px; padding:2px 8px; }
-  .seg { display:flex; background:var(--bg); border-radius:10px; padding:3px; }
-  .seg button { border:0; background:transparent; padding:6px 14px; border-radius:8px; font-weight:600; cursor:pointer; color:var(--soft); font:inherit; font-weight:600; }
-  .seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
-  .ip { margin-left:auto; font-size:12px; color:var(--soft); }
-  .ip code { background:var(--accSoft); color:var(--ink); padding:2px 6px; border-radius:6px; }
-  main { display:grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1.2fr) minmax(0,1fr); gap:16px; padding:16px 24px; align-items:start; }
-  section { background:var(--card); border:1px solid var(--line); border-radius:14px; display:flex; flex-direction:column; min-height:0; max-height:calc(100vh - 96px); }
-  section > h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--soft); margin:0; padding:14px 16px; border-bottom:1px solid var(--line); display:flex; gap:8px; align-items:center; }
-  section > h2 .sp { margin-left:auto; text-transform:none; letter-spacing:0; font-weight:500; }
-  .body { padding:14px 16px; overflow:auto; }
-  .chat { flex:1; min-height:200px; overflow:auto; display:flex; flex-direction:column; gap:8px; padding:14px 16px; }
-  .msg { max-width:82%; padding:8px 12px; border-radius:14px; }
-  .msg.resident { background:var(--bg); align-self:flex-start; }
-  .msg.manager { background:var(--acc); color:#fff; align-self:flex-end; }
-  .msg.system { background:var(--accSoft); align-self:center; font-size:12px; font-weight:600; max-width:92%; text-align:center; }
-  .msg small { display:block; opacity:.6; font-size:11px; margin-top:2px; }
-  .msg .acts { display:flex; gap:6px; margin-top:6px; }
-  .msg .acts button { font:inherit; font-size:11px; font-weight:600; border:1px solid var(--line); background:#fff; border-radius:99px; padding:2px 8px; cursor:pointer; color:var(--acc); }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .row + .row { margin-top:8px; }
-  input, select, textarea { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
-  textarea { width:100%; resize:vertical; min-height:56px; }
-  input[type=text] { flex:1; min-width:110px; }
-  input[type=datetime-local] { min-width:190px; }
-  label.f { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--soft); text-transform:uppercase; letter-spacing:.06em; flex:1; min-width:120px; }
-  label.f input, label.f select { text-transform:none; letter-spacing:0; font-size:14px; color:var(--ink); }
-  button.b { font:inherit; font-weight:600; border:1px solid var(--line); background:#fff; padding:7px 12px; border-radius:8px; cursor:pointer; color:var(--ink); }
-  button.b:hover { border-color:#d6d0c6; }
-  button.b:disabled { opacity:.45; cursor:default; }
-  button.p { background:var(--acc); color:#fff; border-color:var(--acc); }
-  button.q { background:transparent; border-color:transparent; color:var(--soft); padding:7px 6px; }
-  button.chip { font-size:12px; padding:5px 10px; border-radius:99px; }
-  button.sm { font-size:12px; padding:4px 9px; }
-  .composer { border-top:1px solid var(--line); padding:12px 16px; display:flex; flex-direction:column; gap:8px; }
-  .create { border-top:1px solid var(--line); padding:12px 16px; background:#FCFBF9; border-radius:0 0 14px 14px; flex:none; max-height:56vh; overflow:auto; }
-  .create h3 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--soft); margin:0 0 8px; display:flex; align-items:center; gap:8px; }
-  .create .form { margin-top:10px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fff; }
-  .card { border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; background:#fff; }
-  .card.esc { border-color:#F1C4C0; box-shadow:inset 3px 0 0 var(--bad); }
-  .card.closed { background:#FCFBF9; }
-  .card h3 { margin:0; font-size:14px; }
-  .meta { color:var(--soft); font-size:12px; }
-  .meta code { font-size:11px; background:var(--bg); padding:1px 5px; border-radius:5px; }
-  .pill { font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; background:var(--accSoft); white-space:nowrap; }
-  .pill.repair { background:#EEF0F7; color:#3A4370; }
-  .pill.service { background:#EEF5F1; color:#2F5D46; }
-  .pill.st-raised, .pill.st-declined, .pill.st-cancelled { background:var(--badSoft); color:var(--bad); }
-  .pill.st-done, .pill.st-rated, .pill.st-approved, .pill.st-confirmed, .pill.st-answered, .pill.st-delivered { background:var(--goodSoft); color:var(--good); }
-  .pill.st-waiting, .pill.st-arrived, .pill.st-requested, .pill.st-open { background:var(--warnSoft); color:var(--warn); }
-  .pill.st-expired { background:var(--bg); color:var(--faint); }
-  .sla { font-variant-numeric:tabular-nums; font-size:12px; margin-top:6px; color:var(--soft); }
-  .sla.soon { color:var(--warn); font-weight:600; }
-  .sla.late { color:var(--bad); font-weight:700; }
-  .banner { margin-top:8px; padding:8px 10px; border-radius:10px; font-size:12px; font-weight:600; }
-  .banner.bad { background:var(--badSoft); color:var(--bad); }
-  .banner.good { background:var(--goodSoft); color:var(--good); }
-  .banner.warn { background:var(--warnSoft); color:var(--warn); }
-  .who { display:flex; align-items:center; gap:10px; margin-top:8px; }
-  .av { width:34px; height:34px; border-radius:50%; object-fit:cover; flex:none; background:var(--accSoft); color:var(--acc); display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; letter-spacing:.04em; }
-  .av.lg { width:46px; height:46px; font-size:14px; }
-  .thumbs { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
-  .thumb { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--soft); cursor:zoom-in; }
-  .thumb img { width:72px; height:72px; object-fit:cover; border-radius:10px; border:1px solid var(--line); }
-  details.tl { margin-top:8px; font-size:12px; color:var(--soft); }
-  details.tl summary { cursor:pointer; }
-  details.tl ol { margin:6px 0 0; padding-left:18px; }
-  .group { border-bottom:1px solid var(--line); padding:14px 16px; }
-  .group:last-child { border:0; }
-  .group h4 { margin:0 0 10px; font-size:13px; display:flex; gap:8px; align-items:center; }
-  .group h4 .sp { margin-left:auto; font-weight:500; }
-  .status { font-weight:700; }
-  .empty { color:var(--soft); font-size:13px; padding:6px 0; }
-  .tabs { display:flex; gap:2px; padding:8px 10px 0; border-bottom:1px solid var(--line); }
-  .tabs button { font:inherit; font-size:13px; font-weight:600; color:var(--soft); background:none; border:0; padding:8px 10px 10px; cursor:pointer; border-bottom:2px solid transparent; position:relative; }
-  .tabs button.on { color:var(--ink); border-bottom-color:var(--acc); }
-  .tabs .dot { display:inline-block; min-width:16px; height:16px; padding:0 4px; border-radius:99px; background:var(--warn); color:#fff; font-size:10px; line-height:16px; text-align:center; margin-left:4px; }
-  .pane { display:none; overflow:auto; }
-  .pane.on { display:block; }
-  .big { font-size:28px; font-weight:300; letter-spacing:-.01em; }
-  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:13px; margin-top:8px; }
-  .kv span { color:var(--soft); }
-  .subhead { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--soft); margin:14px 0 8px; }
-  .person { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
-  .person:last-child { border:0; }
-  .person .grow { flex:1; min-width:0; }
-  .ev { display:inline-flex; gap:4px; font-size:12px; margin-right:10px; color:var(--acc); text-decoration:none; }
-  .lightbox { position:fixed; inset:0; background:rgba(20,18,14,.78); display:none; align-items:center; justify-content:center; z-index:20; cursor:zoom-out; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--ground); color:var(--ink); font:14px/1.5 var(--sans); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; overflow:hidden; }
+  ::selection { background:var(--acc); color:var(--accInk); }
+  * { scrollbar-width:thin; scrollbar-color:var(--line2) transparent; }
+  :focus-visible { outline:1px solid var(--acc); outline-offset:2px; }
+  a { color:var(--acc); text-underline-offset:3px; text-decoration-thickness:1px; }
+  h1, h2, h3 { font-weight:300; margin:0; }
+
+  /* ---------- top bar */
+  .top { height:60px; display:flex; align-items:center; gap:36px; padding:0 32px; border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:baseline; gap:12px; }
+  .brand b { font:300 26px/1 var(--display); letter-spacing:.14em; color:var(--acc); }
+  .brand span { color:var(--soft); font-size:13px; }
+  .words { display:flex; gap:22px; }
+  .words button { font:inherit; font-size:13px; color:var(--faint); background:none; border:0; padding:19px 0 17px; cursor:pointer; border-bottom:1px solid transparent; }
+  .words button:hover { color:var(--soft); }
+  .words button.on { color:var(--ink); border-bottom-color:var(--acc); }
+  .words .n { color:var(--acc); margin-left:4px; }
+  .top .right { margin-left:auto; display:flex; align-items:center; gap:22px; font-size:13px; color:var(--soft); }
+  .phone { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+  .phone i { width:6px; height:6px; border-radius:50%; background:var(--faint); }
+  .phone.live i { background:var(--good); }
+  .phone code { font:inherit; color:var(--ink); }
+
+  /* ---------- controls */
+  button.t { font:inherit; font-size:13px; background:none; border:0; padding:0; color:var(--acc); cursor:pointer; }
+  button.t:hover { color:var(--ink); }
+  button.t.quiet { color:var(--faint); }
+  button.t.quiet:hover { color:var(--soft); }
+  button.t:disabled { color:var(--faint); cursor:default; opacity:.6; }
+  button.p, button.o { font:inherit; font-size:13px; font-weight:500; padding:9px 18px; border-radius:8px; cursor:pointer; letter-spacing:.01em; }
+  button.p { background:var(--acc); color:var(--accInk); border:1px solid var(--acc); }
+  button.p:hover { background:#DCCAB0; }
+  button.o { background:transparent; color:var(--ink); border:1px solid var(--line2); }
+  button.o:hover { border-color:var(--acc); }
+  button.p:disabled, button.o:disabled { opacity:.4; cursor:default; }
+  input, select, textarea { font:inherit; font-size:13px; color:var(--ink); background:transparent; border:0; border-bottom:1px solid var(--line2); padding:7px 0; border-radius:0; }
+  input::placeholder, textarea::placeholder { color:var(--faint); }
+  input:focus, select:focus, textarea:focus { outline:none; border-bottom-color:var(--acc); }
+  select { cursor:pointer; padding-right:4px; }
+  select option { background:var(--ground); color:var(--ink); }
+  textarea { width:100%; resize:vertical; min-height:60px; }
+  label.f { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--faint); flex:1; min-width:0; }
+  .fields { display:flex; gap:24px; margin-top:18px; }
+
+  /* ---------- the board */
+  .board { display:grid; grid-template-columns:350px minmax(0,1fr) 390px; height:calc(100vh - 60px); }
+  .col { min-height:0; overflow:auto; }
+  .queue { border-right:1px solid var(--line); padding:28px 0 40px; }
+  .side { border-left:1px solid var(--line); display:flex; flex-direction:column; overflow:hidden; }
+  .colhead { display:flex; align-items:baseline; justify-content:space-between; padding:0 28px; }
+  .colhead h2 { font:300 30px/1.1 var(--display); }
+  .colhead .meta { font-size:12px; }
+  .sum { padding:6px 28px 18px; color:var(--soft); font-size:13px; border-bottom:1px solid var(--line); }
+  .sum b { font-weight:500; color:var(--late); }
+  .meta { color:var(--soft); }
+  .faint { color:var(--faint); }
+
+  .q { list-style:none; margin:0; padding:0; }
+  .q li { padding:16px 28px 15px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .q li:hover { background:var(--raise); }
+  .q li.sel { background:var(--sel); }
+  .q .l1 { display:flex; gap:12px; align-items:baseline; }
+  .q .ttl { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+  .q .st { font-size:12px; color:var(--acc); white-space:nowrap; }
+  .q .l2 { font-size:12px; color:var(--soft); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .q .l2 .late { color:var(--late); }
+  .q .l3 { display:flex; align-items:center; gap:12px; margin-top:10px; }
+  .bar { flex:1; height:1px; background:var(--line2); position:relative; }
+  .bar i { position:absolute; left:0; top:0; height:1px; background:var(--acc); }
+  .bar.late { background:var(--lateLine); }
+  .bar.late i { background:var(--late); }
+  .left { font-size:12px; color:var(--soft); min-width:74px; text-align:right; }
+  .left.late { color:var(--late); }
+  .q li.closed .ttl { color:var(--soft); }
+  .q li.closed .st { color:var(--faint); }
+  .qsub { padding:26px 28px 8px; font-size:12px; color:var(--faint); border-bottom:1px solid var(--line); }
+  .empty { padding:20px 28px; color:var(--faint); font-size:13px; }
+
+  /* ---------- selected ticket */
+  .detail { padding:34px 56px 60px; }
+  .detail h1 { font:300 42px/1.1 var(--display); letter-spacing:-.005em; max-width:18em; text-wrap:balance; }
+  .detail .sub { margin-top:10px; color:var(--soft); font-size:14px; }
+  .detail .sub span + span::before { content:"·"; margin:0 8px; color:var(--faint); }
+  .escal { margin-top:26px; padding:14px 0; border-top:1px solid var(--line2); border-bottom:1px solid var(--line2); }
+  .escal h3 { font:500 15px/1.4 var(--sans); color:var(--acc); }
+  .escal p { margin:6px 0 0; color:var(--soft); font-size:13px; }
+  .escal .who { display:flex; gap:28px; margin-top:12px; font-size:13px; }
+  .escal .who div { display:flex; align-items:center; gap:10px; }
+  .slaline { margin-top:28px; display:flex; align-items:baseline; gap:16px; }
+  .slaline .big { font:300 30px/1 var(--display); }
+  .slaline .big.late { color:var(--late); }
+  .slaline .meta { font-size:13px; }
+  .slabar { margin-top:12px; }
+
+  .steps { display:flex; margin-top:34px; border-top:1px solid var(--line); }
+  .steps div { flex:1; padding-top:12px; font-size:13px; color:var(--faint); position:relative; }
+  .steps div.done { color:var(--soft); }
+  .steps div.now { color:var(--acc); }
+  .steps div.done::before, .steps div.now::before { content:""; position:absolute; top:-1px; left:0; right:0; height:1px; background:var(--acc); }
+  .actions { display:flex; gap:12px; align-items:center; margin-top:22px; flex-wrap:wrap; }
+  .actions .note { flex:1; min-width:180px; }
+  .state { margin-top:22px; color:var(--soft); font-size:14px; }
+  .state b { font-weight:500; color:var(--ink); }
+
+  .block { margin-top:44px; }
+  .block > .hd { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .block > .hd h3 { font:300 24px/1.2 var(--display); }
+  .block > .hd .meta { font-size:12px; }
+  .row { display:flex; align-items:center; gap:14px; padding:12px 0; border-bottom:1px solid var(--line); }
+  .row .grow { flex:1; min-width:0; }
+  .row .nm { font-size:14px; }
+  .row .rt { font-size:13px; color:var(--soft); text-align:right; white-space:nowrap; }
+  .row.dim .nm { color:var(--soft); }
+  .av { width:34px; height:34px; border-radius:50%; flex:none; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--line2); color:var(--acc); font:300 15px/1 var(--display); letter-spacing:.06em; object-fit:cover; }
+  .av.lg { width:46px; height:46px; font-size:19px; }
+  img.av { border:0; }
+  .quote { margin:16px 0 0; font:300 21px/1.4 var(--display); color:var(--ink); max-width:34em; }
+  .thumbs { display:flex; gap:12px; margin-top:16px; }
+  .thumbs figure { margin:0; cursor:zoom-in; }
+  .thumbs img { width:96px; height:96px; object-fit:cover; border-radius:8px; display:block; }
+  .thumbs figcaption { font-size:12px; color:var(--faint); margin-top:4px; }
+  .tl { list-style:none; margin:0; padding:0; }
+  .tl li { display:grid; grid-template-columns:84px 1fr auto; gap:14px; padding:10px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .tl li .tm { color:var(--faint); }
+  .tl li .by { color:var(--faint); }
+  .tl li.esc span:nth-child(2) { color:var(--late); }
+  .demo { margin-top:40px; display:flex; gap:22px; font-size:12px; color:var(--faint); align-items:baseline; }
+  .nothing { padding-top:120px; text-align:center; color:var(--faint); }
+  .nothing h1 { font:300 40px/1.1 var(--display); color:var(--soft); }
+
+  /* ---------- right column */
+  .side section { padding:26px 28px 18px; }
+  .side .gate { flex:none; max-height:46%; overflow:auto; border-bottom:1px solid var(--line); }
+  .side .conc { flex:1; min-height:0; display:flex; flex-direction:column; padding-bottom:0; }
+  .side h2 { font:300 26px/1.1 var(--display); }
+  .side .hdl { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+  .guest { margin-top:16px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+  .guest .gname { font:300 30px/1.1 var(--display); }
+  .guest .gd { color:var(--soft); font-size:13px; margin-top:4px; }
+  .guest .gs { margin-top:10px; font-size:13px; color:var(--acc); }
+  .guest .gs.ok { color:var(--good); }
+  .guest .gs.no { color:var(--late); }
+  .sublabel { font-size:12px; color:var(--faint); margin-top:18px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  .side .row { padding:10px 0; }
+  .walk { display:flex; gap:14px; align-items:baseline; margin-top:12px; }
+  .walk input { flex:1; }
+
+  .chat { flex:1; min-height:0; overflow:auto; margin:14px -28px 0; padding:0 28px 14px; }
+  .msg { padding:11px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .msg .who { font-size:12px; color:var(--faint); margin-bottom:2px; display:flex; justify-content:space-between; }
+  .msg.manager { padding-left:28px; }
+  .msg.manager .tx { color:var(--soft); }
+  .msg.system { font-size:12px; color:var(--faint); }
+  .msg .acts { display:flex; gap:18px; margin-top:6px; }
+  .composer { border-top:1px solid var(--line); margin:0 -28px; padding:12px 28px 18px; }
+  .quick { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:8px; }
+  .quick button { font-size:12px; }
+  .composer form { display:flex; gap:14px; align-items:baseline; }
+  .composer input { flex:1; }
+
+  /* ---------- single-column pages */
+  .page { height:calc(100vh - 60px); overflow:auto; padding:34px 0 80px; }
+  .page .in { max-width:880px; margin:0 auto; padding:0 32px; }
+  .page h1 { font:300 40px/1.1 var(--display); }
+  .page .lead { color:var(--soft); margin-top:8px; }
+  .page .row .nm small { display:block; color:var(--soft); font-size:12px; }
+  .bigtemp { font:300 56px/1 var(--display); }
+  .kv { display:grid; grid-template-columns:180px 1fr; }
+  .kv > * { padding:10px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .kv > span { color:var(--soft); }
+  input[type=range] { width:100%; accent-color:var(--acc); border:0; }
+
+  .lightbox { position:fixed; inset:0; background:rgba(10,14,10,.86); display:none; align-items:center; justify-content:center; z-index:20; cursor:zoom-out; }
   .lightbox.on { display:flex; }
-  .lightbox img { max-width:88vw; max-height:88vh; border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.4); }
-  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:10px; font-size:13px; z-index:30; display:none; }
-  .toast.bad { background:var(--bad); }
-  a { color:var(--acc); }
-  @media (max-width: 1100px) { main { grid-template-columns:1fr; } section { max-height:none; } }
+  .lightbox img { max-width:86vw; max-height:86vh; border-radius:10px; }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--accInk); padding:10px 18px; border-radius:8px; font-size:13px; z-index:30; display:none; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+  .toast.bad { background:var(--late); }
+  [hidden] { display:none !important; }
 </style>
 </head>
 <body data-c="iris">
-<header>
-  <h1>MAV Console</h1><span class="tag">Concierge & operations · demo</span>
-  <div class="seg" id="seg">
+<header class="top">
+  <div class="brand"><b>MAV</b><span id="brandSub">IRIS · Residence console</span></div>
+  <nav class="words" id="worlds" aria-label="Community">
     <button data-c="iris" class="on">IRIS</button>
     <button data-c="wave">Wave</button>
+  </nav>
+  <nav class="words" id="views" aria-label="Views">
+    <button data-v="requests" class="on">Requests</button>
+    <button data-v="bookings">Bookings</button>
+    <button data-v="sky">Sky &amp; notices</button>
+    <button data-v="ledger">Promise Ledger</button>
+    <button data-v="team">Team</button>
+  </nav>
+  <div class="right">
+    <label title="Applies to new requests, so a missed response time can be shown live">Response time
+      <select id="demoSla" onchange="setDemoSla(this.value)">
+        <option value="">Standard</option>
+        <option value="1">Demo · 1 min</option>
+        <option value="2">Demo · 2 min</option>
+        <option value="3">Demo · 3 min</option>
+        <option value="5">Demo · 5 min</option>
+      </select>
+    </label>
+    <span class="phone" id="phone"><i></i><span>iPhone</span></span>
   </div>
-  <label class="meta" title="Applies to new tickets, so an SLA lapse can be shown live">SLA
-    <select id="demoSla" onchange="setDemoSla(this.value)">
-      <option value="">Real SLAs</option>
-      <option value="1">Demo · 1 min</option>
-      <option value="2">Demo · 2 min</option>
-      <option value="5">Demo · 5 min</option>
-    </select>
-  </label>
-  <div class="ip" id="ip"></div>
-  <button class="b" onclick="if(confirm('Reset the demo? Chat, tickets, bookings, invites and queries return to the samples. Photos are kept.')) api('/api/reset',{})">Reset demo</button>
 </header>
-<main>
-  <section>
-    <h2 id="inboxTitle">Residence Manager inbox</h2>
-    <div class="chat" id="chat"></div>
-    <div class="composer">
-      <div class="row" id="quick"></div>
-      <form class="row" onsubmit="sendReply(event)">
-        <input type="text" id="reply" placeholder="Reply as the Residence Manager…" autocomplete="off">
-        <button class="b p">Send</button>
-      </form>
-    </div>
-    <div class="create">
-      <h3>From this conversation
-        <span style="margin-left:auto; display:flex; gap:6px">
-          <button class="b sm" onclick="openForm('booking')">+ Booking</button>
-          <button class="b sm" onclick="openForm('service')">+ Service request</button>
-        </span>
-      </h3>
-      <div class="form" id="bookingForm" hidden>
-        <div class="row"><b>New booking</b><span class="meta" id="bkFrom"></span><span style="margin-left:auto" id="bkPresets"></span></div>
-        <div class="row">
-          <label class="f">What<input type="text" id="bkTitle"></label>
-          <label class="f">Where<input type="text" id="bkPlace"></label>
-        </div>
-        <div class="row">
-          <label class="f">When<input type="datetime-local" id="bkWhen"></label>
-          <label class="f" style="max-width:90px">Guests<input type="number" id="bkGuests" min="1" max="20"></label>
-          <label class="f" style="max-width:150px">Status<select id="bkStatus"><option value="confirmed">Confirmed</option><option value="requested">Requested</option></select></label>
-        </div>
-        <div class="row"><button class="b p" onclick="createBooking()">Create booking · confirm in chat</button><button class="b q" onclick="closeForms()">Cancel</button></div>
-      </div>
-      <div class="form" id="serviceForm" hidden>
-        <div class="row"><b>New service request</b><span class="meta" id="svFrom"></span><span style="margin-left:auto" id="svPresets"></span></div>
-        <div class="row">
-          <label class="f">What<input type="text" id="svTitle"></label>
-          <label class="f" style="max-width:130px">Kind<select id="svKind" onchange="svKindChanged()"><option value="service">Service</option><option value="repair">Repair</option></select></label>
-          <label class="f" style="max-width:160px">Category<select id="svCat"></select></label>
-        </div>
-        <div class="row">
-          <label class="f">Where<input type="text" id="svPlace"></label>
-          <label class="f">When<input type="datetime-local" id="svWhen"></label>
-        </div>
-        <div class="row">
-          <label class="f">Team<select id="svTech"></select></label>
-          <label class="f">Note<input type="text" id="svNote"></label>
-        </div>
-        <div class="row"><button class="b p" onclick="createService()">Create request · confirm in chat</button><button class="b q" onclick="closeForms()">Cancel</button></div>
-      </div>
-    </div>
-  </section>
 
-  <section>
-    <h2>Requests & SLAs <span class="sp" id="tixSummary"></span></h2>
-    <div class="body">
-      <div id="tickets"></div>
-      <div class="subhead">Bookings</div>
-      <div id="bookings"></div>
-    </div>
-  </section>
-
-  <section>
-    <div class="tabs" id="tabs">
-      <button data-t="gate" class="on">Guests</button>
-      <button data-t="sky">Sky & notices</button>
-      <button data-t="ledger">Promise Ledger</button>
-      <button data-t="team">Team</button>
-    </div>
-    <div class="pane on" id="pane-gate">
-      <div class="group"><h4>At the gate <span class="sp meta" id="gateWhen"></span></h4><div id="gate"></div></div>
-      <div class="group"><h4>Invited guests <span class="sp meta">from the resident's app</span></h4><div id="invites"></div></div>
-      <div class="group">
-        <h4>Walk-in · gate desk</h4>
-        <div class="row"><input type="text" id="gname" value="" placeholder="Visitor's name" data-keep></div>
-        <div class="row"><input type="text" id="gdetail" value="Walk-in at Gate 2 · photo verified" data-keep></div>
-        <div class="row">
-          <button class="b p" onclick="api('/api/guest',{community:C,name:gname.value,detail:gdetail.value})">Guest arrives at gate</button>
-          <button class="b" onclick="api('/api/guest/clear',{community:C})">Clear</button>
-        </div>
+<main class="board" id="v-requests">
+  <aside class="col queue">
+    <div class="colhead"><h2>Requests</h2><button class="t" onclick="openForm('service')">New request</button></div>
+    <div class="sum" id="sum"></div>
+    <ol class="q" id="queue"></ol>
+  </aside>
+  <section class="col detail" id="detail"></section>
+  <aside class="side">
+    <section class="gate">
+      <div class="hdl"><h2>At the gate</h2><span class="meta" id="gateMeta"></span></div>
+      <div id="gate"></div>
+    </section>
+    <section class="conc">
+      <h2 id="concTitle">Messages</h2><div class="meta" id="concMeta" style="font-size:12px;margin-top:4px"></div>
+      <div class="chat" id="chat"></div>
+      <div class="composer">
+        <form onsubmit="sendReply(event)">
+          <select id="quick" aria-label="Quick reply" onchange="if(this.value){api('/api/chat',{community:C,from:'manager',text:this.value});this.value=''}" style="max-width:110px"></select>
+          <input type="text" id="reply" placeholder="Reply" autocomplete="off" data-keep>
+          <button class="t">Send</button>
+        </form>
       </div>
-    </div>
-    <div class="pane" id="pane-sky">
-      <div class="group">
-        <h4 id="skyTitle">Sky Island · live status</h4>
-        <div id="skyLive"></div>
-        <div class="subhead">Console override</div>
-        <div class="row"><label>Wind <b id="windv"></b> km/h</label><span class="status" id="skystatus"></span></div>
-        <input type="range" id="wind" min="0" max="60" style="width:100%" oninput="windv.textContent=this.value" onchange="sky()">
-        <div class="row">
-          <label>Capacity <input type="number" id="cap" style="width:72px" onchange="api('/api/sky',{community:C,capacityNow:+cap.value})"></label>
-          <span id="skyMode"></span>
-        </div>
-        <div class="row"><input type="text" id="skynote" placeholder="Note to residents" onchange="api('/api/sky',{community:C,note:skynote.value})"></div>
-        <p class="meta">Wind over 25 km/h limits access; over 40 closes it. Moving the slider overrides the live feed until you go back to it.</p>
-      </div>
-      <div class="group">
-        <h4>Notices · shown on Home</h4>
-        <div class="row"><input type="text" id="ntitle" placeholder="Title" data-keep></div>
-        <div class="row"><input type="text" id="nbody" placeholder="Message" data-keep></div>
-        <div class="row"><button class="b p" onclick="sendNotice()">Send notice</button></div>
-        <div id="notices" style="margin-top:12px"></div>
-      </div>
-    </div>
-    <div class="pane" id="pane-ledger">
-      <div class="group"><h4>Queries from the resident</h4><div id="queries"></div></div>
-      <div class="group"><h4>Promise Ledger · <span id="ledgerName"></span></h4><div id="ledger"></div></div>
-    </div>
-    <div class="pane" id="pane-team">
-      <div class="group">
-        <h4>People photos</h4>
-        <p class="meta" style="margin-top:0">Upload real photographs supplied by the client only. Until a photo is added, the app shows initials.</p>
-        <div id="team"></div>
-      </div>
-    </div>
-  </section>
+    </section>
+  </aside>
 </main>
+
+<main class="page" id="v-bookings" hidden><div class="in">
+  <h1>Bookings</h1><p class="lead">Made from the resident's messages. Confirmed bookings show in her plans.</p>
+  <div class="block"><div class="hd"><h3>All bookings</h3><button class="t" onclick="openForm('booking')">New booking</button></div><div id="bookings"></div></div>
+</div></main>
+
+<main class="page" id="v-sky" hidden><div class="in">
+  <h1 id="skyTitle">Sky Island</h1><p class="lead">What residents see on Home, live from the weather feed unless you override it here.</p>
+  <div class="block"><div class="hd"><h3>Now</h3><span class="meta" id="skyMode"></span></div><div id="skyLive"></div></div>
+  <div class="block"><div class="hd"><h3>Override</h3><span class="meta">Wind <b id="windv"></b> km/h · <span id="skystatus"></span></span></div>
+    <input type="range" id="wind" min="0" max="60" oninput="windv.textContent=this.value" onchange="sky()" style="margin-top:16px">
+    <div class="fields">
+      <label class="f" style="max-width:120px">People there now<input type="number" id="cap" onchange="api('/api/sky',{community:C,capacityNow:+cap.value})"></label>
+      <label class="f">Note to residents<input type="text" id="skynote" onchange="api('/api/sky',{community:C,note:skynote.value})"></label>
+    </div>
+    <p class="meta" style="font-size:12px;margin-top:14px">Over 25 km/h the outer decks close; over 40 it closes.</p>
+  </div>
+  <div class="block"><div class="hd"><h3>Notices</h3><span class="meta">Shown on Home</span></div>
+    <div class="fields"><label class="f">Title<input type="text" id="ntitle" data-keep></label><label class="f" style="flex:2">Message<input type="text" id="nbody" data-keep></label></div>
+    <div class="actions"><button class="p" onclick="sendNotice()">Send notice</button></div>
+    <div id="notices" style="margin-top:18px"></div>
+  </div>
+</div></main>
+
+<main class="page" id="v-ledger" hidden><div class="in">
+  <h1>Promise Ledger</h1><p class="lead" id="ledgerLead"></p>
+  <div class="block"><div class="hd"><h3>Questions from the resident</h3></div><div id="queries"></div></div>
+  <div class="block"><div class="hd"><h3>Promises</h3></div><div id="ledger"></div></div>
+</div></main>
+
+<main class="page" id="v-team" hidden><div class="in">
+  <h1>Team</h1><p class="lead">Add a photo for each person; until then we show initials.</p>
+  <div class="block"><div class="hd"><h3>People</h3></div><div id="team"></div></div>
+  <div class="block"><div class="hd"><h3>Demo</h3><span class="meta" id="phoneAddr"></span></div>
+    <div class="row"><div class="grow"><div class="nm">Reset the demo</div><div class="meta" style="font-size:12px">Messages, requests, bookings, invites and questions go back to the samples. Photos are kept.</div></div>
+    <button class="t" onclick="if(confirm('Reset the demo? Messages, requests, bookings, invites and questions go back to the samples. Photos are kept.')) api('/api/reset',{})">Reset</button></div></div>
+</div></main>
+
 <input type="file" id="filePick" accept="image/jpeg,image/png,image/webp" hidden>
 <div class="lightbox" id="lightbox" onclick="this.classList.remove('on')"><img id="lightImg" alt=""></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
-let C = 'iris', V = -1, S = null, TAB = 'gate', lastChatLen = {}, pendingUpload = null, formMsg = null;
+let FRESH = false, C = 'iris', V = -1, S = null, VIEW = 'requests', SEL = null, FORM = null, formMsg = null, pendingUpload = null, ETA = 15, CHANGE_TECH = false, lastChat = {};
 const QUICK = {
-  iris: ["Of course, Ananya. Consider it done.", "I've booked it and added it to your plans.", "I'll have someone there shortly."],
+  iris: ["Of course, Ananya. Consider it done.", "I've booked it and added it to your plans.", "Someone will be with you shortly."],
   wave: ["Sure, we're on it.", "Booked. You'll see it on Home.", "The team is on the way."]
 };
 const SERVICE_CATS = ["Car care", "Concierge", "Housekeeping"], REPAIR_CATS = ["Electrical", "Plumbing", "HVAC", "Carpentry"];
-const TECH_FOR = {Electrical:'ravi', Plumbing:'suresh', HVAC:'imran', Carpentry:'joseph', 'Car care':'valet', Concierge:'valet', Housekeeping:'valet'};
+const OPEN = ['raised', 'assigned', 'on_way', 'arrived'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const time = ts => new Date(ts*1000).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+const time = ts => new Date(ts * 1000).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
 const W = () => S.worlds[C];
+const techs = () => S.people.filter(p => p.kind === 'technician');
+const mgr = () => W().people.manager;
+const first = () => W().profile.resident.firstName;
 
 // ---------- network
 async function api(path, body) {
@@ -263,8 +312,8 @@ async function api(path, body) {
     const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {})});
     const j = await r.json();
     if (!r.ok || !j.ok) { toast(j.error || ('Error ' + r.status), true); return null; }
-    poll(); return j;
-  } catch (e) { toast('Server not reachable', true); return null; }
+    await poll(); return j;
+  } catch (e) { toast('The console server is not reachable', true); return null; }
 }
 async function upload(path, file, fields) {
   const fd = new FormData(); fd.append('file', file, file.name);
@@ -283,311 +332,394 @@ document.getElementById('filePick').addEventListener('change', async e => {
   if (a.type === 'person') { if (await upload(`/api/people/${a.id}/photo`, file)) toast('Photo saved'); }
   if (a.type === 'complete') {
     const note = (document.querySelector(`[data-k="note-${a.id}"]`) || {}).value || '';
-    if (await upload(`/api/tickets/${a.id}/complete`, file, {note})) toast('Marked fixed with photo');
+    if (await upload(`/api/tickets/${a.id}/complete`, file, {note})) toast('Marked done, with the photo');
   }
 });
 function zoom(url) { lightImg.src = url; lightbox.classList.add('on'); }
 
-// ---------- header and tabs
-document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
-  C = b.dataset.c; document.body.dataset.c = C;
-  document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
-  closeForms(); V = -1; render();
+// ---------- header
+document.querySelectorAll('#worlds button').forEach(b => b.onclick = () => {
+  C = b.dataset.c; document.body.dataset.c = C; SEL = null; FORM = null; CHANGE_TECH = false;
+  document.querySelectorAll('#worlds button').forEach(x => x.classList.toggle('on', x === b));
+  V = -1; render();
 });
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
-  TAB = b.dataset.t;
-  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + TAB));
-});
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => showView(b.dataset.v));
+function showView(v) {
+  VIEW = v;
+  document.querySelectorAll('#views button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+  document.querySelectorAll('main').forEach(m => m.hidden = m.id !== 'v-' + v);
+  render();
+}
 function setDemoSla(v) { api('/api/sla-demo', {minutes: v ? +v : null}); }
 
-// ---------- chat and creating bookings / service requests
-function sendReply(e) { e.preventDefault(); const t = document.getElementById('reply'); if (!t.value.trim()) return; api('/api/chat', {community:C, from:'manager', text:t.value}); t.value=''; }
-function fmtLocal(d) { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
-function tomorrowAt(h, m) { const d = new Date(); d.setDate(d.getDate()+1); d.setHours(h, m||0, 0, 0); return d; }
-function nextSunrise() {
-  const s = W().sky.sunriseTs; if (s) { const d = new Date(s*1000); d.setMinutes(Math.floor(d.getMinutes()/5)*5, 0, 0); return d; }
-  return tomorrowAt(6, 15);
-}
-function bookingPresets() {
-  const park = (W().profile.vehicles[0] || {}).parking || '';
-  return C === 'iris'
-    ? [{label:'Sky Island · sunrise', title:'Sky Island · sunrise for two', place:'Sky Island · East deck', when:nextSunrise(), guests:2, icon:'sun.horizon'}]
-    : [{label:'Rooftop pool', title:'Rooftop pool · 2 guests', place:'Clubhouse rooftop', when:tomorrowAt(7,0), guests:2, icon:'figure.pool.swim'}];
-}
-function servicePresets() {
-  const park = (W().profile.vehicles[0] || {}).parking || '';
-  return [{label:'Car wash', title:'Car wash', kind:'service', cat:'Car care', place:park, when:tomorrowAt(7,0), tech:'valet'}];
-}
-let bkIcon = 'sparkles';
-function applyBooking(p) { bkTitle.value = p.title || ''; bkPlace.value = p.place || ''; bkWhen.value = p.when ? fmtLocal(p.when) : ''; bkGuests.value = p.guests || ''; bkIcon = p.icon || 'sparkles'; }
-function applyService(p) {
-  svTitle.value = p.title || ''; svKind.value = p.kind || 'service'; svKindChanged(p.cat); svPlace.value = p.place || '';
-  svWhen.value = p.when ? fmtLocal(p.when) : ''; svTech.value = p.tech || TECH_FOR[svCat.value] || ''; svNote.value = p.note || '';
-}
-function svKindChanged(cat) {
-  const cats = svKind.value === 'repair' ? REPAIR_CATS : SERVICE_CATS;
-  svCat.innerHTML = cats.map(c => `<option>${c}</option>`).join(''); if (cat && cats.includes(cat)) svCat.value = cat;
-  svCat.onchange = () => { svTech.value = TECH_FOR[svCat.value] || svTech.value; };
-  svTech.value = TECH_FOR[svCat.value] || svTech.value;
-}
-function openForm(kind, msg) {
-  formMsg = msg || null; closeForms(true);
-  const from = msg ? `from “${msg.text.length > 48 ? msg.text.slice(0, 48) + '…' : msg.text}”` : '';
-  if (kind === 'booking') {
-    bookingForm.hidden = false; bkFrom.textContent = from;
-    const ps = bookingPresets(); bkPresets.innerHTML = ps.map((p, i) => `<button class="b chip" onclick="applyBooking(bookingPresets()[${i}])">${esc(p.label)}</button>`).join(' ');
-    const t = (msg && msg.text || '').toLowerCase();
-    applyBooking(!msg || /sky|sunrise|rooftop|pool/.test(t) ? ps[0] : {title: msg.text.slice(0, 80), when: tomorrowAt(10, 0)});
-  } else {
-    serviceForm.hidden = false; svFrom.textContent = from;
-    svTech.innerHTML = S.people.filter(p => p.kind === 'technician').map(p => `<option value="${p.id}">${esc(p.name)} · ${esc(p.role)}</option>`).join('');
-    const ps = servicePresets(); svPresets.innerHTML = ps.map((p, i) => `<button class="b chip" onclick="applyService(servicePresets()[${i}])">${esc(p.label)}</button>`).join(' ');
-    const t = (msg && msg.text || '').toLowerCase();
-    applyService(!msg || /car|wash/.test(t) ? ps[0] : {title: msg.text.slice(0, 80), kind:'service', cat:'Concierge', when: tomorrowAt(10, 0)});
-  }
-}
-function closeForms(keepMsg) { bookingForm.hidden = true; serviceForm.hidden = true; if (!keepMsg) formMsg = null; }
-async function createBooking() {
-  const when = bkWhen.value ? new Date(bkWhen.value).getTime()/1000 : null;
-  const j = await api('/api/bookings', {community:C, title:bkTitle.value, place:bkPlace.value, startTs:when, guests:bkGuests.value ? +bkGuests.value : null,
-    icon:bkIcon, status:bkStatus.value, messageId: formMsg && formMsg.id});
-  if (j) { closeForms(); toast('Booking created and confirmed in chat'); }
-}
-async function createService() {
-  const when = svWhen.value ? new Date(svWhen.value).getTime()/1000 : null;
-  const j = await api('/api/tickets', {community:C, kind:svKind.value, source:'chat', title:svTitle.value, category:svCat.value, location:svPlace.value,
-    scheduledTs:when, techId:svTech.value || null, note:svNote.value, messageId: formMsg && formMsg.id});
-  if (j) { closeForms(); toast('Request created and confirmed in chat'); }
-}
-
-// ---------- tickets
+// ---------- helpers
 function avatar(p, lg) {
   if (!p) return '';
-  return p.photoUrl ? `<img class="av ${lg?'lg':''}" src="${esc(p.photoUrl)}" alt="">` : `<span class="av ${lg?'lg':''}">${esc(p.initials || '?')}</span>`;
+  return p.photoUrl ? `<img class="av ${lg ? 'lg' : ''}" src="${esc(p.photoUrl)}" alt="">` : `<span class="av ${lg ? 'lg' : ''}" aria-hidden="true">${esc(p.initials || '?')}</span>`;
 }
-function thumb(url, label) { return `<div class="thumb" onclick="zoom('${esc(url)}')"><img src="${esc(url)}" alt="">${esc(label)}</div>`; }
-function ticketHTML(t) {
-  const open = ['raised','assigned','on_way','arrived'].includes(t.status);
-  const src = t.source === '3d' ? '3D home' : t.source === 'chat' ? 'chat' : t.source;
-  let h = `<div class="card ${t.escalated && open ? 'esc' : ''} ${open ? '' : 'closed'}">
-    <div class="row" style="justify-content:space-between"><h3>${esc(t.title)}</h3>
-      <span class="row" style="gap:6px"><span class="pill ${t.kind}">${t.kind === 'repair' ? 'Repair' : 'Service'}</span><span class="pill st-${t.status}">${esc(t.statusLabel)}</span></span></div>
-    <div class="meta">${esc(t.location)} · ${esc(t.category)} · from ${esc(src)} · ${time(t.createdTs)}${t.when ? ' · for ' + esc(t.when) : ''}</div>`;
-  if (t.fixture) h += `<div class="meta">Fixture: ${esc(t.fixture.label)}${t.fixture.room ? ' · ' + esc(t.fixture.room) : ''}</div>`;
-  if (t.note) h += `<div class="meta">“${esc(t.note)}”</div>`;
-  const th = [t.photoUrl && thumb(t.photoUrl, 'Resident photo'), t.completion && t.completion.photoUrl && thumb(t.completion.photoUrl, 'Completion')].filter(Boolean);
-  if (th.length) h += `<div class="thumbs">${th.join('')}</div>`;
-  if (t.technician) h += `<div class="who">${avatar(t.technician)}<div><b>${esc(t.technician.name)}</b> <span class="meta">· ${esc(t.technician.role || '')}</span>
-      ${t.etaTs && ['assigned','on_way'].includes(t.status) ? `<div class="meta eta" data-eta="${t.etaTs}"></div>` : ''}</div></div>`;
-  if (open) h += `<div class="sla" data-due="${t.slaDueTs}" data-span="${t.slaDueTs - t.createdTs}"></div>`;
-  else if (t.slaState) h += `<div class="sla">SLA ${t.slaState === 'met' ? 'met' : 'missed'}</div>`;
-  if (t.escalation) h += `<div class="banner bad">Escalated to ${esc(t.escalatedTo)} · ${time(t.escalation.ts)} · ${esc(t.escalation.reason)}</div>`;
-  if (t.completion && t.status !== 'assigned') h += `<div class="meta" style="margin-top:6px">${t.kind === 'service' ? 'Done' : 'Fixed'} by ${esc(t.completion.by || 'the team')} at ${time(t.completion.ts)}${t.completion.photoUrl ? ' · photo recorded' : ' · no photo'}${t.completion.note ? ' · “' + esc(t.completion.note) + '”' : ''}</div>`;
-  if (t.status === 'done' && t.kind === 'repair') h += `<div class="banner warn">${t.confirmation ? 'Resident confirmed it is fixed · waiting for a rating' : 'Waiting for the resident to confirm and rate'}</div>`;
-  if (t.reopenCount && open) h += `<div class="banner warn">Reopened by the resident: not fixed${t.reopenCount > 1 ? ' (' + t.reopenCount + '×)' : ''}</div>`;
-  if (t.status === 'rated') h += `<div class="banner good">Resident confirmed fixed · ${'★'.repeat(t.rating)}${'☆'.repeat(5 - t.rating)}${t.ratingComment ? ' · “' + esc(t.ratingComment) + '”' : ''}</div>`;
+function dur(s) { s = Math.abs(Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}h ${String(m).padStart(2, '0')}m` : m ? `${m}m ${String(x).padStart(2, '0')}s` : `${x}s`; }
+function placeOf(t) {
+  const room = t.room ? t.room.name : (t.fixture && t.fixture.room) || '';
+  const what = t.surface ? t.surface : (t.fixture && t.fixture.label ? t.fixture.label.toLowerCase() : '');
+  return [room, what].filter(Boolean).join(' · ') || t.location || '';
+}
+function sourceOf(t) { return t.source === '3d' ? 'Reported in the 3D home' : t.source === 'plan' ? 'Reported on the floor plan' : t.source === 'chat' ? 'From her messages' : ''; }
+function roomOf(t) {
+  const room = t.room ? t.room.name : (t.fixture && t.fixture.room) || '';
+  const what = t.surface ? t.surface : (t.fixture && t.fixture.label ? t.fixture.label.toLowerCase() : '');
+  return [room, what].filter(Boolean).join(' · ');
+}
+function isOpen(t) { return OPEN.includes(t.status); }
+function waiting(t) { return ['raised', 'assigned', 'on_way'].includes(t.status); }
+function rank(t) { return waiting(t) ? 0 : t.status === 'arrived' ? 1 : t.status === 'done' ? 2 : 3; }
+function sorted(list) {
+  return [...list].sort((a, b) => rank(a) - rank(b) || (b.escalationLevel - a.escalationLevel) || (rank(a) === 0 ? a.slaDueTs - b.slaDueTs : b.createdTs - a.createdTs));
+}
+function escText(t) {
+  const e = t.escalation; if (!e) return '';
+  return `Escalated to ${e.to.name.split(' ')[0] === 'Wave' ? e.to.name : e.to.name.split(' ')[0]}`;
+}
 
-  // actions
-  if (t.status === 'raised') {
-    const techs = S.people.filter(p => p.kind === 'technician');
-    const def = TECH_FOR[t.category] || 'ravi';
-    h += `<div class="row" style="margin-top:8px">
-      <select data-k="tech-${t.id}">${techs.map(p => `<option value="${p.id}" ${p.id === def ? 'selected' : ''}>${esc(p.name)} · ${esc(p.role)}</option>`).join('')}</select>
-      <label class="meta">ETA <input type="number" data-k="eta-${t.id}" value="12" style="width:60px"> min</label>
-      <button class="b p" onclick="assign('${t.id}')">Assign</button></div>`;
-  } else if (open) {
-    const next = {assigned:[['on_way','On the way'],['arrived','Arrived']], on_way:[['arrived','Arrived']], arrived:[]}[t.status] || [];
-    h += `<div class="row" style="margin-top:8px">${next.map(([s, l]) => `<button class="b" onclick="api('/api/tickets/${t.id}',{status:'${s}'})">${l}</button>`).join('')}
-      ${t.kind === 'repair'
-        ? `<button class="b p" onclick="pickFile({type:'complete', id:'${t.id}'})">Mark fixed with photo…</button><button class="b q" onclick="completeNoPhoto('${t.id}')">without photo</button>`
-        : `<button class="b p" onclick="completeNoPhoto('${t.id}')">Mark done</button>`}</div>`;
-    if (t.kind === 'repair') h += `<div class="row"><input type="text" data-k="note-${t.id}" placeholder="Completion note (optional)"></div>`;
+// ---------- queue
+function queueHTML(w) {
+  const ts = sorted(w.tickets);
+  const open = ts.filter(isOpen), closed = ts.filter(t => !isOpen(t));
+  const li = t => {
+    const tech = t.technician ? t.technician.name : 'Not assigned';
+    const late = t.escalated && waiting(t);
+    const st = t.status === 'done' && t.kind === 'repair' && !t.confirmation ? 'Done, to confirm' : t.statusLabel;
+    return `<li class="${t.id === SEL ? 'sel' : ''} ${isOpen(t) ? '' : 'closed'}" onclick="select('${t.id}')" tabindex="0" onkeydown="if(event.key==='Enter')select('${t.id}')">
+      <div class="l1"><span class="ttl">${esc(t.title)}</span><span class="st">${esc(st)}</span></div>
+      <div class="l2">${esc(placeOf(t))} · ${late ? `<span class="late">${esc(escText(t))}</span>` : esc(tech)}</div>
+      ${waiting(t) ? `<div class="l3"><span class="bar" data-due="${t.slaDueTs}" data-span="${t.slaDueTs - t.createdTs}"><i></i></span><span class="left" data-left="${t.slaDueTs}"></span></div>` : ''}
+    </li>`;
+  };
+  let h = open.length ? open.map(li).join('') : `<div class="empty">Nothing open. Requests from the app and from ${esc(first())}'s messages land here.</div>`;
+  if (closed.length) h += `<div class="qsub">Done</div>` + closed.slice(0, 12).map(li).join('');
+  return h;
+}
+
+// ---------- selected ticket
+function select(id) { SEL = id; FORM = null; CHANGE_TECH = false; FRESH = true; render(); }
+function detailHTML(w) {
+  if (FORM) return formHTML();
+  const t = w.tickets.find(x => x.id === SEL);
+  if (!t) return `<div class="nothing"><h1>All quiet</h1><p>Pick a request on the left, or make one from a message.</p></div>`;
+  const tech = t.technician;
+  let h = `<h1>${esc(t.title)}</h1>
+    <div class="sub">${[roomOf(t), (t.resident && t.resident.home) || W().profile.home.label, t.category, sourceOf(t), time(t.createdTs)].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
+
+  // escalation
+  if (t.escalated) {
+    const e = t.escalation, lv2 = e.level >= 2;
+    const earlier = (t.escalations || []).filter(x => x.level < e.level).map(x => `${esc(x.to.name)} at ${time(x.ts)}`);
+    const still = waiting(t);
+    h += `<div class="escal" role="status"><h3>${still ? 'Escalated' : 'Was escalated'} to ${esc(e.to.name)}, ${esc(e.to.role)}</h3>
+      <p>${time(e.ts)}. ${lv2 ? 'Still nobody on site after the first escalation.' : 'The response time passed before anyone arrived.'}${earlier.length ? ' Told first: ' + earlier.join(', ') + '.' : ''}
+      ${e.next ? ` ${esc(e.next.to.name)}, ${esc(e.next.to.role)}, is told at ${time(e.next.ts)} if nobody arrives.` : ''}</p></div>`;
   }
-  if (open) h += `<div class="row" style="margin-top:8px"><span class="meta">Demo SLA</span>
-      <button class="b sm" onclick="api('/api/tickets/${t.id}/sla',{minutes:2})">Due in 2 min</button>
-      <button class="b sm" onclick="api('/api/tickets/${t.id}/sla',{expireNow:true})">Expire now</button></div>`;
-  h += `<details class="tl" data-k="tl-${t.id}"><summary>Timeline (${t.timeline.length})</summary><ol>${t.timeline.map(e => `<li>${time(e.ts)} · ${esc(e.label)}${e.by ? ' · ' + esc(e.by) : ''}</li>`).join('')}</ol></details>`;
-  return h + '</div>';
+
+  // response time
+  if (waiting(t)) {
+    const late = t.slaDueTs <= Date.now() / 1000, what = t.status === 'raised' ? 'to respond' : 'to arrive';
+    h += `<div class="slaline"><span class="big ${late ? 'late' : ''}" data-dur="${t.slaDueTs}"></span><span class="meta">${late ? `over the time ${what} · was due ${time(t.slaDueTs)}` : `left ${what} · due ${time(t.slaDueTs)}`}</span></div>
+      <div class="slabar"><span class="bar" data-due="${t.slaDueTs}" data-span="${t.slaDueTs - t.createdTs}" style="display:block"><i></i></span></div>`;
+  } else if (t.slaState === 'met' || t.slaState === 'missed') {
+    h += `<div class="state">${t.slaState === 'met' ? 'Responded in time' : 'Responded late'}, at ${time(t.respondedTs)}. It was due at ${time(t.slaDueTs)}.</div>`;
+  }
+
+  // progress
+  h += `<div class="steps">${t.stages.map(s => `<div class="${s.reached ? (s.id === t.stage ? 'now' : 'done') : ''}">${esc(s.label)}</div>`).join('')}</div>`;
+  if (isOpen(t)) {
+    const nextBtn = {assigned:['on_way', 'On the way'], on_way:['arrived', 'Arrived']}[t.status];
+    h += `<div class="actions">`;
+    if (t.status === 'raised') h += `<span class="meta">Assign a technician below to start.</span>`;
+    if (nextBtn) h += `<button class="p" onclick="advance('${t.id}')">${nextBtn[1]}</button>`;
+    if (t.status !== 'raised') {
+      h += `<button class="${t.status === 'arrived' ? 'p' : 'o'}" onclick="completeNoPhoto('${t.id}')">Done</button>`;
+      if (t.kind === 'repair') h += `<button class="t quiet" onclick="pickFile({type:'complete', id:'${t.id}'})">Add photo</button>
+           <input class="note" type="text" data-k="note-${t.id}" placeholder="What was done (optional)">`;
+    }
+    h += `</div>`;
+  }
+  if (t.reopenCount && isOpen(t)) h += `<div class="state">${esc(first())} said it is not fixed${t.reopenCount > 1 ? ` (${t.reopenCount} times)` : ''}. It is back with ${esc(tech ? tech.name : 'the team')}.</div>`;
+  if (t.status === 'done' && t.kind === 'repair') h += `<div class="state">${t.confirmation ? `${esc(first())} confirmed it is fixed. Waiting for her rating.` : `Waiting for ${esc(first())} to confirm it is fixed.`}</div>`;
+  if (t.status === 'rated') h += `<div class="state"><b>${esc(first())} confirmed it is fixed</b> and rated it ${t.rating} of 5${t.ratingComment ? `: “${esc(t.ratingComment)}”` : '.'}</div>`;
+  if (t.completion && !isOpen(t)) h += `<div class="state">Done by ${esc(t.completion.by || 'the team')} at ${time(t.completion.ts)}${t.completion.note ? `: “${esc(t.completion.note)}”` : '.'}</div>`;
+
+  // technician
+  h += `<div class="block"><div class="hd"><h3>Technician</h3>${tech && !CHANGE_TECH ? (isOpen(t) ? `<button class="t quiet" onclick="CHANGE_TECH=true;render()">Change</button>` : '')
+      : `<span class="meta">Arriving in <select data-k="eta" onchange="ETA=+this.value">${[10, 15, 20, 30, 45].map(n => `<option value="${n}" ${n === ETA ? 'selected' : ''}>${n} min</option>`).join('')}</select></span>`}</div>`;
+  if (tech && !CHANGE_TECH) {
+    h += `<div class="row">${avatar(tech, true)}<div class="grow"><div class="nm">${esc(tech.name)}</div><div class="meta" style="font-size:12px">${esc(tech.trade || tech.role || '')}</div></div>
+      <div class="rt">${esc(tech.phone || '')}${t.etaTs && ['assigned', 'on_way'].includes(t.status) ? `<div data-eta="${t.etaTs}"></div>` : ''}</div></div>`;
+  } else if (isOpen(t)) {
+    const fits = p => (p.categories || []).includes(t.category);
+    const row = p => `<div class="row ${fits(p) ? '' : 'dim'}">${avatar(p)}<div class="grow"><div class="nm">${esc(p.name)}</div><div class="meta" style="font-size:12px">${esc(p.trade || p.role)}${p.phone ? ' · ' + esc(p.phone) : ''}</div></div>
+        <button class="${fits(p) ? 't' : 't quiet'}" onclick="assign('${t.id}','${p.id}')">Assign</button></div>`;
+    const sug = techs().filter(fits), rest = techs().filter(p => !fits(p));
+    if (sug.length) h += `<div class="sublabel">Suggested</div>` + sug.map(row).join('');
+    if (rest.length) h += `<div class="sublabel">Other trades</div>` + rest.map(row).join('');
+  } else {
+    h += `<div class="row dim"><div class="grow nm">No technician was assigned.</div></div>`;
+  }
+  h += `</div>`;
+
+  // her words and photos
+  const thumbs = [t.photoUrl && [t.photoUrl, `${first()}'s photo`], t.completion && t.completion.photoUrl && [t.completion.photoUrl, 'After']].filter(Boolean);
+  if (t.note || thumbs.length) {
+    h += `<div class="block"><div class="hd"><h3>From ${esc(first())}</h3></div>`;
+    if (t.note) h += `<p class="quote">“${esc(t.note)}”</p>`;
+    if (thumbs.length) h += `<div class="thumbs">${thumbs.map(([u, l]) => `<figure onclick="zoom('${esc(u)}')"><img src="${esc(u)}" alt="${esc(l)}"><figcaption>${esc(l)}</figcaption></figure>`).join('')}</div>`;
+    h += `</div>`;
+  }
+
+  // timeline
+  h += `<div class="block"><div class="hd"><h3>Timeline</h3></div><ol class="tl">${[...t.timeline].reverse().map(e => `<li class="${e.status === 'escalated' ? 'esc' : ''}"><span class="tm">${time(e.ts)}</span><span>${esc(e.label)}</span><span class="by">${esc(e.by || '')}</span></li>`).join('')}</ol></div>`;
+  if (waiting(t)) h += `<div class="demo">Demo<button class="t quiet" onclick="api('/api/tickets/${t.id}/sla',{minutes:3})">Due in 3 min</button>
+      <button class="t quiet" onclick="api('/api/tickets/${t.id}/sla',{expireNow:true})">${t.escalated && t.escalation.next ? 'Escalate further now' : 'Miss the response time now'}</button></div>`;
+  return h;
 }
-function assign(id) {
-  const techId = document.querySelector(`[data-k="tech-${id}"]`).value, eta = +document.querySelector(`[data-k="eta-${id}"]`).value;
-  api(`/api/tickets/${id}/assign`, {techId, etaMinutes: eta});
-}
+function assign(id, techId) { CHANGE_TECH = false; api(`/api/tickets/${id}/assign`, {techId, etaMinutes: ETA}); }
+function advance(id) { api(`/api/tickets/${id}/advance`, {}); }
 function completeNoPhoto(id) { const n = document.querySelector(`[data-k="note-${id}"]`); api(`/api/tickets/${id}/complete`, {note: n ? n.value : ''}); }
-function bookingHTML(b) {
-  return `<div class="card ${b.status === 'cancelled' ? 'closed' : ''}">
-    <div class="row" style="justify-content:space-between"><h3>${esc(b.title)}</h3><span class="pill st-${b.status}">${esc(b.status.charAt(0).toUpperCase() + b.status.slice(1))}</span></div>
-    <div class="meta">${esc(b.when || 'No time set')}${b.place ? ' · ' + esc(b.place) : ''}${b.guests ? ' · ' + b.guests + ' guests' : ''}</div>
-    <div class="row" style="margin-top:8px">${b.status === 'requested' ? `<button class="b sm p" onclick="api('/api/bookings/${b.id}',{status:'confirmed'})">Confirm</button>` : ''}
-      ${b.status !== 'cancelled' ? `<button class="b sm" onclick="api('/api/bookings/${b.id}',{status:'cancelled'})">Cancel</button>` : ''}</div></div>`;
+
+// ---------- new booking / request forms (from a message or blank)
+function fmtLocal(d) { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+function tomorrowAt(h, m) { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(h, m || 0, 0, 0); return d; }
+function nextSunrise() { const s = W().sky.sunriseTs; if (s) { const d = new Date(s * 1000); d.setMinutes(Math.floor(d.getMinutes() / 5) * 5, 0, 0); return d; } return tomorrowAt(6, 15); }
+function openForm(kind, msg) {
+  formMsg = msg || null;
+  const t = (msg && msg.text || '').toLowerCase(), park = (W().profile.vehicles[0] || {}).parking || '';
+  if (kind === 'booking') {
+    const p = C === 'iris' ? {title:'Sky Island · sunrise for two', place:'Sky Island · East deck', when:nextSunrise(), guests:2, icon:'sun.horizon'}
+                           : {title:'Rooftop pool · 2 guests', place:'Clubhouse rooftop', when:tomorrowAt(7, 0), guests:2, icon:'figure.pool.swim'};
+    FORM = (!msg || /sky|sunrise|rooftop|pool/.test(t)) ? {kind, ...p} : {kind, title:msg.text.slice(0, 80), place:'', when:tomorrowAt(10, 0), guests:'', icon:'sparkles'};
+  } else {
+    FORM = (msg && /car|wash/.test(t)) ? {kind, title:'Car wash', sk:'service', cat:'Car care', place:park, when:tomorrowAt(7, 0), tech:'valet'}
+         : {kind, title: msg ? msg.text.slice(0, 80) : '', sk:'service', cat:'Concierge', place:'', when:null, tech:''};
+  }
+  FRESH = true;
+  if (VIEW !== 'requests' && kind === 'service') showView('requests');
+  if (kind === 'booking' && VIEW !== 'requests' && VIEW !== 'bookings') showView('requests');
+  render();
+}
+function formHTML() {
+  const f = FORM, from = formMsg ? `From “${formMsg.text.length > 70 ? formMsg.text.slice(0, 70) + '…' : formMsg.text}”` : '';
+  if (f.kind === 'booking') return `<h1>New booking</h1><div class="sub">${esc(from) || 'Confirmed in her messages when you create it.'}</div>
+    <div class="fields"><label class="f">What<input type="text" id="bkTitle" value="${esc(f.title)}"></label><label class="f">Where<input type="text" id="bkPlace" value="${esc(f.place)}"></label></div>
+    <div class="fields"><label class="f">When<input type="datetime-local" id="bkWhen" value="${f.when ? fmtLocal(f.when) : ''}"></label>
+      <label class="f" style="max-width:100px">Guests<input type="number" id="bkGuests" min="1" max="20" value="${esc(f.guests)}"></label>
+      <label class="f" style="max-width:160px">Status<select id="bkStatus" onchange="FORM.status=this.value"><option value="confirmed">Confirmed</option><option value="requested" ${f.status === 'requested' ? 'selected' : ''}>Requested</option></select></label></div>
+    <div class="actions"><button class="p" onclick="createBooking()">Create and confirm</button><button class="o" onclick="FORM=null;render()">Cancel</button></div>`;
+  const cats = f.sk === 'repair' ? REPAIR_CATS : SERVICE_CATS;
+  return `<h1>New request</h1><div class="sub">${esc(from) || 'It appears in her app with its status, and here in the queue.'}</div>
+    <div class="fields"><label class="f" style="flex:2">What<input type="text" id="svTitle" value="${esc(f.title)}"></label>
+      <label class="f">Kind<select id="svKind" onchange="FORM.title=svTitle.value;FORM.sk=this.value;FORM.cat=(this.value==='repair'?REPAIR_CATS:SERVICE_CATS)[0];render()"><option value="service" ${f.sk === 'service' ? 'selected' : ''}>Service</option><option value="repair" ${f.sk === 'repair' ? 'selected' : ''}>Repair</option></select></label>
+      <label class="f">Category<select id="svCat" onchange="FORM.cat=this.value">${cats.map(c => `<option ${c === f.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
+    <div class="fields"><label class="f">Where<input type="text" id="svPlace" value="${esc(f.place)}"></label><label class="f">When (optional)<input type="datetime-local" id="svWhen" value="${f.when ? fmtLocal(f.when) : ''}"></label></div>
+    <div class="fields"><label class="f">Technician<select id="svTech" onchange="FORM.tech=this.value"><option value="">Assign later</option>${techs().map(p => `<option value="${p.id}" ${p.id === f.tech ? 'selected' : ''}>${esc(p.name)} · ${esc(p.trade || p.role)}</option>`).join('')}</select></label>
+      <label class="f">Note<input type="text" id="svNote"></label></div>
+    <div class="actions"><button class="p" onclick="createService()">Create request</button><button class="o" onclick="FORM=null;render()">Cancel</button></div>`;
+}
+async function createBooking() {
+  const when = bkWhen.value ? new Date(bkWhen.value).getTime() / 1000 : null;
+  const j = await api('/api/bookings', {community:C, title:bkTitle.value, place:bkPlace.value, startTs:when, guests:bkGuests.value ? +bkGuests.value : null,
+    icon:FORM.icon || 'sparkles', status:bkStatus.value, messageId: formMsg && formMsg.id});
+  if (j) { FORM = null; formMsg = null; toast('Booking made and confirmed in her messages'); render(); }
+}
+async function createService() {
+  const when = svWhen.value ? new Date(svWhen.value).getTime() / 1000 : null;
+  const j = await api('/api/tickets', {community:C, kind:svKind.value, source:'chat', title:svTitle.value, category:svCat.value, location:svPlace.value,
+    scheduledTs:when, techId:svTech.value || null, note:svNote.value, messageId: formMsg && formMsg.id});
+  if (j) { FORM = null; formMsg = null; SEL = j.ticket.id; toast('Request created'); render(); }
+}
+async function makeRequest(id) {
+  const j = await api(`/api/chat/${id}/request`, {});
+  if (j) { SEL = j.ticket.id; FORM = null; toast(j.existing ? 'Already a request' : 'Request created. It is in her app now.'); render(); }
 }
 
 // ---------- guests
-function gateHTML(g) {
-  if (!g) return '<div class="empty">No guest at the gate.</div>';
-  const st = g.status === 'waiting' ? ['warn', 'Waiting for the resident to respond'] : g.status === 'approved' ? ['good', 'Let in by the resident · lift sent to the lobby'] : ['bad', 'Declined by the resident'];
-  return `<div class="row"><b style="font-size:16px">${esc(g.name)}</b>${g.inviteId ? '<span class="pill">Invited</span>' : '<span class="pill">Walk-in</span>'}</div>
-    <div class="meta">${esc(g.detail)}${g.windowLabel ? ' · expected ' + esc(g.windowLabel) : ''}</div>
-    <div class="banner ${st[0]}">${st[1]}${g.decidedTs ? ' · ' + time(g.decidedTs) : g.status === 'waiting' ? ' · <span data-since="' + g.ts + '"></span>' : ''}</div>`;
+function gateHTML(w) {
+  const g = w.guest, r = first();
+  let h = '';
+  if (g) {
+    const st = g.status === 'waiting' ? `<div class="gs">Waiting for ${esc(r)} · <span data-since="${g.ts}"></span></div>`
+      : g.status === 'approved' ? `<div class="gs ok">Let in by ${esc(decider(g))} at ${time(g.decidedTs)}. Lift sent to the lobby.</div>`
+      : `<div class="gs no">Declined by ${esc(decider(g))} at ${time(g.decidedTs)}.</div>`;
+    h += `<div class="guest"><div class="gname">${esc(g.name)}</div><div class="gd">${esc(g.detail)}</div>${st}
+      <div class="walk" style="margin-top:8px">${g.status === 'waiting'
+        ? `<button class="t quiet" onclick="gateDecide('approved')">Let in from the gate</button><button class="t quiet" onclick="gateDecide('declined')">Turn away</button>`
+        : `<button class="t quiet" onclick="api('/api/guest/clear',{community:C})">Clear</button>`}</div></div>`;
+  } else {
+    h += `<div class="guest"><div class="gd">Nobody at the gate.</div></div>`;
+  }
+  const exp = w.invites.filter(i => ['invited', 'expired', 'arrived'].includes(i.status) && !(g && g.inviteId === i.id && g.status === 'waiting'));
+  h += `<div class="sublabel">Expected</div>`;
+  h += exp.length ? exp.map(i => `<div class="row"><div class="grow"><div class="nm">${esc(i.name)}</div><div class="meta" style="font-size:12px">${esc(i.windowLabel)}${i.status === 'expired' ? ' · window passed' : ''} · <a href="${esc(i.link)}" target="_blank" rel="noopener">pass ${esc(i.codeDisplay)}</a></div></div>
+      <button class="t" onclick="api('/api/invites/${i.id}/arrive',{})">At the gate</button></div>`).join('')
+    : `<div class="row dim"><div class="grow meta" style="font-size:13px">No one expected. Invites ${esc(r)} sends appear here.</div></div>`;
+  const log = (w.gateLog || []).filter(x => !g || x.id !== g.id).slice(0, 4);
+  if (log.length) h += `<div class="sublabel">Earlier</div>` + log.map(x => `<div class="row"><div class="grow nm">${esc(x.name)}</div><div class="rt">${x.status === 'approved' ? 'Let in by ' + esc(decider(x)) : x.status === 'declined' ? 'Declined by ' + esc(decider(x)) : 'No answer'} · ${time(x.decidedTs || x.ts)}</div></div>`).join('');
+  h += `<div class="walk"><input type="text" id="gname" placeholder="Walk-in visitor's name" data-k="gname"><button class="t" onclick="walkIn()">At the gate</button></div>`;
+  return h;
 }
-function inviteHTML(i) {
-  const can = ['invited', 'expired', 'arrived'].includes(i.status);
-  const label = {invited:'Invited', arrived:'At the gate', approved:'Let in', declined:'Declined', cancelled:'Cancelled', expired:'Expired'}[i.status] || i.status;
-  return `<div class="card">
-    <div class="row" style="justify-content:space-between"><h3>${esc(i.name)}</h3><span class="pill st-${i.status}">${label}</span></div>
-    <div class="meta">${esc(i.windowLabel)} · host ${esc(i.host)} · pass <code>${esc(i.codeDisplay)}</code></div>
-    <div class="row" style="margin-top:8px">
-      <button class="b sm p" ${can ? '' : 'disabled'} onclick="api('/api/invites/${i.id}/arrive',{})">Simulate arrival</button>
-      <a class="meta" href="${esc(i.link)}" target="_blank" rel="noopener">Open guest pass</a>
-      <span class="meta" title="Link the guest received">${esc(i.url)}</span></div></div>`;
-}
+function decider(g) { return !g.decidedBy || g.decidedBy === 'resident' ? first() : g.decidedBy === 'gate' ? 'the gate' : g.decidedBy; }
+function gateDecide(d) { const g = W().guest; if (g) api('/api/guest/decision', {community:C, id:g.id, decision:d, by:'gate'}); }
+function walkIn() { const n = document.getElementById('gname'); api('/api/guest', {community:C, name:n.value || 'Visitor', detail:'Walk-in at Gate 2 · photo verified'}).then(j => { if (j) n.value = ''; }); }
 
-// ---------- sky, notices
+// ---------- concierge messages
+function chatHTML(w) {
+  const r = first(), m0 = mgr();
+  if (!w.chat.length) return `<div class="msg system">No messages yet. What ${esc(r)} writes to ${esc(m0.name)} appears here.</div>`;
+  return w.chat.slice(-60).map(m => {
+    if (m.from === 'system') return `<div class="msg system">${esc(m.text)} · ${time(m.ts)}</div>`;
+    const mine = m.from === 'manager';
+    let acts = '';
+    if (!mine) acts = m.requestTicketId
+      ? `<div class="acts"><button class="t quiet" onclick="select('${m.requestTicketId}')">Request made · open it</button></div>`
+      : `<div class="acts"><button class="t" onclick="makeRequest('${m.id}')">Make it a request</button><button class="t quiet" onclick="openForm('service', findMsg('${m.id}'))">Request with details</button><button class="t quiet" onclick="openForm('booking', findMsg('${m.id}'))">Booking</button></div>`;
+    return `<div class="msg ${m.from}"><div class="who"><span>${mine ? esc(m0.name) : esc(r)}</span><span>${time(m.ts)}</span></div><div class="tx">${esc(m.text)}</div>${acts}</div>`;
+  }).join('');
+}
+function findMsg(id) { return W().chat.find(m => m.id === id); }
+function sendReply(e) { e.preventDefault(); const t = document.getElementById('reply'); if (!t.value.trim()) return; api('/api/chat', {community:C, from:'manager', text:t.value}); t.value = ''; }
+
+// ---------- bookings, sky, ledger, team
+function bookingsHTML(w) {
+  if (!w.bookings.length) return `<div class="row dim"><div class="grow meta">No bookings yet.</div></div>`;
+  return [...w.bookings].reverse().map(b => `<div class="row ${b.status === 'cancelled' ? 'dim' : ''}"><div class="grow"><div class="nm">${esc(b.title)}</div>
+      <div class="meta" style="font-size:12px">${esc(b.when || 'No time set')}${b.place ? ' · ' + esc(b.place) : ''}${b.guests ? ' · ' + b.guests + ' guests' : ''}</div></div>
+      <span class="rt">${esc(b.status.charAt(0).toUpperCase() + b.status.slice(1))}</span>
+      ${b.status === 'requested' ? `<button class="t" onclick="api('/api/bookings/${b.id}',{status:'confirmed'})">Confirm</button>` : ''}
+      ${b.status !== 'cancelled' ? `<button class="t quiet" onclick="api('/api/bookings/${b.id}',{status:'cancelled'})">Cancel</button>` : ''}</div>`).join('');
+}
 function sky() {
   const w = +wind.value; windv.textContent = w;
   const status = w > 40 ? 'closed' : w > 25 ? 'caution' : 'open';
   const auto = {open:"Calm and clear.", caution:"Windy: the outer decks are closed, the inner garden is open.", closed:"Closed for high wind. We'll reopen as soon as it's safe."}[status];
   api('/api/sky', {community:C, windKmh:w, status, note:auto});
 }
-function skyLiveHTML(s) {
-  const src = s.mode === 'manual' ? 'Console override' : s.source === 'live' ? 'Live · Open-Meteo' : s.source === 'cached' ? 'Last live value (feed offline)' : 'Waiting for the live feed';
-  const f = s.feed || {};
-  return `<div class="row" style="align-items:baseline"><span class="big">${s.tempC}°</span><span>${esc(s.conditions || '')}</span>
-      <span class="pill st-${s.status === 'open' ? 'done' : s.status === 'caution' ? 'waiting' : 'raised'}" style="margin-left:auto">${esc(s.status)}</span></div>
-    <div class="kv"><span>Wind</span><b>${s.windKmh} km/h${s.gustKmh ? ' · gusts ' + s.gustKmh : ''}</b>
-      <span>AQI</span><b>${s.aqi}</b>
-      ${s.sunriseLabel ? `<span>Sunrise</span><b>${esc(s.sunriseLabel)}</b>` : ''}
-      <span>Shown to residents</span><b>${esc(s.note)}</b>
-      <span>Source</span><b>${src}${s.updatedTs ? ' · ' + time(s.updatedTs) : ''}${f.ok === false && f.error ? ' · feed error' : ''}</b></div>
-    <div class="row" style="margin-top:8px">${s.mode === 'manual' ? `<button class="b sm p" onclick="api('/api/sky',{community:C,mode:'live'})">Back to live feed</button>` : ''}
-      <button class="b sm" onclick="api('/api/sky/refresh',{})">Refresh feed now</button></div>`;
+function skyHTML(s) {
+  const src = s.mode === 'manual' ? 'Your override' : s.source === 'live' ? 'Live, from Open-Meteo' : s.source === 'cached' ? 'Last live value (feed offline)' : 'Waiting for the live feed';
+  return `<div class="row" style="align-items:baseline"><span class="bigtemp">${s.tempC}°</span><span class="grow meta">${esc(s.conditions || '')}</span><span class="rt">${esc(s.status.charAt(0).toUpperCase() + s.status.slice(1))}</span></div>
+    <div class="kv"><span>Wind</span><b>${s.windKmh} km/h${s.gustKmh ? ', gusts ' + s.gustKmh : ''}</b><span>Air quality</span><b>${s.aqi}</b>
+      ${s.sunriseLabel ? `<span>Sunrise</span><b>${esc(s.sunriseLabel)}</b>` : ''}<span>Residents see</span><b>${esc(s.note)}</b>
+      <span>Source</span><b>${src}${s.updatedTs ? ', ' + time(s.updatedTs) : ''}</b></div>
+    <div class="actions">${s.mode === 'manual' ? `<button class="p" onclick="api('/api/sky',{community:C,mode:'live'})">Back to the live feed</button>` : ''}<button class="o" onclick="api('/api/sky/refresh',{})">Refresh the feed</button></div>`;
 }
-function sendNotice() { if (!ntitle.value.trim()) return toast('Add a title', true); api('/api/notices', {community:C, title:ntitle.value, body:nbody.value}).then(j => { if (j) { ntitle.value = ''; nbody.value = ''; } }); }
-
-// ---------- ledger, team
+function sendNotice() { if (!ntitle.value.trim()) return toast('Add a title first', true); api('/api/notices', {community:C, title:ntitle.value, body:nbody.value}).then(j => { if (j) { ntitle.value = ''; nbody.value = ''; } }); }
 function queryHTML(q) {
-  const item = W().promises.find(p => p.id === q.promiseId) || {};
-  return `<div class="card ${q.status === 'answered' ? 'closed' : ''}">
-    <div class="row" style="justify-content:space-between"><h3>${esc(q.promiseTitle)}</h3><span class="pill st-${q.status}">${q.status === 'open' ? 'Open' : 'Answered'}</span></div>
-    <div class="meta">${esc(item.category || '')}${item.categoryLabel ? ' · ' + esc(item.categoryLabel) : ''} · asked ${time(q.ts)}</div>
-    <div style="margin-top:6px">“${esc(q.text)}”</div>
+  return `<div class="row" style="display:block"><div class="nm">${esc(q.promiseTitle)} <span class="meta" style="font-size:12px">· asked ${time(q.ts)}</span></div>
+    <p class="quote" style="font-size:19px;margin-top:6px">“${esc(q.text)}”</p>
     ${q.status === 'open'
-      ? `<div class="row" style="margin-top:8px"><textarea data-k="ans-${q.id}" placeholder="Answer as ${esc(W().people.manager.name)}…"></textarea></div>
-         <div class="row"><button class="b p sm" onclick="answer('${q.id}')">Send answer</button></div>`
-      : `<div class="banner good">${esc(q.answeredBy)} · ${time(q.answeredTs)}: ${esc(q.answer)}</div>`}</div>`;
+      ? `<textarea data-k="ans-${q.id}" placeholder="Answer as ${esc(mgr().name)}"></textarea><div class="actions" style="margin-top:10px"><button class="p" onclick="answer('${q.id}')">Send answer</button></div>`
+      : `<div class="state">${esc(q.answeredBy)}, ${time(q.answeredTs)}: ${esc(q.answer)}</div>`}</div>`;
 }
 function answer(id) { const t = document.querySelector(`[data-k="ans-${id}"]`); if (!t.value.trim()) return toast('Write an answer first', true); api(`/api/queries/${id}/answer`, {answer:t.value}); }
 function ledgerHTML(w) {
   return w.promiseCategories.map(cat => {
     const items = w.promises.filter(p => p.category === cat); if (!items.length) return '';
-    return `<div class="subhead">${esc(cat)} · ${esc(items[0].categoryLabel)}</div>` + items.map(p => `<div class="card">
-      <div class="row" style="justify-content:space-between"><h3>${esc(p.title)}</h3><span class="row" style="gap:6px">
-        ${p.queryState ? `<span class="pill st-${p.queryState}">Query ${p.queryState}</span>` : ''}<span class="pill st-delivered">Delivered</span></span></div>
-      <div class="meta">${esc(p.deliveredOn)} · signed off by ${esc(p.signedOffBy)}</div>
-      <div style="margin-top:6px">${p.evidence.map(e => `<a class="ev" href="${esc(e.type === 'certificate' ? e.pdfUrl || e.url : e.url)}" target="_blank" rel="noopener">${e.type === 'certificate' ? 'Certificate' : 'Photo'}: ${esc(e.title)}</a>`).join('')}</div></div>`).join('');
+    return `<div class="sublabel" style="margin-top:22px">${esc(items[0].categoryLabel)}</div>` + items.map(p => `<div class="row"><div class="grow"><div class="nm">${esc(p.title)}</div>
+      <div class="meta" style="font-size:12px">Signed off by ${esc(p.signedOffBy)} · ${p.evidence.map(e => `<a href="${esc(e.type === 'certificate' ? e.pdfUrl || e.url : e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>`).join(' · ')}</div></div>
+      <span class="rt">${p.openQueries ? 'Question open · ' : ''}${esc(p.deliveredOn)}</span></div>`).join('');
   }).join('');
 }
 function teamHTML() {
-  const order = ['manager', 'technician', 'supervisor'];
-  return [...S.people].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).map(p => `<div class="person">${avatar(p, true)}
-    <div class="grow"><b>${esc(p.name)}</b><div class="meta">${esc(p.role)}${p.kind === 'supervisor' ? ' · receives SLA escalations' : ''}</div></div>
-    <button class="b sm" onclick="pickFile({type:'person', id:'${p.id}'})">${p.photoUrl ? 'Replace photo' : 'Upload photo'}</button>
-    ${p.photoUrl ? `<button class="b sm q" onclick="api('/api/people/${p.id}',{photoUrl:null})">Remove</button>` : ''}</div>`).join('');
+  const order = ['manager', 'supervisor', 'technician'];
+  return [...S.people].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).map(p => `<div class="row">${avatar(p, true)}
+    <div class="grow"><div class="nm">${esc(p.name)}</div><div class="meta" style="font-size:12px">${esc(p.role)}${p.phone ? ' · ' + esc(p.phone) : ''}${p.kind === 'manager' ? ' · told first when a response time passes' : p.kind === 'supervisor' ? ' · told next, if nobody has arrived' : ''}</div></div>
+    <button class="t" onclick="pickFile({type:'person', id:'${p.id}'})">${p.photoUrl ? 'Replace photo' : 'Add photo'}</button>
+    ${p.photoUrl ? `<button class="t quiet" onclick="api('/api/people/${p.id}',{photoUrl:null})">Remove</button>` : ''}</div>`).join('');
 }
 
-// ---------- render (keeps typed text and open details across refreshes)
+// ---------- render (keeps typed text and focus across refreshes)
 function keep(root) {
   const st = {};
-  root.querySelectorAll('[data-k]').forEach(el => { st[el.dataset.k] = el.tagName === 'DETAILS' ? {open: el.open} : {v: el.value, f: el === document.activeElement, s: el.selectionStart}; });
+  root.querySelectorAll('[data-k], input[id], textarea[id], select[id]').forEach(el => { const k = el.dataset.k || el.id; st[k] = {v: el.value, f: el === document.activeElement, s: el.selectionStart}; });
   return st;
 }
 function restore(root, st) {
-  root.querySelectorAll('[data-k]').forEach(el => {
-    const s = st[el.dataset.k]; if (!s) return;
-    if (el.tagName === 'DETAILS') { el.open = s.open; return; }
-    el.value = s.v; if (s.f) { el.focus(); try { el.setSelectionRange(s.s, s.s); } catch (e) {} }
+  root.querySelectorAll('[data-k], input[id], textarea[id], select[id]').forEach(el => {
+    const s = st[el.dataset.k || el.id]; if (!s) return;
+    if (el.tagName !== 'SELECT') el.value = s.v;
+    if (s.f) { el.focus(); try { el.setSelectionRange(s.s, s.s); } catch (e) {} }
   });
 }
-function put(id, html) { const el = document.getElementById(id); const st = keep(el); el.innerHTML = html; restore(el, st); }
-
+function put(id, html, keepInputs = true) {
+  const el = document.getElementById(id); if (el._html === html) return;
+  const k = keepInputs && !FRESH, st = k ? keep(el) : {}; el.innerHTML = html; el._html = html; if (k) restore(el, st);
+}
 function render() {
   if (!S) return;
   const w = W(), prof = w.profile;
-  inboxTitle.textContent = `${C === 'iris' ? 'Residence Manager inbox' : 'Concierge desk inbox'} · ${w.people.manager.name} → ${prof.resident.name}, ${prof.home.code}`;
-  skyTitle.textContent = (C === 'iris' ? 'Sky Island' : 'Rooftop') + ' · live status';
-  ledgerName.textContent = prof.home.label;
-  document.getElementById('reply').placeholder = `Reply as ${C === 'iris' ? 'the Residence Manager' : 'the concierge desk'}…`;
+  brandSub.textContent = `${C === 'iris' ? 'IRIS' : 'Wave'} · Residence console`;
   demoSla.value = S.settings.demoSlaMinutes ? String(S.settings.demoSlaMinutes) : '';
   renderPhone();
+  const openN = w.tickets.filter(isOpen).length, escN = w.tickets.filter(t => t.escalated && waiting(t)).length;
+  const vb = document.querySelector('#views [data-v="requests"]'); vb.innerHTML = 'Requests' + (openN ? `<span class="n">${openN}</span>` : '');
+  const lb = document.querySelector('#views [data-v="ledger"]'), qn = w.queries.filter(q => q.status === 'open').length; lb.innerHTML = 'Promise Ledger' + (qn ? `<span class="n">${qn}</span>` : '');
 
-  // chat
-  const chat = document.getElementById('chat');
-  const atBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
-  chat.innerHTML = w.chat.length ? w.chat.map((m, i) => `<div class="msg ${m.from}">${esc(m.text)}
-      <small>${m.from === 'resident' ? esc(prof.resident.firstName) : m.from === 'manager' ? 'You' : ''} ${time(m.ts)}</small>
-      ${m.from === 'resident' ? `<div class="acts"><button onclick="openForm('booking', W().chat[${i}])">→ Booking</button><button onclick="openForm('service', W().chat[${i}])">→ Service request</button></div>` : ''}</div>`).join('')
-    : '<div class="empty">No messages yet. The resident\'s requests appear here live.</div>';
-  if (atBottom || (lastChatLen[C] || 0) !== w.chat.length) chat.scrollTop = chat.scrollHeight;
-  lastChatLen[C] = w.chat.length;
-  quick.innerHTML = QUICK[C].map(q => `<button class="b chip" onclick='api("/api/chat",{community:C,from:"manager",text:${JSON.stringify(q)}})'>${esc(q)}</button>`).join('');
-
-  // tickets
-  const rank = t => (['raised','assigned','on_way','arrived'].includes(t.status) ? 0 : t.status === 'done' ? 1 : 2);
-  const ts = [...w.tickets].sort((a, b) => rank(a) - rank(b) || (b.escalated - a.escalated) || b.createdTs - a.createdTs);
-  put('tickets', ts.length ? ts.map(ticketHTML).join('') : '<div class="empty">No requests. Requests from chat and the 3D home land here with their SLA.</div>');
-  const openN = w.tickets.filter(t => rank(t) === 0).length, escN = w.tickets.filter(t => t.escalated && rank(t) === 0).length;
-  tixSummary.innerHTML = `${openN} open${escN ? ` · <b style="color:var(--bad)">${escN} escalated</b>` : ''}${S.settings.demoSlaMinutes ? ` · demo SLA ${S.settings.demoSlaMinutes} min` : ''}`;
-  put('bookings', w.bookings.length ? [...w.bookings].reverse().map(bookingHTML).join('') : '<div class="empty">No bookings yet.</div>');
-
-  // guests
-  put('gate', gateHTML(w.guest));
-  put('invites', w.invites.length ? w.invites.map(inviteHTML).join('') : '<div class="empty">No invites yet. Invites the resident sends from the app appear here.</div>');
-
-  // sky, notices
-  const s = w.sky;
-  put('skyLive', skyLiveHTML(s));
-  if (document.activeElement !== wind) { wind.value = s.windKmh; windv.textContent = s.windKmh; }
-  if (document.activeElement !== cap) cap.value = s.capacityNow;
-  if (document.activeElement !== skynote) skynote.value = s.note;
-  skystatus.textContent = s.status.toUpperCase();
-  skystatus.style.color = {open:'var(--good)', caution:'var(--warn)', closed:'var(--bad)'}[s.status];
-  skyMode.innerHTML = s.mode === 'manual' ? '<span class="pill st-waiting">Override on</span>' : '<span class="pill st-done">Following live feed</span>';
-  put('notices', w.notices.map(n => `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(n.title)}</h3>
-      <span class="row" style="gap:6px">${n.sample ? '<span class="pill">Sample</span>' : ''}<span class="meta">${esc(n.dateLabel)}</span></span></div>
-      <div class="meta">${esc(n.body)}</div><div class="row" style="margin-top:6px"><button class="b sm q" onclick="api('/api/notices/${n.id}/delete',{})">Remove</button></div></div>`).join('') || '<div class="empty">No notices.</div>');
-
-  // ledger, team
-  const qs = [...w.queries].sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || b.ts - a.ts);
-  put('queries', qs.length ? qs.map(queryHTML).join('') : '<div class="empty">No queries. Questions the resident raises on a ledger item appear here, linked to the item.</div>');
-  put('ledger', ledgerHTML(w));
-  put('team', teamHTML());
-
-  // tab dots
-  const dots = {gate: w.guest && w.guest.status === 'waiting' ? 1 : 0, ledger: w.queries.filter(q => q.status === 'open').length};
-  document.querySelectorAll('#tabs button').forEach(b => {
-    const n = dots[b.dataset.t]; const old = b.querySelector('.dot'); if (old) old.remove();
-    if (n) b.insertAdjacentHTML('beforeend', `<span class="dot">${n}</span>`);
-  });
+  if (VIEW === 'requests') {
+    if (!FORM && (!SEL || !w.tickets.find(t => t.id === SEL))) { const s = sorted(w.tickets)[0]; SEL = s ? s.id : null; }
+    sum.innerHTML = `${openN} open${escN ? ` · <b>${escN} escalated</b>` : ''}${S.settings.demoSlaMinutes ? ` · demo response time ${S.settings.demoSlaMinutes} min` : ''}`;
+    put('queue', queueHTML(w), false);
+    put('detail', detailHTML(w)); FRESH = false;
+    gateMeta.textContent = w.guest && w.guest.status === 'waiting' ? 'Waiting' : '';
+    put('gate', gateHTML(w));
+    concTitle.textContent = 'Messages';
+    concMeta.textContent = `${prof.resident.name}, ${prof.home.label}, to ${mgr().name}`;
+    const chat = document.getElementById('chat'), atBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
+    put('chat', chatHTML(w), false);
+    if (atBottom || (lastChat[C] || 0) !== w.chat.length) chat.scrollTop = chat.scrollHeight;
+    lastChat[C] = w.chat.length;
+    reply.placeholder = `Reply as ${mgr().name}`;
+    put('quick', `<option value="">Quick reply</option>` + QUICK[C].map(q => `<option value="${esc(q)}">${esc(q)}</option>`).join(''), false);
+  } else if (VIEW === 'bookings') {
+    put('bookings', (FORM && FORM.kind === 'booking' ? `<div style="padding-top:20px">${formHTML()}</div>` : '') + bookingsHTML(w)); FRESH = false;
+  } else if (VIEW === 'sky') {
+    const s = w.sky;
+    skyTitle.textContent = C === 'iris' ? 'Sky Island' : 'Rooftop';
+    put('skyLive', skyHTML(s), false);
+    if (document.activeElement !== wind) { wind.value = s.windKmh; windv.textContent = s.windKmh; }
+    if (document.activeElement !== cap) cap.value = s.capacityNow;
+    if (document.activeElement !== skynote) skynote.value = s.note;
+    skystatus.textContent = s.status === 'open' ? 'Open' : s.status === 'caution' ? 'Outer decks closed' : 'Closed';
+    skyMode.textContent = s.mode === 'manual' ? 'Override on' : 'Following the live feed';
+    put('notices', w.notices.map(n => `<div class="row"><div class="grow"><div class="nm">${esc(n.title)}</div><div class="meta" style="font-size:12px">${esc(n.body)}</div></div>
+      <span class="rt">${n.sample ? 'Sample · ' : ''}${esc(n.dateLabel)}</span><button class="t quiet" onclick="api('/api/notices/${n.id}/delete',{})">Remove</button></div>`).join('') || '<div class="row dim"><div class="grow meta">No notices.</div></div>', false);
+  } else if (VIEW === 'ledger') {
+    ledgerLead.textContent = `${prof.home.label}. Questions ${first()} asks about a promise arrive here, linked to it; your answer also reaches her messages.`;
+    const qs = [...w.queries].sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || b.ts - a.ts);
+    put('queries', qs.length ? qs.map(queryHTML).join('') : '<div class="row dim"><div class="grow meta">No questions yet.</div></div>');
+    put('ledger', ledgerHTML(w), false);
+  } else if (VIEW === 'team') {
+    put('team', teamHTML(), false);
+    phoneAddr.textContent = S.ips.length ? `Phone address: http://${S.ips[0]}:${S.port}` : '';
+  }
   tick();
 }
-
 function renderPhone() {
-  const seen = S.phone && S.phone.ts ? Math.round(Date.now()/1000 - S.phone.ts) : null;
-  const live = seen !== null && seen < 5;
-  ip.innerHTML = (S.ips.length ? `iPhone console URL: ${S.ips.map(i => `<code>http://${i}:${S.port}</code>`).join(' ')} · ` : '')
-    + `<b style="color:${live ? 'var(--good)' : 'var(--bad)'}">● iPhone ${live ? 'live' : seen === null ? 'not connected' : 'last seen ' + seen + 's ago'}</b>`;
+  const seen = S.phone && S.phone.ts ? Math.round(Date.now() / 1000 - S.phone.ts) : null, live = seen !== null && seen < 8;
+  phone.className = 'phone' + (live ? ' live' : '');
+  phone.innerHTML = `<i></i><span>${live ? 'iPhone connected' : seen === null ? 'iPhone not connected' : `iPhone last seen ${dur(seen)} ago`}</span>`;
+  phone.title = S.ips.length ? `Phone address: http://${S.ips[0]}:${S.port}` : '';
 }
-function dur(s) { s = Math.abs(Math.round(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return h ? `${h}h ${m}m` : m ? `${m}m ${String(x).padStart(2,'0')}s` : `${x}s`; }
-function tick() {   // live SLA / ETA countdowns without re-rendering the cards
-  const n = Date.now()/1000;
-  document.querySelectorAll('.sla[data-due]').forEach(el => {
-    const left = +el.dataset.due - n, span = Math.max(60, +el.dataset.span);
-    el.className = 'sla' + (left <= 0 ? ' late' : left < span * .25 ? ' soon' : '');
-    el.textContent = left <= 0 ? `SLA lapsed ${dur(left)} ago` : `SLA ${dur(left)} left · due ${time(+el.dataset.due)}`;
+function tick() {   // live response-time countdowns without re-rendering
+  const n = Date.now() / 1000;
+  document.querySelectorAll('.bar[data-due]').forEach(el => {
+    const left = +el.dataset.due - n, span = Math.max(30, +el.dataset.span);
+    el.classList.toggle('late', left <= 0);
+    el.firstElementChild.style.width = (left <= 0 ? 100 : Math.max(0, Math.min(100, 100 * left / span))) + '%';
   });
-  document.querySelectorAll('[data-eta]').forEach(el => { const l = +el.dataset.eta - n; el.textContent = l > 0 ? `ETA ${dur(l)}` : 'ETA now'; });
-  document.querySelectorAll('[data-since]').forEach(el => { el.textContent = dur(n - +el.dataset.since) + ' so far'; });
+  document.querySelectorAll('[data-left]').forEach(el => {
+    const left = +el.dataset.left - n;
+    el.classList.toggle('late', left <= 0);
+    el.textContent = left <= 0 ? `${dur(left)} over` : `${dur(left)} left`;
+  });
+  document.querySelectorAll('[data-dur]').forEach(el => { const left = +el.dataset.dur - n; el.classList.toggle('late', left <= 0); el.textContent = dur(left); });
+  document.querySelectorAll('[data-eta]').forEach(el => { const l = +el.dataset.eta - n; el.textContent = l > 0 ? `Arriving in about ${Math.ceil(l / 60)} min` : 'Due now'; });
+  document.querySelectorAll('[data-since]').forEach(el => { el.textContent = dur(n - +el.dataset.since); });
 }
 async function poll() {
   try {

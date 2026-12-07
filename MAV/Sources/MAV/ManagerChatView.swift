@@ -6,32 +6,26 @@ struct ManagerChatView: View {
     @Environment(AppStore.self) private var store
     @State private var draft = ""
     @State private var callRequested = false
+    @State private var showManager = false
+    @State private var showAttach = false
     @FocusState private var focused: Bool
 
     var c: Community { store.community }
 
-    // as on the web twin, two only: a nudge on the open request (or a general "any updates"), then the community's news
+    // one useful nudge: an update on the open request, or a general "any updates"
     private var suggestions: [String] {
         let ticket = store.tickets.first(where: \.isOpen)
-        let first = ticket.map { "Update on my \(($0.title.split(separator: ":").first.map(String.init) ?? $0.title).lowercased()) request" }
-        return [first ?? "Any updates for me?", "What's new at \(c.name)?"]
+        let first = ticket.map { t in
+            t.title.contains(":") ? "Update on my \((t.title.split(separator: ":").first.map(String.init) ?? t.title).lowercased()) request"
+                                  : "Update on my latest request"
+        }
+        return [first ?? "Any updates for me?"]
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                TopBar(root: "Concierge", titleSize: 18) {
-                    Menu {
-                        Button(callRequested ? "Call requested" : "Ask \(c.manager.short) to call", systemImage: "phone") {
-                            guard !callRequested else { return }
-                            callRequested = true
-                            Task { await store.send("Could you give me a call when you're free?") }
-                        }
-                        .disabled(callRequested)
-                    } label: { NavIcon(systemName: "ellipsis") }
-                    .accessibilityLabel("More")
-                }
-                .padding(.trailing, -2)
+                header
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 16) {
@@ -71,7 +65,51 @@ struct ManagerChatView: View {
             .background { ScreenBackground() }
             .toolbar(.hidden, for: .navigationBar)
             .onDisappear { focused = false }            // the tab bar itself hides on this tab (RootView)
+            .sheet(isPresented: $showManager) { ManagerSheet(callRequested: callRequested, onCall: requestCall).themedSheet(c) }
+            .confirmationDialog("Add", isPresented: $showAttach) {
+                Button("Take a photo") {}
+                Button("Choose from your photos") {}
+                Button("A document") {}
+            }
         }
+    }
+
+    /// Her residence manager in the header: the IRIS mark, name and hours (tap for the details), and a call button.
+    private var header: some View {
+        let m = store.manager
+        return HStack(spacing: 4) {
+            HomeBackButton()
+            Button { Haptics.tap(); showManager = true } label: {
+                HStack(spacing: 10) {
+                    BrandAvatar(size: 32)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(m.name).font(.callout.weight(.medium)).foregroundStyle(c.ink).lineLimit(1)
+                        Text("\(c.isSignature ? "Residence Manager" : c.manager.role) · \(hours)").font(.caption2).foregroundStyle(c.inkSoft).lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("\(m.name), Residence Manager. Details")
+            Button { requestCall() } label: {
+                Image(systemName: "phone").font(.system(size: 18, weight: .light)).foregroundStyle(c.ink)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel(callRequested ? "Call requested" : "Call \(m.firstName)")
+        }
+        .frame(minHeight: 44)
+        .padding(.leading, Layout.side - 13).padding(.trailing, Layout.side - 10)
+    }
+
+    /// "on site 8 AM – 10 PM"
+    private var hours: String { c.manager.presence.components(separatedBy: " · ").last ?? c.manager.presence }
+
+    private func requestCall() {
+        Haptics.tap()
+        guard !callRequested else { return }
+        callRequested = true
+        Task { await store.send("Could you give me a call when you're free?") }
     }
 
     private var canSend: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -85,32 +123,45 @@ struct ManagerChatView: View {
                 !store.chat.contains { $0.from == "resident" && $0.text == s } && !store.outbox.contains { $0.text == s }
             }
             if !remaining.isEmpty {
+                // plain text links in soft, separated by " · " (no pills); a tap sends it, as if typed and sent
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Space.s) {
-                        ForEach(remaining, id: \.self) { s in
-                            // a tap sends it, as if typed and sent
-                            Button(s) { Haptics.tap(); Task { await store.send(s) } }.buttonStyle(ChipButtonStyle())
+                    HStack(spacing: 8) {
+                        ForEach(Array(remaining.enumerated()), id: \.element) { i, s in
+                            if i > 0 { Text("·").font(.footnote).foregroundStyle(c.inkFaint).accessibilityHidden(true) }
+                            Button { Haptics.tap(); Task { await store.send(s) } } label: {
+                                Text(s).font(.footnote).foregroundStyle(c.inkSoft).frame(minHeight: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressStyle())
                         }
                     }
-                    .padding(.horizontal, Layout.side)
+                    .padding(.horizontal, 22)
                 }
             }
             // the mockup's composer: a capsule holding an attach button, the field and the champagne send button
             HStack(alignment: .bottom, spacing: 8) {
-                Image(systemName: "paperclip")
-                    .font(.system(size: 18, weight: .light))
-                    .foregroundStyle(c.iconInk.mix(with: c.ink, by: 0.2))
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(c.bg1.mix(with: c.glass, by: 0.15)))
-                    .padding(.bottom, 2.5)
-                    .accessibilityHidden(true)           // attachments aren't part of the demo yet
-                TextField("Message", text: $draft, prompt: Text("Type a message…").foregroundStyle(c.inkFaint), axis: .vertical)
+                Button { Haptics.tap(); showAttach = true } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 18, weight: .light))
+                        .foregroundStyle(c.iconInk.mix(with: c.ink, by: 0.2))
+                        .frame(width: 38, height: 38)
+                        .background(Circle().fill(c.bg1.mix(with: c.glass, by: 0.15)))
+                }
+                .padding(.bottom, 2.5)
+                .accessibilityLabel("Add")
+                TextField("Message", text: $draft, prompt: Text("Message \(c.manager.short)").foregroundStyle(c.inkFaint), axis: .vertical)
                     .lineLimit(1...4)
                     .focused($focused)
                     .font(.body)
                     .foregroundStyle(c.ink)
-                    .padding(.horizontal, 16).padding(.vertical, 11)
+                    .padding(.leading, 16).padding(.trailing, 40).padding(.vertical, 11)
                     .frame(minHeight: 43)
+                    .overlay(alignment: .bottomTrailing) {
+                        Button { Haptics.tap(); showAttach = true } label: {
+                            Image(systemName: "camera").font(.system(size: 16, weight: .light)).foregroundStyle(c.inkSoft)
+                                .frame(width: 40, height: 43).contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Photo")
+                    }
                     .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(c.field))
                 Button {
                     let text = draft; draft = ""
@@ -146,19 +197,20 @@ struct ManagerChatView: View {
     }
 }
 
-/// The Residence Manager beside their messages: their photo when the console has one; otherwise IRIS's lotus on a dark
-/// disc (the mockup), or Wave's desk monogram (Wave has no lotus).
+/// The Residence Manager beside their messages: their photo when the console has one; otherwise the MAV mark on a
+/// dark disc, or Wave's desk monogram.
 struct BrandAvatar: View {
     @Environment(AppStore.self) private var store
+    var size: CGFloat = 36
     var body: some View {
         let c = store.community
         let m = store.manager
-        if m.photoUrl != nil || !c.isSignature {
-            PersonPhoto(m, size: 36)
+        if m.photoUrl != nil {
+            PersonPhoto(m, size: size)
         } else {
-            Lotus(width: 29, height: 18, color: Theme.iconsFilled ? c.accent : c.iconInk.mix(with: c.accent, by: 0.2), lineWidth: 1)
-                .padding(.top, -2)
-                .frame(width: 36, height: 36)
+            // MAV's own mark, champagne on a dark disc (the app is MAV; IRIS is the community)
+            MAVWordmark(width: size * 0.6)
+                .frame(width: size, height: size)
                 .background(Circle().fill(c.bg0.mix(with: .black, by: 0.2)))
                 .overlay(Circle().strokeBorder(c.line.opacity(0.13), lineWidth: 1))
                 .accessibilityHidden(true)
@@ -188,7 +240,7 @@ struct Bubble: View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: mine ? 18 : 5,
                                            bottomTrailingRadius: mine ? 5 : 18, topTrailingRadius: 18, style: .continuous)
         HStack(alignment: .center, spacing: 8) {
-            if mine { Spacer(minLength: 56) } else { BrandAvatar() }
+            if !mine, c.isSignature { BrandAvatar() }
             VStack(alignment: .leading, spacing: 3) {
                 Text(text)
                     .font(.footnote)
@@ -229,7 +281,9 @@ struct Bubble: View {
                                                       .init(color: c.bubbleThemTo, location: 1)], startPoint: .leading, endPoint: .trailing))
                 }
             }
-            if !mine { Spacer(minLength: 40) }
+            // at most 78% of the thread's width, hers against the right edge
+            .containerRelativeFrame(.horizontal, alignment: mine ? .trailing : .leading) { w, _ in w * 0.78 }
+            .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
         }
         .transition(.move(edge: mine ? .trailing : .leading).combined(with: .opacity))
     }
@@ -241,27 +295,21 @@ struct SystemRow: View {
     let message: ChatMessage
     var body: some View {
         let c = store.community
-        let lines = self.lines(c)
-        HStack(alignment: .top, spacing: Space.m) {
-            LineIcon(systemName: icon, size: 18).padding(.top, 2)
-            VStack(alignment: .leading, spacing: 3) {
-                // the pill sits on the title line, so the subtitle has the full width
-                HStack(alignment: .center, spacing: Space.s) {
-                    Text(lines.title).font(.footnote.weight(.medium)).foregroundStyle(c.ink)
-                        .lineLimit(1).minimumScaleFactor(0.85)
-                        .layoutPriority(1)
-                    Spacer(minLength: 0)
-                    if let s = status { StatusPill(text: s.0, tone: s.1) }
-                }
-                if let sub = lines.subtitle {
-                    Text(sub).font(.caption).foregroundStyle(c.inkSoft).lineLimit(1).minimumScaleFactor(0.85)
-                }
-            }
-        }
-        .padding(Space.m)
-        .glass(radius: Radius.s)
-        .accessibilityElement(children: .combine)
-        .transition(.scale(scale: 0.95).combined(with: .opacity))
+        Text(line(c))
+            .font(.system(size: 12)).foregroundStyle(c.inkSoft)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .contentTransition(.opacity)
+            .transition(.opacity)
+    }
+
+    /// "Request sent · Kitchen tap · Received", "Booking · Sky Island sunrise · Confirmed"; it updates in place.
+    private func line(_ c: Community) -> String {
+        if let t = ticket { return "Request sent · \(t.subject) · \(t.liveLabel)" }
+        if let b = booking { return "Booking · \(b.title) · \(status?.0 ?? "Confirmed")" }
+        return message.systemLine(c)
     }
 
     /// Two short lines instead of one long "·"-joined string: "Car wash · Tomorrow 7:00 AM" over
@@ -328,7 +376,7 @@ struct TypingDots: View {
     var body: some View {
         let c = store.community
         HStack(alignment: .center, spacing: 8) {
-            BrandAvatar()
+            if c.isSignature { BrandAvatar() }
             TimelineView(.animation) { t in
                 HStack(spacing: 5) {
                     ForEach(0..<3) { i in
@@ -358,5 +406,48 @@ extension ChatMessage {
         ]
         for (prefix, lead) in map where text.hasPrefix(prefix) { return lead + text.dropFirst(prefix.count) }
         return text
+    }
+}
+
+/// Her residence manager's details (Wave: the concierge desk): where, when and what for, and a call. Opened from the
+/// Concierge header and from the line under Home's residence card.
+struct ManagerSheet: View {
+    @Environment(AppStore.self) private var store
+    let callRequested: Bool
+    let onCall: () -> Void
+
+    var body: some View {
+        let c = store.community
+        let m = store.manager
+        let hours = c.manager.presence.components(separatedBy: " · ").last ?? c.manager.presence
+        VStack(alignment: .leading, spacing: Space.l) {
+            HStack(spacing: 14) {
+                BrandAvatar(size: 52)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(m.name).heading(relativeTo: .title2).foregroundStyle(c.ink)
+                    Text(c.isSignature ? "Residence Manager" : c.manager.role).font(.subheadline).foregroundStyle(c.inkSoft)
+                }
+            }
+            // key and value on the page, values right-aligned, a hairline under each
+            VStack(spacing: 0) {
+                fact("Where", c.manager.presence.components(separatedBy: " · ").first ?? "", c)
+                fact("Hours", hours.replacingOccurrences(of: "on site ", with: ""), c)
+                fact("For", "Your home, the \(c.skyName) and your guests", c)
+            }
+            Button(callRequested ? "\(c.manager.shortAtStart) will call you shortly" : "Ask \(c.manager.short) to call") { onCall() }
+                .buttonStyle(.primary).disabled(callRequested)
+        }
+        .padding(.horizontal, 22).padding(.vertical, Layout.side + 4)       // every left edge at 22
+        .presentationDetents([.height(360)])
+    }
+
+    private func fact(_ k: String, _ v: String, _ c: Community) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(k).font(.subheadline).foregroundStyle(c.inkSoft)
+            Spacer(minLength: 12)
+            Text(v).font(.subheadline).foregroundStyle(c.ink).multilineTextAlignment(.trailing)
+        }
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
     }
 }

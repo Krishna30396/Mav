@@ -1,58 +1,45 @@
 import SwiftUI
 
-/// More (mockup: "Services"): a 2×2 grid of tall service tiles, a spa banner, and the resident's own places.
-/// Sizes and spacing follow preview/app.html (#more).
+/// More ("Services"): rows on the background with hairlines, as on Home. "Services" (Invite a guest, Book a space,
+/// Housekeeping, Repairs), the spa as one image-led full-bleed row, then "Your home" (Residence, Promise Ledger, Profile).
 struct ServicesView: View {
     @Environment(AppStore.self) private var store
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var path = NavigationPath()
     @State private var showProfile = false
-    @State private var housekeeping = false      // inline confirmation instead of a system alert
+    @State private var housekeeping = false      // asked for: the row says so instead of a system alert
 
     var c: Community { store.community }
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScrollViewReader { _ in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        TopBar(root: "Services") {
-                            // "Search": ask the concierge for anything not on the grid
-                            CircleIconButton(systemName: "magnifyingglass", label: "Search services, ask the concierge", size: 34, lit: true) {
-                                store.tab = .concierge
-                            }
-                        }
-                        .padding(.horizontal, -Layout.side)
-                        StackedDisplay(lines: ["Curated services", "for your lifestyle."], size: TypeScale.title, style: .title, color: c.ink)
-                            .padding(.leading, 9)
-                            .padding(.top, 20)
-                        if housekeeping {
-                            GlassRow(leading: { LineIcon(systemName: "checkmark.seal", size: 26) }, title: "Housekeeping requested",
-                                     subtitle: "\(c.manager.shortAtStart) will confirm a time in Concierge", chevron: false)
-                                .padding(.top, 24)
-                                .transition(.opacity.combined(with: .move(edge: .top)))
-                        }
-                        // four tiles, two equal columns (web .s-grid.two: 112 pt tiles)
-                        grid(tiles: services, tall: true, columns: 2, tileHeight: 112)
-                            .padding(.top, 34)
-                        if let img = c.spaImage {
-                            Button { path.append(EventsRoute.amenity("spa")) } label: { banner(img) }
-                                .buttonStyle(PressStyle())
-                                .padding(.top, 32)
-                        }
-                        VStack(alignment: .leading, spacing: 12) {
-                            Overline("Your home").padding(.leading, 4)
-                            grid(tiles: home, tall: false)
-                        }
-                        .padding(.top, 30)
-                        .id("yourHome")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    TopBar(root: "Services") {
+                        // "Search": ask the concierge for anything not listed (a bare icon, no filled circle)
+                        Button { Haptics.tap(); store.tab = .concierge } label: { NavIcon(systemName: "magnifyingglass", size: 20) }
+                            .accessibilityLabel("Search services, ask the concierge")
                     }
-                    .padding(.horizontal, Layout.side)
-                    .padding(.bottom, Space.xl)
-                    .contentColumn()
+                    .padding(.horizontal, -22)
+                    // Home's display size, left edge at 22
+                    StackedDisplay(lines: ["What can we", "take care of?"], size: c.isSignature ? 46 : 44,
+                                   lineHeight: c.isSignature ? 46 : nil, color: c.displayInk)
+                        .padding(.top, 20)
+                    section("Services", services)
+                        .padding(.top, 34)
+                    if let img = c.spaImage {
+                        Button { Haptics.tap(); path.append(EventsRoute.amenity("spa")) } label: { spaRow(img) }
+                            .buttonStyle(PressStyle())
+                            .accessibilityLabel("Spa and wellness. Book a session")
+                            .padding(.top, 30)
+                    }
+                    section("Your home", home)
+                        .padding(.top, 30)
                 }
-                .scrollIndicators(.hidden)
+                .padding(.horizontal, 22)
+                .padding(.bottom, Space.xl)
+                .contentColumn()
             }
+            .scrollIndicators(.hidden)
             .tabBarClearance()
             .background { ScreenBackground() }
             .toolbar(.hidden, for: .navigationBar)
@@ -68,87 +55,79 @@ struct ServicesView: View {
         .animation(c.motionSpring, value: housekeeping)
     }
 
-    private typealias TileSpec = (title: String, icon: String, action: () -> Void)
+    private struct Item { let title: String; let icon: String; var detail: String? = nil; let action: () -> Void }
 
-    private var services: [TileSpec] {
+    private var services: [Item] {
         [
-            ("Invite\nGuests", "person.2", { store.tab = .access }),
-            ("Book\nAmenities", "calendar", { store.tab = .events }),
-            ("Housekeeping", "sparkles", {
+            Item(title: "Invite a guest", icon: "person.badge.plus") { store.tab = .access },
+            Item(title: "Book a space", icon: "calendar") { store.tab = .events },
+            Item(title: "Housekeeping", icon: "sparkles",
+                 detail: housekeeping ? "Requested · \(c.manager.shortAtStart) will confirm" : nil) {
                 guard !housekeeping else { return }
                 housekeeping = true
                 Task { await store.send("Please schedule housekeeping for my residence.") }
-            }),
-            ("Maintenance", "wrench.adjustable", { path.append(MoreRoute.residence) }),
+            },
+            Item(title: "Repairs", icon: "wrench.adjustable") { path.append(MoreRoute.residence) },
         ]
     }
 
-    private var home: [TileSpec] {
+    private var home: [Item] {
         [
-            ("My Residence", "cube", { path.append(MoreRoute.residence) }),
-            ("Promise Ledger", "checkmark.seal", { path.append(MoreRoute.ledger) }),
-            ("Profile", "person", { showProfile = true }),
+            Item(title: "Residence", icon: "square.split.2x2") { path.append(MoreRoute.residence) },
+            Item(title: "Promise Ledger", icon: "checkmark.seal") { path.append(MoreRoute.ledger) },
+            Item(title: "Profile", icon: "person") { showProfile = true },
         ]
     }
 
-    /// `columns` across normally (at most 2 at large text), 1 at accessibility sizes; every tile in a row shares its height.
-    private func grid(tiles: [TileSpec], tall: Bool, columns: Int = 3, tileHeight: CGFloat? = nil) -> some View {
-        let n = typeSize.isAccessibilitySize ? 1 : (typeSize >= .xLarge ? min(columns, 2) : columns)
-        let rows = stride(from: 0, to: tiles.count, by: n).map { Array(tiles[$0..<min($0 + n, tiles.count)]) }
-        return Grid(horizontalSpacing: 12, verticalSpacing: 15) {
-            ForEach(rows.indices, id: \.self) { r in
-                GridRow {
-                    ForEach(rows[r].indices, id: \.self) { i in
-                        let t = rows[r][i]
-                        tile(t.title, t.icon, tall: tall, height: tileHeight, action: t.action)
-                    }
-                }
+    private func section(_ title: String, _ items: [Item]) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Overline(title)
+            VStack(spacing: 0) {
+                ForEach(items.indices, id: \.self) { i in row(items[i]) }
             }
         }
     }
 
-    private func tile(_ title: String, _ icon: String, tall: Bool, height: CGFloat? = nil, action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: {
-            VStack(alignment: .leading, spacing: tall ? 13 : 9) {
-                LineIcon(systemName: icon, size: tall ? 36 : 25, thin: tall)
-                    .frame(width: tall ? 40 : 28, height: tall ? 40 : 28, alignment: .leading)
-                Text(title)
-                    .font(.caption.weight(.medium)).tracking(0.12).lineSpacing(3)
-                    .foregroundStyle(c.ink2)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 2)
-                Spacer(minLength: 0)
+    /// icon · name (one line, sentence case) · detail when there is one · chevron, a hairline under each row.
+    private func row(_ item: Item) -> some View {
+        Button { Haptics.tap(); item.action() } label: {
+            HStack(spacing: 14) {
+                LineIcon(systemName: item.icon, size: 21).frame(width: 24)
+                Text(item.title).font(.subheadline.weight(.medium)).foregroundStyle(c.ink).lineLimit(1).layoutPriority(1)
+                Spacer(minLength: 8)
+                if let d = item.detail { Text(d).font(.caption).foregroundStyle(c.inkSoft).lineLimit(1) }
+                Chevron(size: 13)
             }
-            .padding(.top, tall ? 15 : 13).padding(.leading, 14).padding(.trailing, 6).padding(.bottom, 10)
-            .frame(maxWidth: .infinity, minHeight: height ?? (tall ? 125 : 84), maxHeight: .infinity, alignment: .topLeading)
-            .glass(radius: Radius.tile)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
-        .accessibilityLabel(title.replacingOccurrences(of: "\n", with: " "))
+        .accessibilityLabel(item.detail.map { "\(item.title). \($0)" } ?? item.title)
     }
 
-    private func banner(_ img: String) -> some View {
+    /// The spa as one image-led row, edge to edge, no box: the photo fades into the page behind the words.
+    private func spaRow(_ img: String) -> some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Spa & Wellness").font(.body).foregroundStyle(c.ink)
-                Text("Book your session").font(.caption).foregroundStyle(c.mute.mix(with: c.inkSoft, by: 0.5))
+                Text("Spa & wellness").heading(relativeTo: .headline).foregroundStyle(c.ink)
+                Text("Book a session").font(.caption).foregroundStyle(c.ink2)
             }
-            .padding(.vertical, Space.m)
             .layoutPriority(1)
             Spacer(minLength: Space.s)
-            Chevron().padding(.trailing, 21)
+            Chevron()
         }
-        .padding(.leading, 188)
-        .frame(minHeight: 107)
-        .background(alignment: .leading) {        // the photo takes the banner's full height, whatever the text size
+        .padding(.horizontal, 22)
+        .frame(maxWidth: .infinity, minHeight: 120)
+        .background {
             Photo(name: img, grade: .banner)
-                .frame(width: 196)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0.62), .init(color: .clear, location: 1)],
-                                     startPoint: .leading, endPoint: .trailing))
+                .overlay(LinearGradient(stops: [.init(color: c.bg1.opacity(0.85), location: 0), .init(color: c.bg1.opacity(0.25), location: 0.7),
+                                                .init(color: c.bg1.opacity(0.1), location: 1)], startPoint: .leading, endPoint: .trailing))
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.18),
+                                             .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
         }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .glass(radius: Radius.md)
+        .padding(.horizontal, -22)                    // full bleed
     }
 }
 

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAV · Home actions, two ways</title>
+<!-- An idea only (brief H4). Both phones are the live web twin (app.html, bare mode, same size and fonts).
+     B is the same screen with the four actions taken out of their boxes; nothing here changes app.html. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #10150D; color: #D6D2C3; font-family: -apple-system, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { min-height: 100%; display: flex; align-items: flex-start; justify-content: center; gap: 56px; padding: 28px 24px; box-sizing: border-box; flex-wrap: wrap; }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .frame { width: calc(393px * var(--k)); height: calc(852px * var(--k)); border-radius: calc(54px * var(--k)); overflow: hidden; position: relative;
+    box-shadow: 0 0 0 1px rgba(232,225,209,.16), 0 0 0 9px #0B1008, 0 0 0 10px #2B3123, 0 30px 70px rgba(0,0,0,.55); }
+  .frame iframe { position: absolute; left: 0; top: 0; width: 393px; height: 852px; border: 0; transform: scale(var(--k)); transform-origin: 0 0; }
+  figcaption { text-align: center; max-width: calc(393px * var(--k)); }
+  figcaption b { display: block; font-weight: 500; font-size: 15px; color: #EFE9DA; letter-spacing: .01em; }
+  figcaption span { display: block; margin-top: 4px; font-size: 13px; line-height: 19px; color: #A8A797; }
+  :root { --k: 1; }
+  @media (max-height: 960px) { :root { --k: .86; } }
+  @media (max-height: 840px) { :root { --k: .74; } }
+</style>
+</head>
+<body>
+<main>
+  <figure>
+    <div class="frame"><iframe id="a" src="app.html?noloader&amp;bare&amp;cmp=a" title="A: today's Home"></iframe></div>
+    <figcaption><b>A · Today</b><span>Four boxed tiles. Scan is a filled champagne box.</span></figcaption>
+  </figure>
+  <figure>
+    <div class="frame"><iframe id="b" src="app.html?noloader&amp;bare&amp;cmp=b" title="B: actions without boxes"></iframe></div>
+    <figcaption><b>B · Without boxes</b><span>The same four actions on the page, divided by one vertical and one horizontal hairline, edge to edge. Scan keeps its champagne in the icon and the word.</span></figcaption>
+  </figure>
+</main>
+<script>
+// B: the live Home with the action tiles opened up. Injected into the frame, so app.html itself stays as it is.
+const OPEN = `
+  .h2-tiles.open { gap: 0; position: relative; grid-template-rows: repeat(2, minmax(100px, 1fr)); }
+  .h2-tiles.open .h2-tile { background: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    border-radius: 0; padding: 18px 12px 18px 4px; justify-content: center; gap: 14px; }
+  .h2-tiles.open .h2-tile:nth-child(even) { padding-left: 22px; }
+  .h2-tiles.open .h2-tile::before { display: none; }
+  .h2-tiles.open .h2-tile .ic { width: 32px; height: 32px; color: #CFC7B6; } .h2-tiles.open .h2-tile .ic svg { stroke-width: 1.1; }
+  .h2-tiles.open .h2-tile b { color: var(--ink); } .h2-tiles.open .h2-tile small { color: var(--soft); }
+  #h2Tiles.open .h2-tile.lit .ic, #h2Tiles.open .h2-tile.lit .ic svg, #h2Tiles.open .h2-tile.lit b { color: #CDB99D !important; -webkit-text-fill-color: #CDB99D; opacity: 1 !important; }
+  #h2Tiles.open .h2-tile.lit .ic svg { stroke-width: 1.3; }
+  #h2Tiles.open .h2-tile:not(.lit) .ic, #h2Tiles.open .h2-tile:not(.lit) b { color: #EFE9DA !important; }
+  .h2-tiles.open .h2-tile.lit small { color: var(--soft) !important; }
+  .h2-tiles.open::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(240,232,214,.12); }
+  .h2-tiles.open::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: rgba(240,232,214,.12); }`;
+function openUp() {
+  const f = document.getElementById('b'), d = f.contentDocument, t = d && d.getElementById('h2Tiles');
+  if (!t || !t.children.length) return setTimeout(openUp, 150);
+  const st = d.createElement('style'); st.textContent = OPEN; d.head.appendChild(st); t.classList.add('open');
+}
+document.getElementById('b').addEventListener('load', openUp);
+</script>
+</body>
+</html>

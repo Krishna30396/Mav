@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#151D16">
+<title>IRIS · Tower 1 · Flat D</title>
+<style>
+  /* The shell of the flat and nothing else: no buttons, no labels. Same forest-night ground as the app. */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #151D16; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  #stage { position: fixed; inset: 0; opacity: 0; transition: opacity .6s ease; }
+  #stage canvas { display: block; touch-action: none; }
+  body.ready #stage { opacity: 1; }
+  /* while it builds: a single champagne hairline, nothing else */
+  #wait { position: fixed; left: 50%; top: 50%; width: 56px; height: 1px; margin-left: -28px; overflow: hidden;
+    background: rgba(216, 196, 160, .18); transition: opacity .4s ease; }
+  #wait::after { content: ""; position: absolute; inset: 0; width: 40%; background: #D8C4A0; animation: run 1.3s ease-in-out infinite; }
+  @keyframes run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  body.ready #wait, body.failed #wait { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { #wait::after { animation: none; width: 100%; opacity: .5; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage" aria-label="Your home in 3D. Drag to turn, pinch to zoom, two fingers to move."></div>
+<div id="wait" aria-hidden="true"></div>
+<script type="module" src="shell.js"></script>
+</body>
+</html>

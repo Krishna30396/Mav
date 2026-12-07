@@ -31,10 +31,15 @@ IST = timezone(timedelta(hours=5, minutes=30))
 MAX_BODY = 20 * 1024 * 1024
 MAX_PHOTO = 15 * 1024 * 1024
 
-SLA = {"Electrical": 240, "Plumbing": 240, "HVAC": 360, "Carpentry": 720,
+# Response SLA in minutes: the technician must have ARRIVED (or the job be done) by the deadline.
+SLA = {"Electrical": 120, "Plumbing": 120, "HVAC": 240, "Carpentry": 240,
        "Car care": 120, "Concierge": 60, "Amenity": 30, "Housekeeping": 120}
 REPAIR_CATEGORIES = {"Electrical", "Plumbing", "HVAC", "Carpentry"}
-OPEN_FOR_SLA = {"raised", "assigned", "on_way", "arrived"}
+OPEN_FOR_SLA = {"raised", "assigned", "on_way"}          # still waiting for someone to arrive
+SURFACES = {"wall", "floor", "ceiling", "window", "door", "glass", "railing", "skirting", "fixture"}
+# Level 1 goes to the community's Residence Manager when the response SLA lapses; level 2 goes to the
+# Head of Facilities if nobody has arrived after a further window (the SLA again, at most 60 min).
+ESCALATION_L2_MAX_MIN = 60
 TRANSITIONS = {
     "raised": {"assigned", "cancelled"},
     "assigned": {"on_way", "arrived", "done", "raised", "cancelled"},
@@ -44,8 +49,11 @@ TRANSITIONS = {
     "rated": set(),
     "cancelled": set(),
 }
-STATUS_LABEL = {"raised": "Raised", "assigned": "Assigned", "on_way": "On the way", "arrived": "Arrived",
-                "done": "Fixed", "rated": "Rated", "cancelled": "Cancelled"}
+STATUS_LABEL = {"raised": "Received", "assigned": "Assigned", "on_way": "On the way", "arrived": "Arrived",
+                "done": "Done", "rated": "Done", "cancelled": "Cancelled"}
+STAGES = ["received", "assigned", "on_way", "arrived", "done"]
+STAGE_OF = {"raised": "received", "assigned": "assigned", "on_way": "on_way", "arrived": "arrived",
+            "done": "done", "rated": "done", "cancelled": "cancelled"}
 SETTINGS = {"demoSlaMinutes": None}
 
 
@@ -55,8 +63,13 @@ class ApiError(Exception):
         self.code, self.msg = code, msg
 
 
+CHANGED = threading.Condition()
+
+
 def bump():
     VERSION[0] += 1
+    with CHANGED:
+        CHANGED.notify_all()        # wakes long-polls (/api/updates) and streams (/api/stream)
 
 
 def now():
@@ -126,8 +139,20 @@ PEOPLE = {
     "joseph": {"name": "Joseph D'Souza", "role": "Carpenter", "kind": "technician", "categories": ["Carpentry"]},
     "valet": {"name": "Valet team", "role": "Car care", "kind": "technician",
               "categories": ["Car care", "Concierge", "Housekeeping"]},
-    "sanjay": {"name": "Sanjay Menon", "role": "Estate Manager", "kind": "supervisor"},
+    "sanjay": {"name": "Sanjay Menon", "role": "Head of Facilities", "kind": "supervisor"},
 }
+# Technician roster: data/technicians.json (monograms only; real photos are uploaded on Team).
+ROSTER_FILE = DATA / "technicians.json"
+try:
+    for _t in json.loads(ROSTER_FILE.read_text("utf-8")).get("technicians", []):
+        if _t.get("id") and _t.get("name"):
+            PEOPLE[_t["id"]] = {"name": _t["name"], "role": _t.get("role") or _t.get("trade") or "Technician",
+                                "kind": "technician", "trade": _t.get("trade"), "phone": _t.get("phone"),
+                                "categories": list(_t.get("categories") or [])}
+except FileNotFoundError:
+    pass
+except Exception as _e:
+    print(f"data/technicians.json not read: {_e}")
 for _pid, _p in PEOPLE.items():
     _p.update(id=_pid, photoUrl=None, initials=initials(_p["name"]))
 try:
@@ -146,7 +171,16 @@ def save_people():
 
 def person(pid):
     p = PEOPLE.get(pid)
-    return {k: p[k] for k in ("id", "name", "role", "kind", "initials", "photoUrl")} if p else None
+    if not p:
+        return None
+    v = {k: p[k] for k in ("id", "name", "role", "kind", "initials", "photoUrl")}
+    if p["kind"] == "technician":
+        v.update(trade=p.get("trade") or p["role"], phone=p.get("phone"), categories=p.get("categories") or [])
+    return v
+
+
+def manager_id(cid):
+    return "meera" if cid == "iris" else "wave-desk"
 
 
 def person_by_name(name):
@@ -157,12 +191,12 @@ def person_by_name(name):
 
 
 def people_for(cid):
-    mgr = "meera" if cid == "iris" else "wave-desk"
+    mgr = manager_id(cid)
     m = person(mgr)
     m["message"] = PEOPLE[mgr]["message"]
     return {"manager": m,
             "technicians": [person(k) for k, p in PEOPLE.items() if p["kind"] == "technician"],
-            "estateManager": person("sanjay")}
+            "estateManager": person("sanjay"), "headOfFacilities": person("sanjay")}
 
 
 # ---------------------------------------------------------------- sample content (clearly sample)
@@ -266,7 +300,7 @@ LEDGER = {
          "signedOffBy": "Handover Engineer", "evidenceSummary": "Measurement sheet, owner-signed",
          "heroAsset": None,
          "evidence": [_cert("wave", "w3", "measurement", "Measurement sheet: Residence 1904")]},
-        {"id": "w1", "category": "Community", "title": "Sky Bridge on the 19th floor",
+        {"id": "w1", "category": "Tower", "title": "Sky Bridge on the 19th floor",
          "detail": "Linking the towers, open to all residents.", "deliveredOn": "14 Oct 2026",
          "signedOffBy": "Project Director", "evidenceSummary": "Completion certificate and site photographs",
          "heroAsset": "wave-towers-hero",
@@ -411,7 +445,7 @@ def apply_feed(cid):
 
 def fresh_world(cid):
     return {"chat": [], "tickets": [], "guest": None, "sky": fresh_sky(cid), "bookings": [],
-            "notices": seed_notices(cid), "invites": [], "queries": []}
+            "notices": seed_notices(cid), "invites": [], "queries": [], "gateLog": []}
 
 
 WORLDS = {"iris": fresh_world("iris"), "wave": fresh_world("wave")}
@@ -445,6 +479,31 @@ def chat_add(w, frm, text, **extra):
     m.update(extra)
     w["chat"].append(m)
     return m
+
+
+REQUEST_WORDS = [("Plumbing", r"leak|tap|drain|water|flush|pipe|shower|basin|sink|geyser|toilet"),
+                 ("Electrical", r"light|switch|socket|power|bulb|fan|wiring|electric|plug|tripp?"),
+                 ("HVAC", r"\bac\b|a/c|air.?con|cooling|heating|thermostat|vent"),
+                 ("Carpentry", r"door|hinge|cupboard|wardrobe|drawer|shelf|handle|lock|window|cabinet"),
+                 ("Car care", r"\bcar\b|wash|valet|parking"),
+                 ("Housekeeping", r"clean|housekeep|laundry|linen|dust")]
+
+
+def guess_category(text):
+    low = str(text or "").lower()
+    for cat, rx in REQUEST_WORDS:
+        if re.search(rx, low):
+            return cat
+    return "Concierge"
+
+
+def request_title(text):
+    first = re.split(r"(?<=[.!?])\s+|\n", str(text or "").strip())[0].strip().rstrip(".!?")
+    first = re.sub(r"^(hi|hello|hey|dear)\b[^,]*,\s*", "", first, flags=re.I)
+    first = re.sub(r"^(could|can|would) (you|someone|somebody)( please)? ", "", first, flags=re.I)
+    first = re.sub(r"^please ", "", first, flags=re.I)
+    first = first[:1].upper() + first[1:]
+    return (first[:77] + "…") if len(first) > 78 else (first or "Request")
 
 
 # ---------------------------------------------------------------- photos
@@ -528,29 +587,62 @@ def create_ticket(w, cid, b, tid=None):
             raise ApiError(400, "fixture must be an object {id, label, room}")
         fx = {"id": str(fx.get("id") or "fixture")[:60], "label": str(fx.get("label") or fx.get("name") or "Fitting")[:80],
               "room": str(fx.get("room") or "")[:60] or None}
+    room = b.get("room")
+    if room is not None:
+        if isinstance(room, str):
+            room = {"id": re.sub(r"[^a-z0-9]+", "-", room.lower()).strip("-")[:40] or "room", "name": room[:60]}
+        elif isinstance(room, dict):
+            room = {"id": str(room.get("id") or room.get("name") or "room")[:40], "name": str(room.get("name") or room.get("id") or "Room")[:60]}
+        else:
+            raise ApiError(400, "room must be {id, name} or a name")
+    elif fx and fx["room"]:
+        room = {"id": re.sub(r"[^a-z0-9]+", "-", fx["room"].lower()).strip("-")[:40], "name": fx["room"]}
+    surface = b.get("surface")
+    if surface is not None:
+        surface = str(surface).strip().lower()
+        if surface not in SURFACES:
+            raise ApiError(400, "surface must be one of " + ", ".join(sorted(SURFACES)))
+    point = b.get("point")
+    if point is not None:
+        try:
+            point = {k: round(float(point[k]), 3) for k in ("x", "y", "z")}
+        except Exception:
+            raise ApiError(400, "point must be {x, y, z} numbers")
     location = str(b.get("location") or b.get("place") or "").strip()[:160]
-    if not location and fx and fx["room"]:
-        location = f"{fx['room']} · {HOME_LABEL[cid]}"
+    if not location and room:
+        location = f"{room['name']} · {HOME_LABEL[cid]}"
     photo = None
     if b.get("photo"):
         photo = save_photo(decode_b64(b["photo"]))["url"]
     elif b.get("photoUrl"):
         photo = media_url_ok(b["photoUrl"])
     created = now()
-    sla_min = SETTINGS["demoSlaMinutes"] or SLA.get(cat, 240 if kind == "repair" else 60)
+    sla_min = b.get("slaMinutes")
+    if sla_min is not None:
+        try:
+            sla_min = float(sla_min)
+        except Exception:
+            raise ApiError(400, "slaMinutes must be a number")
+        if not 0.5 <= sla_min <= 24 * 60:
+            raise ApiError(400, "slaMinutes must be 0.5–1440")
+    sla_min = sla_min or SETTINGS["demoSlaMinutes"] or SLA.get(cat, 240 if kind == "repair" else 60)
     sched = b.get("scheduledTs")
     if sched is not None and not isinstance(sched, (int, float)):
         raise ApiError(400, "scheduledTs must be epoch seconds")
     # a scheduled service (car wash tomorrow 7 AM) is due SLA minutes after its slot, not after it was booked
     start = max(created, float(sched)) if sched and not SETTINGS["demoSlaMinutes"] else created
+    res = PROFILES[cid]["resident"]
     t = {"id": tid or new_id("T"), "kind": kind, "title": title, "location": location, "fixture": fx,
+         "room": room, "surface": surface, "point": point,
+         "resident": {"name": res["name"], "home": HOME_LABEL[cid]},
          "category": cat, "status": "raised", "source": source, "note": (str(b.get("note") or "").strip()[:1000] or None),
          "photoUrl": photo, "tech": None, "techRole": None, "techId": None, "etaTs": None,
          "createdTs": created, "slaDueTs": start + sla_min * 60, "slaMinutes": int(round((start - created) / 60 + sla_min)),
+         "slaBasis": "demo" if (b.get("slaMinutes") is not None or SETTINGS["demoSlaMinutes"]) else "category",
          "timeline": [], "completion": None, "confirmation": None, "rating": None, "ratingComment": None,
          "reopenCount": 0, "escalation": None, "scheduledTs": float(sched) if sched else None,
          "whenText": str(b.get("when") or "")[:60] or None, "messageId": b.get("messageId")}
-    tl(t, "raised", "Request raised" if kind == "repair" else "Request received",
+    tl(t, "raised", "Request received",
        PROFILES[cid]["resident"]["name"] if source == "3d" else "Console")
     if photo:
         tl(t, "photo", "Photo added", PROFILES[cid]["resident"]["name"])
@@ -596,16 +688,32 @@ def change_status(cid, t, new, by="Console", rating=None, comment=None):
         chat_add(WORLDS[cid], "system", f"Done: {t['title']}", kind="ticket", ticketID=t["id"])
 
 
+def escalate(cid, t, level, t_now, reason):
+    to_id = manager_id(cid) if level == 1 else "sanjay"
+    to = PEOPLE[to_id]
+    window = min(t["slaDueTs"] - t["createdTs"], ESCALATION_L2_MAX_MIN * 60)
+    t["escalation"] = {"level": level, "ts": t_now, "reason": reason, "toId": to_id,
+                       "nextTs": (t_now + max(30.0, window)) if level == 1 else None}
+    t.setdefault("escalations", []).append({"level": level, "ts": t_now, "toId": to_id, "reason": reason})
+    tl(t, "escalated", f"Escalated to {to['name']} · {to['role']}", "MAV")
+
+
 def check_slas():
-    """Server-side escalation job: an open ticket past slaDueTs is escalated once, with a record."""
+    """Server-side escalation job (every 2 s). Response SLA = someone has arrived (or it is done).
+    Lapsed and still waiting → level 1 (Residence Manager). Still waiting after a further window → level 2
+    (Head of Facilities). Each step is recorded once, as a timeline event."""
     changed = False
     t_now = now()
     for cid, w in WORLDS.items():
         for t in w["tickets"]:
-            if t["status"] in OPEN_FOR_SLA and not t["escalation"] and t_now >= t["slaDueTs"]:
-                to = PEOPLE["sanjay"]
-                t["escalation"] = {"level": 1, "ts": t_now, "reason": "SLA lapsed", "toId": "sanjay"}
-                tl(t, "escalated", f"Escalated to {to['name']} · {to['role']}", "MAV")
+            if t["status"] not in OPEN_FOR_SLA:
+                continue
+            esc = t["escalation"]
+            if not esc and t_now >= t["slaDueTs"]:
+                escalate(cid, t, 1, t_now, "Response time passed")
+                changed = True
+            elif esc and esc["level"] == 1 and esc.get("nextTs") and t_now >= esc["nextTs"]:
+                escalate(cid, t, 2, t_now, "Still nobody on site")
                 changed = True
         for i in w["invites"]:
             if i["status"] == "invited" and t_now > i["windowEndTs"]:
@@ -617,7 +725,11 @@ def check_slas():
 
 def view_ticket(t):
     v = dict(t)
-    v["statusLabel"] = "Done" if (t["kind"] == "service" and t["status"] == "done") else STATUS_LABEL.get(t["status"], t["status"])
+    v["statusLabel"] = STATUS_LABEL.get(t["status"], t["status"])
+    v["stage"] = STAGE_OF.get(t["status"], t["status"])
+    v["stages"] = [{"id": st, "label": STATUS_LABEL[{"received": "raised"}.get(st, st)],
+                    "reached": (st in STAGES and v["stage"] in STAGES and STAGES.index(st) <= STAGES.index(v["stage"]))}
+                   for st in STAGES]
     if t["techId"] and t["techId"] in PEOPLE:
         v["technician"] = person(t["techId"])
     elif t["tech"]:
@@ -626,24 +738,33 @@ def view_ticket(t):
     else:
         v["technician"] = None
     v["slaMinutes"] = max(0, int(round((t["slaDueTs"] - t["createdTs"]) / 60)))
+    t_now = now()
+    open_wait = t["status"] in OPEN_FOR_SLA
     if t["escalation"]:
-        to = person(t["escalation"]["toId"])
-        v["escalation"] = {"level": t["escalation"]["level"], "ts": t["escalation"]["ts"],
-                           "reason": t["escalation"]["reason"], "to": to}
+        e = t["escalation"]
+        to = person(e["toId"])
+        v["escalation"] = {"level": e["level"], "ts": e["ts"], "reason": e["reason"], "to": to,
+                           "next": ({"ts": e["nextTs"], "to": person("sanjay")} if e.get("nextTs") and open_wait else None)}
         v["escalatedTo"] = f"{to['name']} · {to['role']}"
+        v["escalations"] = [dict(x, to=person(x["toId"])) for x in t.get("escalations") or []]
     else:
         v["escalatedTo"] = None
+        v["escalations"] = []
     v["escalated"] = bool(t["escalation"])
-    t_now = now()
-    if t["status"] in OPEN_FOR_SLA:
+    v["escalationLevel"] = t["escalation"]["level"] if t["escalation"] else 0
+    responded = next((e["ts"] for e in t["timeline"] if e["status"] in ("arrived", "done")), None)
+    v["respondedTs"] = responded
+    if open_wait:
         left = t["slaDueTs"] - t_now
         span = max(60.0, t["slaDueTs"] - t["createdTs"])
         v["slaState"] = "lapsed" if left <= 0 else "due_soon" if left < 0.25 * span else "ok"
-    elif t["status"] in ("done", "rated"):
-        done_ts = next((e["ts"] for e in reversed(t["timeline"]) if e["status"] == "done"), t_now)
-        v["slaState"] = "met" if done_ts <= t["slaDueTs"] else "missed"
+        v["slaSecondsLeft"] = round(left)
+    elif responded is not None:
+        v["slaState"] = "met" if responded <= t["slaDueTs"] else "missed"
+        v["slaSecondsLeft"] = None
     else:
         v["slaState"] = None
+        v["slaSecondsLeft"] = None
     v["when"] = t["whenText"] or (when_label(t["scheduledTs"]) if t["scheduledTs"] else None)
     v.pop("whenText", None)
     return v
@@ -725,6 +846,7 @@ def view_world(cid, base):
         "chat": w["chat"],
         "tickets": [view_ticket(t) for t in w["tickets"]],
         "guest": w["guest"],
+        "gateLog": sorted(w["gateLog"], key=lambda g: -g["ts"])[:20],
         "sky": w["sky"],
         "bookings": [view_booking(b) for b in w["bookings"]],
         "notices": [dict(n, dateLabel=date_label(n["ts"])) for n in sorted(w["notices"], key=lambda n: -n["ts"])],
@@ -1154,6 +1276,34 @@ class Handler(BaseHTTPRequestHandler):
         src = b.get("data") or b.get("photo")
         return (decode_b64(src) if src else None), b
 
+    def _stream(self, cid):
+        """Server-Sent Events: one `update` event (same body as /api/updates) now and on every change,
+        a `: ping` comment every 15 s. The connection stays open until the client goes away."""
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        seen = -1
+        try:
+            while True:
+                with CHANGED:
+                    if VERSION[0] == seen:
+                        CHANGED.wait(15)
+                if VERSION[0] == seen:
+                    self.wfile.write(b": ping\n\n")
+                else:
+                    with LOCK:
+                        body = updates_view(cid, seen)
+                    seen = body["version"]
+                    LAST_SEEN.update({"ip": self.client_address[0], "ts": now(), "community": cid})
+                    self.wfile.write(b"event: update\nid: " + str(seen).encode() + b"\ndata: " + json.dumps(body).encode() + b"\n\n")
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+            return
+
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -1194,7 +1344,7 @@ class Handler(BaseHTTPRequestHandler):
             if base not in f.parents or not f.is_file():
                 raise ApiError(404, "not found")
             return self._file(f)
-        if p in ("/", "/console", "/index.html"):
+        if p in ("/", "/console", "/console.html", "/index.html"):
             return self._send(200, (HERE / "console.html").read_bytes(), "text/html; charset=utf-8")
         m = re.fullmatch(r"/media/([A-Za-z0-9_-]+\.(?:jpg|png|gif|webp|heic))", p)
         if m and (MEDIA / m.group(1)).is_file():
@@ -1246,8 +1396,42 @@ class Handler(BaseHTTPRequestHandler):
                                    "people": [person(k) for k in PEOPLE], "settings": SETTINGS,
                                    "weather": {c: {k: f[k] for k in ("ok", "fetchedTs", "error")} for c, f in FEED.items()}}).encode()
             return self._send(200, data)
+        if p == "/api/updates":
+            # long-poll: answers as soon as anything changes after `since`, or after `wait` seconds
+            try:
+                since = int(q.get("since", ["-1"])[0])
+                wait = max(0.0, min(30.0, float(q.get("wait", ["25"])[0])))
+            except ValueError:
+                raise ApiError(400, "since must be an integer version, wait a number of seconds")
+            deadline = now() + wait
+            with CHANGED:
+                while VERSION[0] <= since and now() < deadline:
+                    CHANGED.wait(max(0.05, deadline - now()))
+            LAST_SEEN.update({"ip": self.client_address[0], "ts": now(), "community": cid})
+            with LOCK:
+                data = json.dumps(updates_view(cid, since)).encode()
+            return self._send(200, data)
+        if p == "/api/stream":
+            return self._stream(cid)
         with LOCK:
             v = VERSION[0]
+            if p == "/api/tickets":
+                ts = [view_ticket(t) for t in WORLDS[cid]["tickets"]]
+                st = q.get("status", [None])[0]
+                if st == "open":
+                    ts = [t for t in ts if t["status"] in ("raised", "assigned", "on_way", "arrived")]
+                return self._send(200, {"ok": True, "version": v, "serverTime": now(), "tickets": ts})
+            m = re.fullmatch(r"/api/tickets/([A-Za-z0-9-]+)", p)
+            if m:
+                _, t = find_ticket(m.group(1))
+                return self._send(200, {"ok": True, "version": v, "serverTime": now(), "ticket": view_ticket(t)})
+            if p == "/api/technicians":
+                return self._send(200, {"ok": True, "version": v,
+                                        "technicians": [person(k) for k, x in PEOPLE.items() if x["kind"] == "technician"],
+                                        "slaMinutes": SLA, "settings": dict(SETTINGS)})
+            if p == "/api/guest":
+                return self._send(200, {"ok": True, "version": v, "guest": WORLDS[cid]["guest"],
+                                        "gateLog": sorted(WORLDS[cid]["gateLog"], key=lambda g: -g["ts"])[:20]})
             if p == "/api/people":
                 return self._send(200, {"ok": True, "version": v, "people": [person(k) for k in PEOPLE]})
             if p == "/api/profile":
@@ -1324,7 +1508,32 @@ class Handler(BaseHTTPRequestHandler):
                     + (f" · {t['tech']}" if t["tech"] else "")
                 chat_add(w, "system", line, kind="ticket", ticketID=t["id"])
             return {"ticket": view_ticket(t)}
-        m = re.fullmatch(r"/api/tickets/([A-Za-z0-9-]+)(?:/(photo|assign|complete|confirm|rate|sla))?", p)
+        m = re.fullmatch(r"/api/chat/([A-Za-z0-9-]+)/request", p)
+        if m:                     # C6: a resident's message becomes a request, one click on the console
+            hit = next(((c, x) for c, ww in WORLDS.items() for x in ww["chat"] if x["id"] == m.group(1)), None)
+            if not hit:
+                raise ApiError(404, "no such message")
+            mcid, msg = hit
+            if msg["from"] != "resident":
+                raise ApiError(409, "only a resident's message can become a request")
+            if msg.get("requestTicketId"):
+                _, t = find_ticket(msg["requestTicketId"])
+                return {"ticket": view_ticket(t), "message": msg, "existing": True}
+            text = msg["text"]
+            cat = b.get("category") or guess_category(text)
+            title = str(b.get("title") or "").strip() or request_title(text)
+            body = {"title": title, "category": cat, "source": "chat", "note": text, "messageId": msg["id"],
+                    "kind": b.get("kind") or ("repair" if cat in REPAIR_CATEGORIES else "service"),
+                    "location": b.get("location") or HOME_LABEL[mcid]}
+            for k in ("techId", "slaMinutes", "room", "surface"):
+                if b.get(k) is not None:
+                    body[k] = b[k]
+            t = create_ticket(WORLDS[mcid], mcid, body)
+            msg["requestTicketId"] = t["id"]
+            chat_add(WORLDS[mcid], "system", f"Request created: {t['title']}" + (f" · {t['tech']}" if t["tech"] else ""),
+                     kind="ticket", ticketID=t["id"])
+            return {"ticket": view_ticket(t), "message": msg}
+        m = re.fullmatch(r"/api/tickets/([A-Za-z0-9-]+)(?:/(photo|assign|complete|confirm|rate|sla|advance|status))?", p)
         if m:
             tcid, t = find_ticket(m.group(1))
             action = m.group(2)
@@ -1392,13 +1601,28 @@ class Handler(BaseHTTPRequestHandler):
                     t["reopenCount"] += 1
                     t["status"] = "assigned" if t["tech"] else "raised"
                     tl(t, "reopened", "Reopened: not fixed" + (f" · “{note}”" if note else ""), res_name)
+            elif action in ("advance", "status"):
+                new = str(b.get("status") or "") if action == "status" else \
+                    {"raised": "assigned", "assigned": "on_way", "on_way": "arrived", "arrived": "done"}.get(t["status"])
+                if not new:
+                    raise ApiError(409, f"nothing comes after {t['status']}")
+                if new == "done":
+                    if t["status"] not in ("assigned", "on_way", "arrived"):
+                        raise ApiError(409, f"cannot complete a ticket that is {t['status']}")
+                    if not t["completion"]:
+                        t["completion"] = {"photoUrl": None, "note": None, "ts": now(), "by": t["tech"]}
+                change_status(tcid, t, new, t["tech"] if new == "done" and t["tech"] else "Console")
             elif action == "rate":
                 if t["status"] != "done":
                     raise ApiError(409, "only a ticket marked fixed can be rated")
                 change_status(tcid, t, "rated", res_name, rating=b.get("rating"), comment=b.get("comment"))
             elif action == "sla":
                 if b.get("expireNow"):
-                    t["slaDueTs"] = now()
+                    # first press: the response time lapses now (level 1); pressed again: level 2 now
+                    if t["escalation"] and t["escalation"].get("nextTs"):
+                        t["escalation"]["nextTs"] = now()
+                    else:
+                        t["slaDueTs"] = min(t["slaDueTs"], now())
                 else:
                     try:
                         mins = float(b.get("minutes"))
@@ -1407,7 +1631,12 @@ class Handler(BaseHTTPRequestHandler):
                     if not 0 <= mins <= 24 * 60:
                         raise ApiError(400, "minutes must be 0–1440")
                     t["slaDueTs"] = now() + mins * 60
-                    t["escalation"] = None if t["slaDueTs"] > now() else t["escalation"]
+                    t["slaMinutes"] = int(round((t["slaDueTs"] - t["createdTs"]) / 60))
+                    t["slaBasis"] = "demo"
+                    if t["slaDueTs"] > now():
+                        t["escalation"] = None
+                        t["escalations"] = []
+                    tl(t, "sla", f"Response time set: due {clock(t['slaDueTs'])}", "Console")
                 check_slas()
             return {"ticket": view_ticket(t)}
         if p == "/api/sla-demo":
@@ -1524,7 +1753,8 @@ class Handler(BaseHTTPRequestHandler):
             w["guest"] = {"id": new_id("G"), "name": name,
                           "detail": str(b.get("detail") or "Walk-in at Gate 2 · photo verified")[:160],
                           "status": "waiting", "ts": now(), "inviteId": None, "host": None,
-                          "windowLabel": None, "decidedTs": None}
+                          "windowLabel": None, "decidedTs": None, "decidedBy": None}
+            w["gateLog"].append(w["guest"])
             return {"guest": w["guest"]}
         if p == "/api/guest/decision":
             dec = b.get("decision", "approved")
@@ -1544,7 +1774,7 @@ class Handler(BaseHTTPRequestHandler):
                             return {"invite": view_invite(inv, base)}
                 raise ApiError(404, "no guest with that id")
             c, g = hit
-            g.update(status=dec, decidedTs=now())
+            g.update(status=dec, decidedTs=now(), decidedBy=str(b.get("by") or "resident")[:20])
             if g.get("inviteId"):
                 for inv in WORLDS[c]["invites"]:
                     if inv["id"] == g["inviteId"]:
@@ -1636,6 +1866,16 @@ class Handler(BaseHTTPRequestHandler):
         raise ApiError(404, "not found")
 
 
+def updates_view(cid, since):
+    """What the app needs to stay live: its tickets, the guest at the gate, the newest chat lines."""
+    w = WORLDS[cid]
+    return {"ok": True, "version": VERSION[0], "since": since, "changed": VERSION[0] > since,
+            "serverTime": now(), "community": cid,
+            "tickets": [view_ticket(t) for t in w["tickets"]],
+            "guest": w["guest"],
+            "chat": w["chat"][-30:]}
+
+
 def is_json_only(b):
     return not (b.get("data") or b.get("photo"))
 
@@ -1644,10 +1884,11 @@ def gate_event(cid, inv, detail=None):
     w = WORLDS[cid]
     first = inv["host"].split(" ")[0]
     g = {"id": new_id("G"), "name": inv["name"],
-         "detail": str(detail or f"Invited by {first} · Gate 2 · pass {inv['codeDisplay']} verified")[:160],
+         "detail": str(detail or f"Invited by {first} · Gate 2")[:160],
          "status": "waiting", "ts": now(), "inviteId": inv["id"], "host": inv["host"],
-         "windowLabel": inv["windowLabel"], "decidedTs": None}
+         "windowLabel": inv["windowLabel"], "decidedTs": None, "decidedBy": None}
     w["guest"] = g
+    w["gateLog"].append(g)
     inv.update(status="arrived", arrivedTs=now(), gateEventId=g["id"], decidedTs=None)
     return g
 

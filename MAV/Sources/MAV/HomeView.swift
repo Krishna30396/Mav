@@ -7,6 +7,7 @@ struct HomeView: View {
     @State private var showProfile = false
     @State private var showIntro = false
     @State private var showScan = false
+    @State private var show3D = false
     /// Tapping "Your home" swaps the photo and the card: her residence fills the top, the Sky Island takes the card.
     @State private var residenceMode = false
     /// The greeting rises into place on arrival, then the live line fades in under it.
@@ -15,20 +16,16 @@ struct HomeView: View {
     /// The swap: the hero's photo, the photo of the card that is opening over it (nil when still), how far it has
     /// opened, how much of the card's glass is still on it, and whether the card is showing.
     @State private var heroImage = "brochure-sky-island-above"
-    @State private var opening: String?
-    @State private var openProgress: Double = 0
     /// The hero's height before a swap began: the old photo holds exactly this size until the opening covers it.
-    @State private var heldHero: CGFloat = 0
     /// Where the card sits in each view (false = Sky Island, true = the tower): the photo is cut at the higher of the two.
-    @State private var cardTops: [Bool: CGFloat] = [:]
     /// The shrinking container fades into the card once it lands (closing only).
-    @State private var openFade: Double = 1
     /// true while the card grows into the top, false while the top shrinks back into the card
-    @State private var morphOpening = true
     @State private var cardShown = true
     @State private var swapping = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var path = NavigationPath()
+    /// Home's scroll position: both views of the page start at the top, so the photo is cut on the same line every time.
+    @State private var scroll = ScrollPosition(edge: .top)
     // IRIS's mark is 219 × 204: 52 × 48 pt sits beside Wave's 38 pt wordmark without towering over the header (web .logo)
     @ScaledMetric(relativeTo: .largeTitle) private var logoScaled: CGFloat = 48
     private var logoHeight: CGFloat { min(logoScaled, 61) }
@@ -41,7 +38,8 @@ struct HomeView: View {
                 if c.isSignature { irisHome } else {
                     WaveHome(openProfile: { showProfile = true },
                              openSky: { path.append(EventsRoute.collection("w-roof")) },
-                             openResidence: { path.append(HomeRoute.residence) })
+                             openResidence: { path.append(HomeRoute.her) },
+                             openRequests: { path.append(HomeRoute.residence) })
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -49,6 +47,9 @@ struct HomeView: View {
                 switch route {
                 case .residence: MyResidenceView()
                 case .ledger: PromiseLedgerView()
+                case .her: HerResidenceView(openLedger: { path.append(HomeRoute.ledger) },
+                                            openRequests: { path.append(HomeRoute.residence) },
+                                            openProfile: { showProfile = true })
                 }
             }
             .eventsDestinations(c)
@@ -75,33 +76,52 @@ struct HomeView: View {
                     topRow
                     Spacer(minLength: 22).frame(maxHeight: 120)
                     head
-                    swapCard
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.page)).minY } action: { y in
+                            store.homeHeadTop[c.id] = y
+                        }
+                    if !residenceMode {
+                        VStack(alignment: .leading, spacing: 12) {
+                            swapCard
+                            ManagerLine()
+                            LiveTicketCard(open: { path.append(HomeRoute.residence) })
+                        }
                         .padding(.top, 22)
+                        .transition(.opacity)
+                    } else {
+                        // her residence: the photo is cut exactly where it is on Home, and "Residence" starts
+                        // where the card's top was
+                        Color.clear.frame(height: 0)
+                            .anchorPreference(key: SwapCardKey.self, value: .bounds) { $0 }
+                            .padding(.top, 22)
+                    }
                     homeBody
-                        .padding(.top, 20)
+                        .padding(.top, residenceMode ? 0 : 20)
                         .frame(maxHeight: .infinity, alignment: .top)
                 }
                 .padding(.horizontal, Layout.side)
                 .padding(.bottom, 11)
                 .frame(minHeight: max(0, outer.size.height - (store.tabBarHidden ? 0 : store.tabBarSpace)), alignment: .top)
                 .contentColumn()
+                // The photo lives in the page itself (as on the web twin), measured in the page's own coordinates: it
+                // no longer depends on the scroll offset, the keyboard leaving Concierge, or a late safe-area change, so
+                // it sits exactly as on first load whenever Home comes back.
+                .backgroundPreferenceValue(SwapCardKey.self) { anchor in
+                    GeometryReader { g in
+                        if let anchor {
+                            photoLayer(height: g[anchor].minY + 6 + outer.safeAreaInsets.top, width: g.size.width)
+                                .offset(y: -outer.safeAreaInsets.top)
+                        }
+                    }
+                }
+                .coordinateSpace(.named(Self.page))
             }
+            .scrollPosition($scroll)
+            .scrollClipDisabled()
             .scrollIndicators(.hidden)
             .tabBarClearance()
         }
-        .backgroundPreferenceValue(SwapCardKey.self) { anchor in
-            GeometryReader { g in
-                ZStack(alignment: .topLeading) {
-                    HomeBackdrop()
-                    if let anchor {
-                        photoLayer(card: g[anchor], width: g.size.width)
-                            .onAppear { cardTops[residenceMode] = g[anchor].minY }
-                            .onChange(of: g[anchor].minY) { _, y in cardTops[residenceMode] = y }
-                    }
-                }
-            }
-            .ignoresSafeArea()
-        }
+        .ignoresSafeArea(.keyboard)
+        .background { HomeBackdrop() }
         .onAppear {
             store.scheduleAutoGuest()                  // a guest arrives a few seconds in (once per launch, IRIS only)
             guard !greetIn else { return }
@@ -109,13 +129,32 @@ struct HomeView: View {
             withAnimation(.easeOut(duration: 0.6).delay(0.85)) { liveIn = true }
         }
         .sheet(isPresented: $showScan) { ScanSheet().themedSheet(c) }
+        // after a request is sent from the 3D, it closes and Requests opens
+        .fullScreenCover(isPresented: $show3D) {
+            Flat3DScreen(onSent: {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { path.append(HomeRoute.residence) }
+            })
+            .environment(store)
+        }
     }
 
     private var topRow: some View {
         HStack(spacing: 6) {
-            Text(c.name).font(.caption2.weight(.semibold)).tracking(1.8).textCase(.uppercase)
-                .foregroundStyle(c.ink2).accessibilityLabel(c.fullName)
-                .padding(.leading, 2)
+            if residenceMode {
+                // her residence is its own page: back to the Sky Island
+                Button { swap() } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 19, weight: .light)).foregroundStyle(c.ink)
+                        .frame(width: 44, height: 44, alignment: .leading).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Back")
+                .padding(.vertical, -4)
+                .transition(.opacity)
+            } else {
+                Text(c.name).font(.caption2.weight(.semibold)).tracking(1.8).textCase(.uppercase)
+                    .foregroundStyle(c.ink2).accessibilityLabel(c.fullName)
+                    .padding(.leading, 2)
+                    .transition(.opacity)
+            }
             Spacer()
             // the bell sits just left of the profile
             Button { Haptics.tap(); store.tab = .concierge } label: {
@@ -141,6 +180,8 @@ struct HomeView: View {
 
     // MARK: the photo at the top, and the swap
 
+    /// The page's own coordinate space (the photo's cut and the greeting's line are measured in it).
+    private static let page = "homePage"
     private static let skyHero = "brochure-sky-island-above"
     private static let homeHero = "brochure-residence-bedroom"
     /// The container's move: eases out of the card's place and settles into the hero's, no bounce (0.56 s).
@@ -148,67 +189,35 @@ struct HomeView: View {
     /// Then the photo fills the container that has arrived (from 0.38 s).
     /// Text that leaves goes quickly; text that arrives waits for the container to be nearly open.
     private var textSwap: AnyTransition {
-        .asymmetric(insertion: .opacity.combined(with: .offset(y: 10)).animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.44).delay(0.56)),
+        .asymmetric(insertion: .opacity.animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.44).delay(0.56)),
                     removal: .opacity.animation(.easeIn(duration: 0.15)))
     }
 
-    /// The hero photo, and (during a swap) the one container travelling between the card and the hero: its outline and
-    /// glass are the card's, and its photo fills it, so the photo grows (or shrinks) with the container and lands exactly
-    /// on the hero's own photo.
-    private func photoLayer(card: CGRect, width: CGFloat) -> some View {
-        // ends just under the card's top edge, cut at the same height in both views (whichever card sits higher)
-        let top = min(card.minY, cardTops.values.min() ?? card.minY)
-        let hero = CGRect(x: 0, y: 0, width: width, height: top + 6)
-        // during a swap the photo underneath keeps its size and place
-        let held = CGSize(width: width, height: swapping && heldHero > 0 ? heldHero : hero.height)
-        return ZStack(alignment: .topLeading) {
-            HeroPhoto(name: heroImage, size: held)
-                .transaction { $0.animation = nil }
-            if let opening {
-                SwapMorph(name: opening, card: card, hero: hero, opening: morphOpening, progress: openProgress)
-                    .opacity(openFade)
-            }
+    /// The hero photo, ending just under the card's top edge (on her residence page, under the first section).
+    /// Opening her residence cross-fades the photo; nothing moves.
+    private func photoLayer(height: CGFloat, width: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            HeroPhoto(name: heroImage, size: CGSize(width: width, height: max(0, height)), fade: residenceMode)
+                .id(heroImage)
+                .transition(.opacity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityHidden(true)
     }
 
-    /// Sky Island → the tower: the card's container grows into the photo's place (its photo already in place inside).
-    /// The tower → Sky Island: the photo's container shrinks back down into the card's place, and the card takes over.
+    /// Sky Island ↔ her residence: the residence opens as its own page with a soft fade (its sections rise in);
+    /// the back arrow returns to the Sky Island.
     private func swap() {
         guard !swapping else { return }
         swapping = true
         Haptics.tap()
-        let closing = residenceMode
         let next = !residenceMode
-        let photo = next ? Self.homeHero : Self.skyHero
-        heldHero = (cardTops.values.min() ?? 0) + 6
-        let curve = reduceMotion ? Animation.easeOut(duration: 0.2) : Self.openCurve
-        var still = Transaction(); still.disablesAnimations = true
-        withTransaction(still) {
-            openFade = 1
-            morphOpening = !closing
-            if closing { opening = heroImage; heroImage = photo; openProgress = 1 }   // the new photo is already underneath
-            else { opening = photo; openProgress = 0 }
+        scroll.scrollTo(edge: .top)                    // each view opens at its top (web: home.scrollTop = 0)
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .easeInOut(duration: 0.42)) {
+            residenceMode = next
+            heroImage = next ? Self.homeHero : Self.skyHero
         }
-        DispatchQueue.main.async {
-            withAnimation(.easeIn(duration: 0.15)) { cardShown = false }    // the card's words and photo leave; its container moves
-            withAnimation(curve) { openProgress = closing ? 0 : 1 }
-            withAnimation(.easeOut(duration: 0.2)) { residenceMode = next }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.24 : 0.62)) {
-            var still = Transaction(); still.disablesAnimations = true
-            if closing {
-                // the shrunk container has landed in the card's place: the card takes over from it
-                withAnimation(.easeOut(duration: 0.16)) { openFade = 0; cardShown = true }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { withTransaction(still) { opening = nil; openFade = 1 }; swapping = false }
-            } else {
-                withTransaction(still) { heroImage = photo; opening = nil }
-                // the other place comes back as the card, photo and all
-                withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.36)) { cardShown = true }
-                swapping = false
-            }
-        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { swapping = false }
     }
 
     // MARK: the words over the hero
@@ -216,9 +225,11 @@ struct HomeView: View {
     @ViewBuilder private var head: some View {
         ZStack(alignment: .topLeading) {
             if residenceMode {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     StackedDisplay(lines: towerLines, size: 46, lineHeight: 46, color: c.displayInk)
-                    Text(towerLine).font(.footnote).foregroundStyle(c.ink).lineLimit(1).minimumScaleFactor(0.8)   // one line in both views, so the head keeps one height
+                    // the live line's colour, 8 pt higher than Home's line; the 8 pt below keeps the head (and the cut) the same
+                    Text(towerLine).font(.footnote).foregroundStyle(c.ink).lineLimit(1).minimumScaleFactor(0.8)
+                        .padding(.bottom, 8)
                 }
                 .transition(textSwap)
             } else {
@@ -228,8 +239,14 @@ struct HomeView: View {
                         .offset(y: greetIn ? 0 : 56)
                         .opacity(greetIn ? 1 : 0)
                         .mask(Rectangle().padding(.bottom, -12))
-                    Text(liveLine).font(.footnote).foregroundStyle(c.ink).lineLimit(1).minimumScaleFactor(0.8)
-                        .opacity(liveIn ? 1 : 0).offset(y: liveIn ? 0 : 6)
+                    // where the Sky Island stands on the left; the weather on the right of the same line
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(skyLine).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+                        Spacer(minLength: 0)
+                        Text(weatherLine).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .font(.footnote).foregroundStyle(c.ink)
+                    .opacity(liveIn ? 1 : 0).offset(y: liveIn ? 0 : 6)
                 }
                 .transition(textSwap)
             }
@@ -246,18 +263,19 @@ struct HomeView: View {
         return ["\(parts[0]),", "\(parts[1])."]
     }
 
-    /// "Welcome home · 4 bedrooms · All is well"
-    private var towerLine: String { "Welcome home · 4 bedrooms · " + statusWord }
-    private var statusWord: String { openRequests == 0 ? "All is well" : openRequests == 1 ? "One request open" : "\(openRequests) requests open" }
+    /// "Welcome home · 4 bedrooms · All is well" (nothing open), else "Welcome home · 4 bedrooms"
+    private var towerLine: String { "Welcome home · 4 bedrooms" + (openRequests == 0 ? " · All is well" : "") }
+    /// The Home card: "All is well", or gently "1 in progress" / "3 in progress".
+    private var statusWord: String { openRequests == 0 ? "All is well" : "\(openRequests) in progress" }
 
     private var airWord: String { store.sky.aqi <= 50 ? "Air is good" : store.sky.aqi <= 100 ? "Air is fair" : "Air is poor" }
 
-    /// "Sky Island open until 11 pm · 24° · Air is good" (copywriter: plain words, not "AQI").
-    private var liveLine: String {
+    /// "Sky Island open until 11 pm" (left) and "22° · Air is good" (right) (copywriter: plain words, not "AQI").
+    private var skyLine: String {
         let s = store.sky
-        let sky = s.status == "closed" ? "\(c.skyName) closed for now" : "\(c.skyName) open\(s.openUntil.map { " until \($0)" } ?? "")"
-        return "\(sky) · \(s.tempC)° · \(airWord)"
+        return s.status == "closed" ? "\(c.skyName) closed for now" : "\(c.skyName) open\(s.openUntil.map { " until \($0.lowercased())" } ?? "")"
     }
+    private var weatherLine: String { "\(store.sky.tempC)° · \(airWord)" }
 
     // MARK: the card
 
@@ -303,41 +321,10 @@ struct HomeView: View {
         }
     }
 
-    /// Her home, in two sections (the SOW: 3D home and requests 3.4, Promise Ledger 3.5, family and vehicles 3.1).
+    /// Her home, in two sections (shared with Wave's residence page).
     private var residenceSections: some View {
-        let open = store.tickets.filter(\.isOpen)
-        let total = store.ledger.count
-        let kept = store.ledger.filter(\.isDelivered).count
-        let family = (store.profile?.family?.map { $0.name.components(separatedBy: " ").first ?? $0.name }) ?? ["Rohan", "Ira", "Kamala"]
-        let cars = store.profile?.vehicles
-        let carCount = cars?.count ?? 2
-        let bays = (cars?.compactMap { car -> String? in
-            guard let p = car.parking, let r = p.range(of: #"Bay \d+"#, options: .regularExpression) else { return nil }
-            return String(p[r].dropFirst(4))
-        }) ?? ["14", "15"]
-        return VStack(alignment: .leading, spacing: 18) {
-            HomeSection(title: "Residence") {
-                // (the 3D home is on hold: Flat3D.paused)
-                ResidenceRow(icon: "checkmark.seal", title: "Promise Ledger",
-                             detail: kept == total ? "All \(total) promises kept" : "\(kept) of \(total) promises kept") { path.append(HomeRoute.ledger) }
-                ResidenceRow(icon: "wrench.adjustable", title: "Requests",
-                             detail: open.first.map { "\($0.title) · in progress" } ?? "All taken care of", divider: true) { path.append(HomeRoute.residence) }
-            }
-            .modifier(Rise(delay: 0.42))
-            HomeSection(title: "Household") {
-                ResidenceRow(icon: "person.2", title: "Family", detail: Self.listed(family)) { showProfile = true }
-                ResidenceRow(icon: "car", title: "Vehicles",
-                             detail: "\(carCount) \(carCount == 1 ? "car" : "cars")" + (bays.isEmpty ? "" : " · \(bays.count == 1 ? "Bay" : "Bays") \(Self.listed(bays))"),
-                             divider: true) { showProfile = true }
-            }
-            .modifier(Rise(delay: 0.5))
-        }
-    }
-
-    /// "Rohan, Ira and Kamala"
-    private static func listed(_ items: [String]) -> String {
-        guard items.count > 1 else { return items.first ?? "" }
-        return items.dropLast().joined(separator: ", ") + " and " + items.last!
+        ResidenceSections(openLedger: { path.append(HomeRoute.ledger) }, openRequests: { path.append(HomeRoute.residence) },
+                          openProfile: { showProfile = true }, open3D: { show3D = true })
     }
 
     /// Scan (champagne), Invite a guest, Get help, Book. The rows grow with the screen.
@@ -370,48 +357,13 @@ private struct SwapCardKey: PreferenceKey {
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
-/// The swap's one container (web twin: .hm-morph). `progress` 0 = the card's frame, 1 = the hero's. Its photo fills it
-/// (scaled to fill), so it grows and shrinks with the container; the card's outline shows while it is card-sized and
-/// fades only as it fills the top; the hero's veil comes in as it grows.
-private struct SwapMorph: View, Animatable {
-    @Environment(AppStore.self) private var store
-    let name: String
-    let card: CGRect
-    let hero: CGRect
-    let opening: Bool
-    var progress: Double
-    var animatableData: Double { get { progress } set { progress = newValue } }
-
-    var body: some View {
-        let p = CGFloat(min(max(progress, 0), 1))
-        func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * p }
-        let r = CGRect(x: mix(card.minX, hero.minX), y: mix(card.minY, hero.minY), width: mix(card.width, hero.width), height: mix(card.height, hero.height))
-        let shape = RoundedRectangle(cornerRadius: Radius.md * (1 - p), style: .continuous)
-        // opening: the photo arrives in the first third; closing: it stays until the container is nearly card-sized
-        let photo = opening ? min(1, p / 0.32) : min(1, p / 0.12)
-        let edge = p < 0.72 ? 1 : (1 - p) / 0.28
-        let veil = Color(red: 8 / 255, green: 12 / 255, blue: 6 / 255)
-        return ZStack {
-            shape.fill(Color(red: 40 / 255, green: 48 / 255, blue: 34 / 255))
-            Assets.image(name).resizable().scaledToFill().frame(width: r.width, height: r.height).clipped().opacity(photo)
-            LinearGradient(stops: [.init(color: veil.opacity(0.74), location: 0), .init(color: veil.opacity(0.5), location: 0.34),
-                                   .init(color: veil.opacity(0.56), location: 0.7), .init(color: store.community.bg1, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-                .opacity(Double(p))
-        }
-        .frame(width: r.width, height: r.height)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(Color(red: 240 / 255, green: 232 / 255, blue: 214 / 255).opacity(0.2), lineWidth: 1).opacity(Double(edge)))
-        .shadow(color: .black.opacity(0.4 * Double(1 - p)), radius: 14, y: 10)
-        .offset(x: r.minX, y: r.minY)
-    }
-}
-
 /// The hero: a photo at a fixed size, shaded so the words over it read, fading into the page at the foot.
 private struct HeroPhoto: View {
     @Environment(AppStore.self) private var store
     let name: String
     let size: CGSize
+    /// On her residence page nothing covers the photo's foot, so it fades out into the page instead of ending on an edge.
+    var fade = false
     var body: some View {
         let veil = Color(red: 8 / 255, green: 12 / 255, blue: 6 / 255)
         ZStack {
@@ -421,10 +373,12 @@ private struct HeroPhoto: View {
                            startPoint: .top, endPoint: .bottom)
         }
         .frame(width: size.width, height: size.height)
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: fade ? 0.62 : 1),
+                                     .init(color: .black.opacity(fade ? 0 : 1), location: 1)], startPoint: .top, endPoint: .bottom))
     }
 }
 
-/// A titled group of rows on one glass panel (the residence sections).
+/// A titled group of rows sitting on the page, no panel: the overline, then rows split by hairlines.
 private struct HomeSection<Rows: View>: View {
     let title: String
     @ViewBuilder var rows: Rows
@@ -432,9 +386,120 @@ private struct HomeSection<Rows: View>: View {
         VStack(alignment: .leading, spacing: 9) {
             Overline(title).padding(.leading, 4)
             VStack(spacing: 0) { rows }
-                .padding(.vertical, 2)
-                .glass(radius: Radius.md)
         }
+    }
+}
+
+/// Her home in two sections, IRIS and Wave alike (the SOW: requests 3.4, Promise Ledger 3.5, family and vehicles 3.1).
+struct ResidenceSections: View {
+    @Environment(AppStore.self) private var store
+    var openLedger: () -> Void
+    var openRequests: () -> Void
+    var openProfile: () -> Void
+    /// IRIS only (Wave has no model): the walls-only 3D home, full screen.
+    var open3D: (() -> Void)? = nil
+
+    var body: some View {
+        let open = store.tickets.filter(\.isOpen)
+        let total = store.ledger.count
+        let kept = store.ledger.filter(\.isDelivered).count
+        let fallbackFamily = store.community.isSignature ? ["Rohan", "Ira", "Kamala"] : ["Rohan", "Ira"]
+        let family = (store.profile?.family?.map { $0.name.components(separatedBy: " ").first ?? $0.name }) ?? fallbackFamily
+        let cars = store.profile?.vehicles
+        let carCount = cars?.count ?? (store.community.isSignature ? 2 : 1)
+        let bays = (cars?.compactMap { car -> String? in
+            guard let p = car.parking, let r = p.range(of: #"Bay \d+"#, options: .regularExpression) else { return nil }
+            return String(p[r].dropFirst(4))
+        }) ?? (store.community.isSignature ? ["14", "15"] : ["212"])
+        VStack(alignment: .leading, spacing: 18) {
+            HomeSection(title: "Residence") {
+                // a quiet row, no box: her flat's walls in 3D
+                if let open3D, store.community.isSignature, !Flat3D.paused {
+                    ResidenceRow(icon: "cube", title: "Your home in 3D", detail: "Walls and rooms") { open3D() }
+                }
+                ResidenceRow(icon: "checkmark.seal", title: "Promise Ledger",
+                             detail: kept == total ? "All \(total) promises kept" : "\(kept) of \(total) promises kept") { openLedger() }
+                ResidenceRow(icon: "wrench.adjustable", title: "Requests",
+                             detail: open.isEmpty ? "All taken care of" : "\(open.count) open") { openRequests() }
+            }
+            .modifier(Rise(delay: 0.42))
+            HomeSection(title: "Household") {
+                ResidenceRow(icon: "person.2", title: "Family", detail: Self.listed(family)) { openProfile() }
+                ResidenceRow(icon: "car", title: "Vehicles",
+                             detail: "\(carCount) \(carCount == 1 ? "car" : "cars")" + (bays.isEmpty ? "" : " · \(bays.count == 1 ? "Bay" : "Bays") \(Self.listed(bays))")) { openProfile() }
+            }
+            .modifier(Rise(delay: 0.5))
+        }
+    }
+
+    /// "Rohan, Ira and Kamala"
+    static func listed(_ items: [String]) -> String {
+        guard items.count > 1 else { return items.first ?? "" }
+        return items.dropLast().joined(separator: ", ") + " and " + items.last!
+    }
+}
+
+/// Wave's "her residence" page, laid out as IRIS's: the photo cut at Home's line, "Tower 3, / Residence 1904." at the
+/// greeting's height, one line under it, then the same sections. Back returns to Wave Home.
+struct HerResidenceView: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    var openLedger: () -> Void
+    var openRequests: () -> Void
+    var openProfile: () -> Void
+
+    var body: some View {
+        let c = store.community
+        let open = store.tickets.filter(\.isOpen).count
+        let parts = store.homeLabel.components(separatedBy: " · ")
+        let lines = parts.count == 2 ? ["\(parts[0]),", "\(parts[1])."] : [store.homeLabel]
+        let bedrooms = c.isSignature ? 4 : 3
+        GeometryReader { outer in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Button { Haptics.tap(); dismiss() } label: {
+                        Image(systemName: "chevron.left").font(.system(size: 19, weight: .light)).foregroundStyle(c.ink)
+                            .frame(width: 44, height: 44, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Back")
+                    .padding(.top, 6)
+                    // the title sits where Home's greeting sits (IRIS's measured line; 170 before it has been measured)
+                    Color.clear.frame(height: max(22, (store.homeHeadTop["iris"] ?? 170) - 50))
+                    VStack(alignment: .leading, spacing: 0) {
+                        StackedDisplay(lines: lines, size: c.isSignature ? 46 : 44, lineHeight: c.isSignature ? 46 : nil, color: c.displayInk)
+                        Text("Welcome home · \(bedrooms) bedrooms" + (open == 0 ? " · All is well" : "")).font(.footnote).foregroundStyle(c.ink)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .padding(.bottom, 8)
+                    }
+                    .padding(.leading, 2)
+                    .accessibilityElement(children: .combine)
+                    // the photo is cut here, as on Home; "Residence" starts on the same line
+                    Color.clear.frame(height: 0)
+                        .anchorPreference(key: SwapCardKey.self, value: .bounds) { $0 }
+                        .padding(.top, 22)
+                    ResidenceSections(openLedger: openLedger, openRequests: openRequests, openProfile: openProfile)
+                }
+                .padding(.horizontal, Layout.side)
+                .padding(.bottom, 11)
+                .contentColumn()
+                .backgroundPreferenceValue(SwapCardKey.self) { anchor in
+                    GeometryReader { g in
+                        if let anchor {
+                            HeroPhoto(name: c.isSignature ? "brochure-residence-bedroom" : "wave-towers-hero",
+                                      size: CGSize(width: g.size.width, height: max(0, g[anchor].minY + 6 + outer.safeAreaInsets.top)), fade: true)
+                                .offset(y: -outer.safeAreaInsets.top)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                }
+            }
+            .scrollClipDisabled()
+            .scrollIndicators(.hidden)
+            .tabBarClearance()
+        }
+        .ignoresSafeArea(.keyboard)
+        .background { BrandBackdrop(c: c).ignoresSafeArea() }
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 
@@ -446,7 +511,6 @@ private struct Rise: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(on ? 1 : 0)
-            .offset(y: on || reduceMotion ? 0 : 10)
             .onAppear {
                 withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.46).delay(reduceMotion ? 0 : delay)) { on = true }
             }
@@ -459,7 +523,6 @@ private struct ResidenceRow: View {
     let icon: String
     let title: String
     let detail: String
-    var divider = false
     let action: () -> Void
 
     var body: some View {
@@ -467,22 +530,83 @@ private struct ResidenceRow: View {
         Button { Haptics.tap(); action() } label: {
             HStack(spacing: 14) {
                 LineIcon(systemName: icon, size: 21).frame(width: 24)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.subheadline.weight(.medium)).foregroundStyle(c.ink)
-                    Text(detail).font(.caption).foregroundStyle(c.inkSoft).lineLimit(1)
-                }
-                Spacer(minLength: 0)
+                // the name on the left, its detail right-aligned beside the arrow, on one centred line
+                Text(title).font(.subheadline.weight(.medium)).foregroundStyle(c.ink).lineLimit(1)
+                    .fixedSize().layoutPriority(2)                 // the label never shrinks
+                Text(detail).font(.caption).foregroundStyle(c.inkSoft).lineLimit(1).truncationMode(.tail)
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.leading, 8)
                 Chevron(size: 13)
             }
-            .padding(.leading, 16).padding(.trailing, 14)
+            .padding(.leading, 4).padding(.trailing, 2)
             .frame(maxWidth: .infinity, minHeight: 58)
-            .overlay(alignment: .top) {
-                if divider { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1).padding(.leading, 54) }
-            }
+            // a hairline under every row, the last one included
+            .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel("\(title). \(detail)")
+    }
+}
+
+/// Her residence manager as one slim line under the residence card, no container: the mark, "Meera Iyer · Residence
+/// Manager" (Wave: its concierge desk), and a call button. Calling works as in the Concierge header: it asks for a
+/// call in the chat and says she'll call shortly.
+struct ManagerLine: View {
+    @Environment(AppStore.self) private var store
+    @State private var callRequested = false
+    @State private var showManager = false
+
+    var body: some View {
+        let c = store.community
+        let m = store.manager
+        let role = c.isSignature ? "Residence Manager" : c.manager.role
+        HStack(spacing: 12) {
+            // the name opens her details, as in the Concierge header
+            Button { Haptics.tap(); showManager = true } label: {
+                HStack(spacing: 12) {
+                    BrandAvatar(size: 32)
+                    Group {
+                        if callRequested {
+                            Text("\(c.manager.shortAtStart) will call you shortly").foregroundStyle(c.ink)
+                        } else {
+                            Text(m.name).fontWeight(.medium).foregroundStyle(c.ink) + Text(" · \(role)").foregroundStyle(c.inkSoft)
+                        }
+                    }
+                    .font(.subheadline)
+                    .lineLimit(1).truncationMode(.tail)
+                    .contentTransition(.opacity)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("\(m.name), \(role). Details")
+            Button { requestCall() } label: {
+                Image(systemName: "phone").font(.system(size: 15, weight: .light)).foregroundStyle(c.ink)
+                    .frame(width: 36, height: 36)
+                    .overlay(Circle().strokeBorder(c.line.opacity(0.24), lineWidth: 1))
+                    .opacity(callRequested ? 0.45 : 1)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .disabled(callRequested)
+            .accessibilityLabel(callRequested ? "Call requested" : "Call \(c.manager.short)")
+        }
+        .padding(.leading, 4).padding(.trailing, -2)     // the call circle's 44 pt target overhangs by 4 pt, as on the web
+        .sheet(isPresented: $showManager) {
+            ManagerSheet(callRequested: callRequested, onCall: requestCall).themedSheet(c)
+        }
+    }
+
+    private func requestCall() {
+        Haptics.tap()
+        guard !callRequested else { return }
+        withAnimation(.easeOut(duration: 0.25)) { callRequested = true }
+        Task { await store.send("Could you give me a call when you're free?") }
     }
 }
 
@@ -534,7 +658,8 @@ private struct HomeBackdrop: View {
     }
 }
 
-enum HomeRoute: Hashable { case residence, ledger }
+/// residence: the requests screen (MyResidenceView); her: Wave's "her residence" page, as IRIS's swap shows it.
+enum HomeRoute: Hashable { case residence, ledger, her }
 
 /// The single most important thing right now (mockup: the "Guest Arrival" card). Absent when nothing is happening;
 /// when something comes up it slides in and glows once, like a notification arriving (web .h-guest / .pop).
@@ -561,21 +686,11 @@ struct NowRow: View {
     @MainActor static func item(_ store: AppStore) -> Item? {
         let c = store.community
         let repairs = store.tickets.filter(\.isRepair)
-        let services = store.tickets.filter { !$0.isRepair }
+        // open requests are on the live card under the manager line (LiveTicketCard), not here
         if let g = store.guest, g.status == "waiting" {
             return Item(icon: "person.2", title: "Guest Arrival", detail: "\(g.name)  •  At the gate now", target: .access)
-        } else if let t = repairs.first(where: { $0.isOpen && $0.isEscalated }) {
-            return Item(icon: "arrow.up.forward.circle", title: "Escalated to \(t.escalation?.to?.name ?? "the estate manager")",
-                        detail: "\(t.subject)  •  \(t.escalation?.to?.role ?? "Estate Manager") is looking after it", target: .residence)
-        } else if let t = repairs.first(where: { ["assigned", "on_way", "arrived"].contains($0.status) }) {
-            return Item(icon: "wrench.and.screwdriver", title: "Request in progress", detail: "\(t.statusHeadline)  •  \(t.title)", target: .residence)
-        } else if let t = repairs.first(where: { $0.status == "done" }) {
+        } else if store.liveTicket == nil, let t = repairs.first(where: { $0.status == "done" }) {
             return Item(icon: "checkmark.seal", title: "Fixed", detail: "\(t.title)  •  \(t.confirmation == nil ? "Is it working now?" : "Tap to rate")", target: .residence)
-        } else if let t = repairs.first(where: { $0.status == "raised" }) {
-            return Item(icon: "wrench.and.screwdriver", title: "Request received",
-                        detail: "\(t.title)  •  \(c.manager.shortAtStart) is assigning a technician", target: .residence)
-        } else if let t = services.first(where: { ["raised", "assigned", "on_way", "arrived"].contains($0.status) }) {
-            return Item(icon: "bell", title: t.title, detail: "\(t.when.map { "\($0)  •  " } ?? "")\(t.statusLabel ?? t.statusHeadline)", target: .concierge)
         } else if store.sky.status != "open" {
             return Item(icon: "wind", title: c.skyName, detail: store.sky.note, target: .sky)
         } else if let g = store.guest {
@@ -700,7 +815,7 @@ struct GateRadiance: View {
 struct SkyPill: View {
     @Environment(AppStore.self) private var store
     let sky: SkyStatus
-    var color: Color { sky.status == "open" ? StatusTone.good : sky.status == "caution" ? StatusTone.warn : StatusTone.bad }
+    var color: Color { sky.status == "open" ? store.community.accent : sky.status == "caution" ? StatusTone.warn : StatusTone.bad }   // champagne, no green
     var label: String { sky.status == "open" ? "Open now" : sky.status == "caution" ? "Limited" : "Closed" }
     var body: some View {
         StatusDot(text: label, color: color)
@@ -718,15 +833,15 @@ struct GuestBanner: View {
                     Monogram(initials: g.name.initials, size: 44)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(g.name) is at the gate").heading(relativeTo: .headline).foregroundStyle(c.ink)
-                        Text(g.detail).font(.caption).foregroundStyle(c.inkSoft)
+                        Text(g.shortDetail).font(.caption).foregroundStyle(c.inkSoft)
                     }
                     .layoutPriority(1)
                     Spacer(minLength: 0)
                 }
-                // as on Guest Arrival: Let in is the outline button, Decline the champagne one
+                // as on Guest Arrival: Let in is the champagne button (right), Decline the quiet outline one (left)
                 HStack(spacing: Space.m) {
-                    Button("Let in") { Task { await store.decideGuest(true) } }.buttonStyle(.secondary)
-                    Button("Decline") { Task { await store.decideGuest(false) } }.buttonStyle(.primary)
+                    Button("Decline") { Haptics.tap(); Task { await store.decideGuest(false) } }.buttonStyle(.secondary)
+                    Button("Let in") { Task { await store.decideGuest(true) } }.buttonStyle(.primary)
                 }
                 .disabled(store.decidingGuest)
                 if let err = store.guestDecisionError { NotSentLine(text: err) }

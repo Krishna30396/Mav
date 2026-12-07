@@ -23,11 +23,14 @@ struct MAVApp: App {
             // fired from the console in that window still reaches the lock screen.
             if p == .background {
                 bgTask = UIApplication.shared.beginBackgroundTask {
+                    // the grace period is over: the live-updates loop stops until the app is back
+                    store.stopPolling()
                     UIApplication.shared.endBackgroundTask(bgTask)
                     bgTask = .invalid
                 }
-            } else if p == .active, bgTask != .invalid {
-                UIApplication.shared.endBackgroundTask(bgTask); bgTask = .invalid
+            } else if p == .active {
+                if bgTask != .invalid { UIApplication.shared.endBackgroundTask(bgTask); bgTask = .invalid }
+                if !store.isPolling { store.startPolling() }
             }
         }
     }

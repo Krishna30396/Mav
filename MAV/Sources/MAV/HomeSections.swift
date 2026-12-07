@@ -147,7 +147,7 @@ struct PlanLine: View {
             .multilineTextAlignment(.leading)
             .layoutPriority(1)
             Spacer(minLength: Space.s)
-            if let s = PlanStatus.label(plan) { StatusPill(text: s.0, tone: s.1) }
+            if let s = PlanStatus.label(plan) { Text(s.0).font(.caption).foregroundStyle(c.inkSoft).fixedSize() }
         }
         .padding(.leading, 16).padding(.trailing, 14).padding(.vertical, 12)
         .frame(minHeight: 62)
@@ -182,7 +182,7 @@ struct PlanTimelineLine: View {
             .multilineTextAlignment(.leading)
             .layoutPriority(1)
             Spacer(minLength: Space.s)
-            if let s = PlanStatus.label(plan) { StatusPill(text: s.0, tone: s.1) }
+            if let s = PlanStatus.label(plan) { Text(s.0).font(.caption).foregroundStyle(c.inkSoft).fixedSize() }
         }
         .padding(.leading, 16).padding(.trailing, 14).padding(.vertical, 12)
         .frame(minHeight: 62)
@@ -198,30 +198,27 @@ struct NoticesSection: View {
     var body: some View {
         let c = store.community
         if !store.notices.isEmpty {
-            VStack(alignment: .leading, spacing: Space.m) {
+            // rows on the page, a hairline under each: the title on the left, "Today" on the right, then the words
+            VStack(alignment: .leading, spacing: 9) {
                 Overline("Notices").padding(.leading, 4)
                 VStack(spacing: 0) {
-                    let items = Array(store.notices.prefix(3))
-                    ForEach(items) { n in
-                        HStack(alignment: .top, spacing: 15) {
-                            LineIcon(systemName: "newspaper", size: 22).padding(.top, 2)
-                            VStack(alignment: .leading, spacing: 3) {
-                                HStack(alignment: .firstTextBaseline) {
-                                    Text(n.title).font(.subheadline.weight(.medium)).foregroundStyle(c.ink)
-                                        .multilineTextAlignment(.leading).layoutPriority(1)
-                                    Spacer(minLength: Space.s)
-                                    if let d = n.dateLabel { Text(d).font(.caption2).foregroundStyle(c.inkFaint) }
-                                }
-                                Text(n.body).font(.caption).foregroundStyle(c.inkSoft)
-                                    .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                    ForEach(Array(store.notices.prefix(3))) { n in
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(n.title).font(.subheadline.weight(.medium)).foregroundStyle(c.ink)
+                                    .multilineTextAlignment(.leading).layoutPriority(1)
+                                Spacer(minLength: Space.s)
+                                if let d = n.dateLabel { Text(d).font(.caption).foregroundStyle(c.inkSoft) }
                             }
+                            Text(n.body).font(.caption).foregroundStyle(c.inkSoft)
+                                .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
                         }
-                        .padding(.leading, 16).padding(.trailing, 16).padding(.vertical, 13)
+                        .padding(.leading, 4).padding(.trailing, 2).padding(.vertical, 13)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
                         .accessibilityElement(children: .combine)
-                        if n.id != items.last?.id { Rectangle().fill(c.line.opacity(0.10)).frame(height: 1) }
                     }
                 }
-                .glass(radius: Radius.tile)
             }
         }
     }
@@ -241,5 +238,101 @@ struct NotSentLine: View {
         }
         .foregroundStyle(c.inkSoft.mix(with: c.gold, by: 0.25))
         .accessibilityElement(children: .combine)
+    }
+}
+
+
+// MARK: - The live request (console phase 3)
+
+/// The request that is open now, live: who is coming and their trade, the server's five stages
+/// (Received → Assigned → On the way → Arrived → Done) as thin hairlines, and the time they'll be with her.
+/// No box: hairlines above and below, under the manager line on Home and at the top of Requests.
+/// It follows the newest open request, from the 3D home, a form or the chat, and updates with the long-poll.
+struct LiveTicketCard: View {
+    @Environment(AppStore.self) private var store
+    var open: (() -> Void)? = nil
+
+    var body: some View {
+        if let t = store.liveTicket {
+            Group {
+                if let open {
+                    Button { Haptics.tap(); open() } label: { card(t) }.buttonStyle(PressStyle())
+                } else {
+                    card(t)
+                }
+            }
+            .transition(.opacity)
+        }
+    }
+
+    private func card(_ t: Ticket) -> some View {
+        let c = store.community
+        let tech = t.person
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                // no mark until someone is assigned (the manager line above already has one); then their initials
+                if let tech {
+                    Monogram(initials: tech.monogram, size: 32).accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Group {
+                        if let tech {
+                            Text(tech.name).fontWeight(.medium).foregroundStyle(c.ink)
+                                + Text(" · \(tech.trade ?? t.category)").foregroundStyle(c.inkSoft)
+                        } else {
+                            Text("Finding the right technician").fontWeight(.medium).foregroundStyle(c.ink)
+                        }
+                    }
+                    .font(.subheadline)
+                    Text(detail(t)).font(.system(size: 12)).foregroundStyle(c.inkSoft)
+                }
+                .lineLimit(1).truncationMode(.tail)
+                .multilineTextAlignment(.leading)
+                .layoutPriority(1)
+                Spacer(minLength: 8)
+                Text(t.liveLabel)
+                    .font(.caption.weight(.medium)).foregroundStyle(c.accent)
+                    .contentTransition(.opacity)
+            }
+            HStack(spacing: 4) {
+                ForEach(0..<5, id: \.self) { i in
+                    Rectangle().fill(i <= t.stageIndex ? c.accent : c.line.opacity(0.14)).frame(height: 1)
+                }
+            }
+            .accessibilityHidden(true)
+            if ["raised", "assigned", "on_way"].contains(t.status), let line = t.escalationLine(fallback: store.managerFirst) {
+                Text(line)
+                    .font(.caption).foregroundStyle(c.ink2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+            }
+        }
+        .padding(.vertical, 12)
+        .padding(.leading, 22 - Layout.side)               // the words start at the 22 pt margin
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .overlay(alignment: .top) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
+        .contentShape(Rectangle())
+        .animation(c.motionSpring, value: t.stageIndex)
+        .animation(c.motionSpring, value: t.level)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(open == nil ? "" : "Opens your requests")
+    }
+
+    /// "With you by 8:10 AM", "Suresh is with you now", "Someone will be with you by 9:33 AM" (received and not late,
+    /// by the response deadline); otherwise what the request is.
+    private func detail(_ t: Ticket) -> String {
+        let time: (Date) -> String = { $0.formatted(date: .omitted, time: .shortened) }
+        switch t.status {
+        case "assigned", "on_way":
+            if let eta = t.eta { return "With you by \(time(eta))" }
+        case "arrived":
+            return "\(t.person?.firstName ?? "The technician") is with you now"
+        case "raised":
+            if t.level == 0, t.slaDue > .now { return "Someone will be with you by \(time(t.slaDue))" }
+        default: break
+        }
+        return [t.subject, t.when ?? t.roomName].compactMap { $0 }.joined(separator: " · ")
     }
 }

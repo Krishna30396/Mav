@@ -15,6 +15,7 @@ struct Person: Codable, Equatable, Hashable {
     var initials: String?
     var photoUrl: String?
     var message: String?
+    var trade: String?
 
     var monogram: String { initials ?? name.initials }
     var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
@@ -66,6 +67,19 @@ struct TicketEscalation: Codable, Equatable {
     var to: Person?
 }
 
+/// Where in the 3D home a repair is (v3: the tapped room and surface).
+struct TicketRoom: Codable, Equatable {
+    var id: String?
+    var name: String?
+}
+
+/// One of the server's five stages: Received → Assigned → On the way → Arrived → Done.
+struct TicketStage: Codable, Equatable {
+    var id: String
+    var label: String
+    var reached: Bool
+}
+
 struct Ticket: Codable, Identifiable, Equatable {
     let id: String
     var title: String
@@ -75,7 +89,7 @@ struct Ticket: Codable, Identifiable, Equatable {
     var tech: String?
     var techRole: String?
     var etaTs: Double?
-    var slaMinutes: Int
+    var slaMinutes: Double?   // the demo response time can be half a minute
     var createdTs: Double
     var source: String        // chat | 3d | plan
     var note: String?
@@ -98,6 +112,13 @@ struct Ticket: Codable, Identifiable, Equatable {
     var reopenCount: Int?
     var scheduledTs: Double?
     var when: String?
+    // v3 (console phase 3): the 3D tap, the five stages and the escalation level
+    var room: TicketRoom?
+    var surface: String?
+    var stage: String?
+    var stages: [TicketStage]?
+    var escalationLevel: Int?
+    var messageId: String?
 
     static let repairCategories: Set<String> = ["Electrical", "Plumbing", "HVAC", "Carpentry"]
 
@@ -108,7 +129,7 @@ struct Ticket: Codable, Identifiable, Equatable {
     }
     var eta: Date? { etaTs.map { Date(timeIntervalSince1970: $0) } }
     var created: Date { Date(timeIntervalSince1970: createdTs) }
-    var slaDue: Date { Date(timeIntervalSince1970: slaDueTs ?? (createdTs + Double(slaMinutes) * 60)) }
+    var slaDue: Date { Date(timeIntervalSince1970: slaDueTs ?? (createdTs + (slaMinutes ?? 240) * 60)) }
     var isOpen: Bool { !["done", "rated", "cancelled"].contains(status) }
     var isEscalated: Bool { escalation != nil || escalated == true }
     var stepIndex: Int { ["raised", "assigned", "on_way", "arrived", "done", "rated"].firstIndex(of: status) ?? 0 }
@@ -129,6 +150,36 @@ struct Ticket: Codable, Identifiable, Equatable {
     }
     /// What the fitting is called, without the issue: "Pendant light".
     var subject: String { fixture?.label ?? title.components(separatedBy: ":").first ?? title }
+
+    // MARK: The live card (the server's stages first, the status as the fallback for an older console)
+
+    static let defaultStages = ["Received", "Assigned", "On the way", "Arrived", "Done"]
+    var stageLabels: [String] {
+        guard let stages, stages.count == 5 else { return Self.defaultStages }
+        return stages.map(\.label)
+    }
+    /// 0…4: how far along the five stages it is.
+    var stageIndex: Int {
+        if let stages, !stages.isEmpty { return max(0, (stages.lastIndex(where: \.reached) ?? 0)) }
+        return min(stepIndex, 4)
+    }
+    var liveLabel: String { statusLabel ?? stageLabels[stageIndex] }
+    /// The room it is in: the 3D tap's room, the fitting's room, or the first part of the location.
+    var roomName: String? { room?.name ?? fixture?.room ?? location.components(separatedBy: " · ").first }
+
+    var level: Int { escalationLevel ?? escalation?.level ?? (isEscalated ? 1 : 0) }
+    /// One gentle line: "Taking longer than promised · Meera is on it", and at level 2
+    /// "… · Sanjay Menon, Head of Facilities, is on it". The names come from escalation.to.
+    func escalationLine(fallback: String) -> String? {
+        guard isOpen, level > 0 else { return nil }
+        return "Taking longer than promised · \(escalationWho(fallback: fallback)) is on it"
+    }
+    func escalationWho(fallback: String) -> String {
+        guard let to = escalation?.to else { return fallback }
+        if level >= 2 { return to.role.map { "\(to.name), \($0)," } ?? to.name }
+        // a person by first name; a desk ("Wave Concierge") by its name
+        return (to.role ?? "").lowercased().contains("desk") ? to.name : to.firstName
+    }
 }
 
 struct Guest: Codable, Identifiable, Equatable {
@@ -141,6 +192,12 @@ struct Guest: Codable, Identifiable, Equatable {
     var host: String?
     var windowLabel: String?
     var decidedTs: Double?
+
+    /// The gate's detail cut to two parts: "Invited by Ananya · Gate 2".
+    var shortDetail: String {
+        detail.components(separatedBy: " · ").filter { !$0.localizedCaseInsensitiveContains("verified") }
+            .prefix(2).joined(separator: " · ")
+    }
 }
 
 struct SkyStatus: Codable, Equatable {
@@ -362,6 +419,7 @@ struct ConsoleState: Codable {
 }
 
 private struct VersionProbe: Decodable { let version: Int }
+private struct UpdatesProbe: Decodable { let version: Int; let changed: Bool? }
 
 /// A message the resident wrote that the console has not acknowledged yet.
 struct OutgoingMessage: Identifiable, Equatable {
@@ -459,6 +517,8 @@ final class AppStore {
         await send(message)
     }
     var tabBarSpace: CGFloat = Layout.tabBarFallback   // measured height of the floating bar (+ gap)
+    /// Where Home's greeting sits from the top of its page, per world, so the Events heading lands on the same line.
+    var homeHeadTop: [String: CGFloat] = [:]
 
     // MARK: Who and where (server first, the brand layer as the fallback)
 
@@ -469,6 +529,14 @@ final class AppStore {
     }
     /// "Tower 1 · Flat D"
     var homeLabel: String { profile?.home?.label ?? community.home }
+
+    /// "Meera" (Wave: its concierge desk), for lines like "… · Meera is on it".
+    var managerFirst: String { community.isSignature ? manager.firstName : manager.name }
+
+    /// The request the live card follows: the newest open one, from the 3D, a form or the chat.
+    var liveTicket: Ticket? {
+        tickets.filter(\.isOpen).max { $0.createdTs < $1.createdTs }
+    }
 
     // MARK: Console address
     // The presenter's typed address is tried first, then the default; whichever answers is used for everything.
@@ -554,13 +622,13 @@ final class AppStore {
         for t in s.tickets {
             let prev = seenTicketStatus[t.id]
             seenTicketStatus[t.id] = t.status
-            if t.isEscalated, !seenEscalations.contains(t.id) {
-                seenEscalations.insert(t.id)
+            // once per level: Meera first, then the Head of Facilities
+            let escKey = "\(t.id)|\(t.level)"
+            if t.isEscalated, !seenEscalations.contains(escKey) {
+                seenEscalations.insert(escKey)
                 if primed, t.isOpen {
-                    let to = t.escalation?.to
-                    let who = to.map { "\($0.name), \($0.role ?? "Estate Manager")," } ?? "The estate manager"
-                    Notifier.shared.post(title: "Escalated to \(t.escalatedTo ?? to?.name ?? "the estate manager")",
-                                         body: "\(t.subject) passed its due time. \(who) is now looking after it.", thread: "tickets")
+                    Notifier.shared.post(title: "Taking longer than promised",
+                                         body: "\(t.subject) · \(t.escalationWho(fallback: managerFirst)) is on it", thread: "tickets")
                 }
             }
             // service requests confirm in the chat; only repairs notify their steps
@@ -586,16 +654,47 @@ final class AppStore {
         }
     }
 
-    // MARK: Polling (1 s; good enough for a live room demo, WebSockets in production)
+    // MARK: Live updates
+    // One loop. It long-polls /api/updates (the console answers at once when anything changes, else after 25 s),
+    // and reads the full state when something did. An older console without /api/updates, or none at all,
+    // falls back quietly to the 1 s poll of /api/state.
+
+    var isPolling: Bool { pollTask != nil }
 
     func startPolling() {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                await self?.refresh()
+                guard let self else { return }
+                if self.connected, self.version >= 0, let changed = await self.waitForUpdate() {
+                    if changed { await self.refresh() }
+                    continue
+                }
+                guard !Task.isCancelled else { return }
+                await self.refresh()
                 try? await Task.sleep(for: .seconds(1))
             }
         }
+    }
+
+    /// In the background the loop stops (after the short grace period MAVApp keeps); it starts again on return.
+    func stopPolling() {
+        pollTask?.cancel()
+        pollTask = nil
+    }
+
+    /// One long-poll. True = something changed, false = nothing in 25 s, nil = no /api/updates here (or no answer).
+    private func waitForUpdate() async -> Bool? {
+        let cid = community.id, since = version, base = activeConsole
+        guard let url = URL(string: base + "/api/updates?community=\(cid)&since=\(since)&wait=25") else { return nil }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 35
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200,
+              let probe = try? JSONDecoder.mav.decode(UpdatesProbe.self, from: data) else { return nil }
+        // the world or the address changed while we waited: read the state again
+        guard cid == community.id, base == activeConsole, since == version else { return true }
+        return probe.changed ?? (probe.version != since)
     }
 
     func refresh() async {
@@ -726,13 +825,22 @@ final class AppStore {
     }
 
     /// A repair from the 3D home (or the floor plan): the exact fitting, the issue, an optional note and photo.
-    func raiseRepair(fixture: Fixture, issue: String, note: String, photoUrl: String?) async -> Bool {
+    /// From the 3D shell (`tap`) it also carries the room `{id, name}`, the surface and the point `{x, y, z}` (console phase 3).
+    func raiseRepair(fixture: Fixture, issue: String, note: String, photoUrl: String?, tap: Tap3D? = nil) async -> Bool {
         var body: [String: Any] = [
             "community": community.id, "kind": "repair", "source": community.isSignature ? "3d" : "plan",
             "title": "\(fixture.name): \(issue.lowercased())", "category": fixture.category,
             "fixture": ["id": fixture.id, "label": fixture.name, "room": fixture.room],
             "location": "\(fixture.room) · \(homeLabel)",
         ]
+        if let tap {
+            body["source"] = "3d"
+            var room: [String: Any] = ["name": tap.roomWord ?? "Home"]
+            if let id = tap.roomId { room["id"] = id }
+            body["room"] = room
+            body["surface"] = tap.surface
+            if tap.point.count >= 3 { body["point"] = ["x": tap.point[0], "y": tap.point[1], "z": tap.point[2]] }
+        }
         let n = note.trimmingCharacters(in: .whitespacesAndNewlines)
         if !n.isEmpty { body["note"] = n }
         if let photoUrl { body["photoUrl"] = photoUrl }
@@ -866,7 +974,7 @@ final class AppStore {
 
         // the technician activity is for repairs only: a car wash or a booking never starts one
         for t in tickets where t.isRepair {
-            let key = "\(t.status)|\(t.isEscalated)|\(t.person?.photoUrl ?? "")|\(t.etaTs ?? 0)"
+            let key = "\(t.status)|\(t.level)|\(t.person?.photoUrl ?? "")|\(t.etaTs ?? 0)"
             let prev = techActivityState[t.id]
             guard prev != key else { continue }
             techActivityState[t.id] = key
@@ -896,9 +1004,9 @@ final class AppStore {
     }
 
     private func technicianState(_ t: Ticket, photo: Data?) -> MAVActivityAttributes.ContentState {
-        let place = t.fixture?.room ?? t.location.components(separatedBy: " · ").first ?? t.location
-        let detail = t.isEscalated ? "Escalated to \(t.escalatedTo ?? t.escalation?.to?.name ?? "the estate manager")"
-                                   : "\(t.subject) · \(place)"
+        let place = t.roomName ?? t.location.components(separatedBy: " · ").first ?? t.location
+        // escalated: the same gentle line as the live card ("Taking longer than promised · Meera is on it")
+        let detail = t.escalationLine(fallback: managerFirst) ?? "\(t.subject) · \(place)"
         return MAVActivityAttributes.ContentState(headline: t.statusHeadline, detail: detail, status: t.status,
                                                   eta: t.status == "arrived" ? nil : t.eta,
                                                   initials: t.person?.monogram, photo: photo)

@@ -229,13 +229,13 @@ struct InviteRow: View {
             }
             .layoutPriority(1)
             Spacer(minLength: Space.s)
-            StatusPill(text: invite.statusText, tone: invite.status == "approved" ? StatusTone.good
-                       : (["declined", "cancelled", "expired"].contains(invite.status) ? StatusTone.bad : nil))
-            Chevron()
+            // the state in a plain word, right-aligned (no pill)
+            Text(invite.statusText).font(.footnote).foregroundStyle(c.inkSoft).lineLimit(1)
         }
-        .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 11)
+        .padding(.leading, 4).padding(.trailing, 2).padding(.vertical, 11)
         .frame(minHeight: 62)
-        .glass(radius: Radius.tile)
+        .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }

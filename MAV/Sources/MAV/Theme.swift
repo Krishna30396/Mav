@@ -957,7 +957,7 @@ struct Monogram: View {
                         .shadow(color: .black.opacity(0.45), radius: 13, y: 14)
                 }
             }
-            .shadow(color: .black.opacity(halo ? 0 : 0.4), radius: 6, y: 6)
+            // flat: the 1 pt ring only, no drop shadow
             .accessibilityHidden(true)
     }
 }
@@ -988,7 +988,8 @@ struct StatusDot: View {
     var body: some View {
         let c = store.community
         HStack(spacing: 7) {
-            Circle().fill(color ?? StatusTone.good).frame(width: 8, height: 8)
+            // no green anywhere: "good" is the world's accent (champagne in IRIS, gold in Wave)
+            Circle().fill(color == nil || color == StatusTone.good ? c.accent : color!).frame(width: 8, height: 8)
             Text(text).font(.footnote).foregroundStyle(c.ink2)
         }
         .accessibilityElement(children: .combine)

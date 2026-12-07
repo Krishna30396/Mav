@@ -28,8 +28,8 @@ struct ProfileView: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: Space.m) {
-                    Overline("Your homes")
+                VStack(alignment: .leading, spacing: 0) {
+                    Overline("Your homes").padding(.leading, 4).padding(.bottom, 9)
                     ForEach(Community.all) { home in
                         Button {
                             // the current home: nothing to switch (and nothing to tear down)
@@ -49,8 +49,9 @@ struct ProfileView: View {
                                 Spacer(minLength: Space.s)
                                 if home == c { Image(systemName: "checkmark").foregroundStyle(c.accent) }
                             }
-                            .padding(.leading, 12).padding(.trailing, 18).padding(.vertical, 12)
-                            .glass(radius: Radius.tile)
+                            .padding(.leading, 4).padding(.trailing, 2).padding(.vertical, 12)
+                            .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(PressStyle())
                         .accessibilityAddTraits(home == c ? .isSelected : [])
@@ -58,34 +59,40 @@ struct ProfileView: View {
                 }
 
                 if let family = profile?.family, !family.isEmpty {
-                    VStack(alignment: .leading, spacing: Space.m) {
-                        Overline("Family")
+                    VStack(alignment: .leading, spacing: 9) {
+                        Overline("Family").padding(.leading, 4)
                         list(family.map { f in
+                            // the name on the left, the relation right-aligned
                             AnyView(HStack(spacing: 14) {
                                 PersonPhoto(initials: f.initials ?? f.name.initials, photoUrl: f.photoUrl, size: 40)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(f.name).font(.subheadline.weight(.medium)).foregroundStyle(c.ink)
-                                    if let r = f.relation { Text(r).font(.caption).foregroundStyle(c.inkSoft) }
-                                }
-                                Spacer(minLength: 0)
+                                Text(f.name).font(.subheadline.weight(.medium)).foregroundStyle(c.ink).lineLimit(1)
+                                    .layoutPriority(1)
+                                Spacer(minLength: Space.s)
+                                if let r = f.relation { Text(r).font(.footnote).foregroundStyle(c.inkSoft).lineLimit(1) }
                             })
                         })
                     }
                 }
 
                 if let vehicles = profile?.vehicles, !vehicles.isEmpty {
-                    VStack(alignment: .leading, spacing: Space.m) {
-                        Overline("Vehicles")
+                    VStack(alignment: .leading, spacing: 9) {
+                        Overline("Vehicles").padding(.leading, 4)
                         list(vehicles.map { v in
-                            AnyView(HStack(alignment: .top, spacing: 14) {
+                            // the car and its plate on the left; its bay right-aligned ("B2 · Bay 15", EV charger under it)
+                            AnyView(HStack(spacing: 14) {
                                 LineIcon(systemName: "car", size: 22).frame(width: 40, height: 40)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("\(v.make) \(v.model)").font(.subheadline.weight(.medium)).foregroundStyle(c.ink)
-                                    Text([v.colour, v.plate].compactMap { $0 }.joined(separator: " · ")).font(.caption.monospacedDigit()).foregroundStyle(c.inkSoft)
-                                    if let p = v.parking { Text(p).font(.caption).foregroundStyle(c.inkFaint) }
+                                    Text("\(v.make) \(v.model)").font(.subheadline.weight(.medium)).foregroundStyle(c.ink).lineLimit(1)
+                                    if let plate = v.plate { Text(plate).font(.caption.monospacedDigit()).foregroundStyle(c.inkSoft).lineLimit(1) }
                                 }
                                 .layoutPriority(1)
-                                Spacer(minLength: 0)
+                                Spacer(minLength: Space.s)
+                                if let p = v.parking {
+                                    VStack(alignment: .trailing, spacing: 2) {
+                                        Text(Self.bay(p)).font(.footnote).foregroundStyle(c.inkSoft).lineLimit(1)
+                                        if p.contains("EV") { Text("EV charger").font(.caption2).foregroundStyle(c.inkFaint) }
+                                    }
+                                }
                             })
                         })
                     }
@@ -113,27 +120,43 @@ struct ProfileView: View {
                     }
                 } }
 
-                Button("Sign out") { store.signOut(); dismiss() }
-                    .buttonStyle(.secondary)
+                // a plain text row in soft, not a button slab
+                Button { store.signOut(); dismiss() } label: {
+                    Text("Sign out").font(.subheadline).foregroundStyle(c.inkSoft)
+                        .padding(.leading, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
             }
             .padding(.horizontal, Layout.side)
-            .padding(.bottom, Space.xl)
+            .padding(.bottom, store.tabBarSpace + 24)          // clear of the tab bar, plus 24
             .contentColumn()
         }
         .scrollIndicators(.hidden)
     }
 
-    /// Rows in one glass list with hairlines between them.
+    /// "B2 · Bay 15" from "Basement B2 · Bay 15 (EV charger)", "B1 · Bay 212" from "Basement 1 · Bay 212" (never "1 · Bay").
+    static func bay(_ parking: String) -> String {
+        var s = parking.replacingOccurrences(of: " (EV charger)", with: "")
+        if let r = s.range(of: "Basement ") {
+            let rest = s[r.upperBound...]
+            s.replaceSubrange(r, with: rest.first == "B" ? "" : "B")
+        }
+        return s
+    }
+
+    /// Rows on the page, no panel, with hairlines between them (as on Home).
     private func list(_ rows: [AnyView]) -> some View {
         let c = store.community
         return VStack(spacing: 0) {
             ForEach(rows.indices, id: \.self) { i in
                 rows[i]
-                    .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 10)
+                    .padding(.leading, 4).padding(.trailing, 2).padding(.vertical, 9)
+                    .frame(minHeight: 58)
                     .accessibilityElement(children: .combine)
-                if i < rows.count - 1 { Rectangle().fill(c.line.opacity(0.10)).frame(height: 1) }
+                Rectangle().fill(c.line.opacity(0.09)).frame(height: 1)       // under every row
             }
         }
-        .glass(radius: Radius.tile)
     }
 }

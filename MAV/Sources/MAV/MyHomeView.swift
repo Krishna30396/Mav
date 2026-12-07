@@ -45,7 +45,7 @@ struct MyResidenceView: View {
 
     var c: Community { store.community }
     private var repairs: [Ticket] {
-        store.tickets.filter { $0.isRepair && $0.status != "cancelled" }.sorted { $0.createdTs > $1.createdTs }
+        store.tickets.filter { $0.status != "cancelled" }.sorted { $0.createdTs > $1.createdTs }
     }
     private var openRepairs: [Ticket] { repairs.filter(\.isOpen) }
 
@@ -55,26 +55,23 @@ struct MyResidenceView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
+                            // no glass card under the picture ("Tower · Flat / All systems normal" is gone)
                             if c.isSignature {
                                 hero(safeTop: geo.safeAreaInsets.top)
                                     .padding(.horizontal, -Layout.side)
-                                infoSheet
-                                    .padding(.horizontal, -6)
-                                    .padding(.top, -Self.sheetOverlap)
-                                    .zIndex(1)
                             } else {
                                 TopBar("My Residence").padding(.horizontal, -Layout.side)
                                 plan.padding(.top, Space.m)
-                                infoSheet.padding(.horizontal, -6).padding(.top, Space.l)
                             }
 
                             actions(proxy).padding(.top, 22)
                             systems.padding(.top, Layout.section)
 
-                            // repairs only: a car wash or a booking is a plan (Home, chat), never a repair with steps and a rating
+                            // every request, from the 3D home, a form or the chat; the open one live at the top
                             if !repairs.isEmpty {
                                 VStack(alignment: .leading, spacing: Space.m) {
                                     Overline("Requests").padding(.leading, 4)
+                                    if store.liveTicket != nil { LiveTicketCard() }
                                     ForEach(repairs) { t in TicketCard(ticket: t) }
                                 }
                                 .padding(.top, Layout.section)
@@ -137,8 +134,6 @@ struct MyResidenceView: View {
                 ZStack {
                     // radial(70% 55% at 55% 45%, rgba(70,72,50,.45), transparent 70%) over #151D16 → #131910
                     LinearGradient(colors: [Color(hex: "#151D16"), Color(hex: "#131910")], startPoint: .top, endPoint: .bottom)
-                    GlowEllipse(color: Color(red: 70 / 255, green: 72 / 255, blue: 50 / 255).opacity(0.45),
-                                rx: w * 0.70, ry: h * 0.55, center: CGPoint(x: w * 0.55, y: h * 0.45), stop: 0.70)
                     Assets.image("flat3d-poster")
                         .resizable()
                         .scaledToFit()
@@ -148,7 +143,7 @@ struct MyResidenceView: View {
                         .opacity(live ? 0 : 1)
                         .allowsHitTesting(false)
                         .accessibilityLabel("Your home in 3D")
-                    if !Flat3D.paused {
+                    if Flat3D.inMyResidence {
                         Flat3DSlot(active: onScreen && !expanded, holdsPageScroll: true) {
                             guard !turned else { return }
                             withAnimation(.easeOut(duration: 0.5)) { turned = true }
@@ -163,11 +158,11 @@ struct MyResidenceView: View {
                 .frame(height: 90)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .allowsHitTesting(false)
-            if !Flat3D.paused { turnHint
+            if Flat3D.inMyResidence { turnHint
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .padding(.bottom, Self.sheetOverlap + 12) }
             TopBar("My Residence") {
-                if !Flat3D.paused {
+                if Flat3D.inMyResidence {
                     CircleIconButton(systemName: "cube", label: "Walk through your home in 3D", size: 34, lit: true) { expand() }
                 }
             }
@@ -219,7 +214,7 @@ struct MyResidenceView: View {
     /// The compact look: no viewer chrome, and (once per load of the viewer) the camera stepped back so the whole
     /// flat fits the portrait hero. The step-back is guarded in the page so returning to the screen never compounds it.
     private func presentHero() {
-        guard c.isSignature, !Flat3D.paused, !expanded else { return }
+        guard c.isSignature, Flat3D.inMyResidence, !expanded else { return }
         host.run("""
         (function(){document.body.classList.add('clean');var m=window.__mav;if(!m||window.__mavHeroFit)return;window.__mavHeroFit=1;\
         var t=m.controls.target;m.camera.position.sub(t).multiplyScalar(1.4).add(t);m.controls.update();})()
@@ -243,8 +238,7 @@ struct MyResidenceView: View {
     private var plan: some View {
         ZStack(alignment: .bottom) {
             FloorPlan(selected: $selected)
-                .aspectRatio(4 / 3, contentMode: .fit)
-                .glass()
+                .aspectRatio(4 / 3, contentMode: .fit)          // plain on the background, no glass box
             HStack(spacing: Space.s) {
                 Image(systemName: selected == nil ? "hand.tap" : "scope").foregroundStyle(c.accent)
                 Text(selected.map { "\($0.name) · \($0.room)" } ?? "Tap what needs fixing")
@@ -291,7 +285,7 @@ struct MyResidenceView: View {
                 }
                 .layoutPriority(1)
                 Spacer(minLength: 0)
-                if c.isSignature && !Flat3D.paused {
+                if c.isSignature && Flat3D.inMyResidence {
                     Button { Haptics.tap(); expand() } label: {
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 15, weight: .light))
@@ -353,15 +347,37 @@ struct MyResidenceView: View {
             let s = text.components(separatedBy: ".").first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return s.isEmpty ? n.title : s
         }
-        let water = notice("water"), lift = notice("lift"), ticket = openRepairs.first
+        /// Short enough for one line: "Paused Thursday, 2 to 3 PM" (water), "Lift 3, Saturday morning" (lifts).
+        let days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        func day(_ text: String) -> String? { days.first { text.localizedCaseInsensitiveContains($0) } }
+        func waterLine(_ n: Notice) -> String {
+            let text = "\(n.title) \(n.body)"
+            guard let d = day(text) else { return firstSentence(n) }
+            if let r = text.range(of: #"from \d{1,2}(:\d\d)? to \d{1,2}(:\d\d)? ?(AM|PM)"#, options: .regularExpression) {
+                return "Paused \(d), \(text[r].dropFirst(5))"
+            }
+            return "Paused \(d)"
+        }
+        func liftLine(_ n: Notice) -> String {
+            let text = "\(n.title) \(n.body)"
+            guard let r = text.range(of: #"Lift \d+"#, options: .regularExpression), let d = day(text) else { return firstSentence(n) }
+            let part = text.range(of: #"\d{1,2} ?AM"#, options: .regularExpression) != nil ? " morning" : ""
+            return "\(text[r]), \(d)\(part)"
+        }
+        let water = notice("water"), lift = notice("lift")
+        // only an AC / cooling request changes the Air conditioning line
+        let ticket = openRepairs.first { t in
+            t.category == "HVAC" || t.title.range(of: #"\bAC\b"#, options: .regularExpression) != nil
+                || ["air con", "cooling"].contains { t.title.localizedCaseInsensitiveContains($0) }
+        }
         let guest = store.guest.flatMap { $0.status == "waiting" ? $0 : nil }
         return [
             .init(icon: "bolt", name: "Power", detail: "Mains and backup ready", state: "Normal", normal: true),
-            .init(icon: "drop", name: "Water", detail: water.map(firstSentence) ?? "Supply running",
+            .init(icon: "drop", name: "Water", detail: water.map(waterLine) ?? "Supply running",
                   state: water == nil ? "Normal" : "Planned pause", normal: water == nil),
             .init(icon: "snowflake", name: "Air conditioning", detail: ticket?.title ?? "All rooms",
                   state: ticket == nil ? "Normal" : "In progress", normal: ticket == nil),
-            .init(icon: "arrow.up.arrow.down", name: "Lifts", detail: lift.map(firstSentence) ?? "All lifts running",
+            .init(icon: "arrow.up.arrow.down", name: "Lifts", detail: lift.map(liftLine) ?? "All lifts running",
                   state: lift == nil ? "Normal" : "Servicing", normal: lift == nil),
             .init(icon: "shield", name: "Security", detail: guest.map { "\($0.name) is at the gate" } ?? "Gate 2 staffed",
                   state: guest == nil ? "Normal" : "Guest waiting", normal: guest == nil),
@@ -372,13 +388,13 @@ struct MyResidenceView: View {
         let lines = systemLines
         return VStack(alignment: .leading, spacing: Space.m) {
             Overline("Systems").padding(.leading, 4)
+            // rows on the page, no panel, split by hairlines (as on Home)
             VStack(spacing: 0) {
                 ForEach(lines) { l in
                     systemRow(l)
-                    if l.id != lines.last?.id { Rectangle().fill(c.line.opacity(0.10)).frame(height: 1).padding(.leading, 52) }
+                    Rectangle().fill(c.line.opacity(0.09)).frame(height: 1)
                 }
             }
-            .glass(radius: Radius.tile)
         }
     }
 
@@ -391,13 +407,13 @@ struct MyResidenceView: View {
                 Text(l.detail).font(.caption).foregroundStyle(c.inkSoft).lineLimit(1).truncationMode(.tail)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 7) {
-                Circle().fill(l.normal ? StatusTone.good : c.gold).frame(width: 7, height: 7)
-                Text(l.state).font(.caption).foregroundStyle(c.ink2).lineLimit(1)
+            HStack(spacing: 6) {
+                if !l.normal { Circle().fill(c.accent).frame(width: 6, height: 6) }     // only when it needs her
+                Text(l.state).font(.caption).foregroundStyle(c.inkSoft).lineLimit(1)
             }
             .fixedSize()
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 4).padding(.trailing, 2)
         .padding(.vertical, 13)
         .frame(minHeight: 56)
         .accessibilityElement(children: .combine)
@@ -405,15 +421,16 @@ struct MyResidenceView: View {
 
     // MARK: actions
 
+    /// Three hairline rows with chevrons: report a problem, the Promise Ledger, her requests.
     private func actions(_ proxy: ScrollViewProxy) -> some View {
-        HStack(alignment: .top, spacing: Space.s) {
-            action("Report Issue", "exclamationmark.triangle") {
+        VStack(spacing: 0) {
+            action("Report a problem", "exclamationmark.triangle") {
                 // Signature: the full-screen 3D, to tap the fitting; Premium: the plan's fitting
-                if c.isSignature && !Flat3D.paused { expand() } else if let f = selected { report = f } else { selected = HomeModel.fixtures.first }
+                if c.isSignature && Flat3D.inMyResidence { expand() } else if let f = selected { report = f } else { selected = HomeModel.fixtures.first }
             }
-            NavigationLink { PromiseLedgerView() } label: { actionLabel("Promise Ledger", "doc.text") }
+            NavigationLink { PromiseLedgerView() } label: { actionLabel("Promise Ledger", "checkmark.seal") }
                 .buttonStyle(PressStyle())
-            action("Requests", "list.bullet.rectangle") { withAnimation { proxy.scrollTo("requests", anchor: .top) } }
+            action("Requests", "wrench.adjustable") { withAnimation { proxy.scrollTo("requests", anchor: .top) } }
                 .disabled(repairs.isEmpty)
                 .opacity(repairs.isEmpty ? 0.5 : 1)
         }
@@ -425,13 +442,15 @@ struct MyResidenceView: View {
     }
 
     private func actionLabel(_ title: String, _ icon: String) -> some View {
-        VStack(spacing: 10) {
-            LineIcon(systemName: icon, size: 26, color: Theme.iconsFilled ? nil : c.iconInk.mix(with: c.ink, by: 0.1))
-                .frame(height: 28)
-            Text(title).font(.caption.weight(.medium)).foregroundStyle(c.ink2).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 14) {
+            LineIcon(systemName: icon, size: 21).frame(width: 24)
+            Text(title).font(.subheadline.weight(.medium)).foregroundStyle(c.ink).lineLimit(1)
+            Spacer(minLength: 8)
+            Chevron(size: 13)
         }
-        .frame(maxWidth: .infinity, minHeight: 70, alignment: .top)
+        .padding(.leading, 4).padding(.trailing, 2)
+        .frame(maxWidth: .infinity, minHeight: 58)
+        .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
         .contentShape(Rectangle())
     }
 }
@@ -465,9 +484,8 @@ struct FloorPlan: View {
                 }
                 ForEach(spots, id: \.0) { id, pt in
                     Button { selected = HomeModel.fixture(id) } label: {
-                        Circle().fill(selected?.id == id ? c.accent : c.accent.opacity(0.2))
-                            .overlay(Circle().strokeBorder(c.accent, lineWidth: 1.5))
-                            .frame(width: 24, height: 24)
+                        Circle().fill(c.accent)                       // an 8 pt solid champagne dot (12 when chosen)
+                            .frame(width: selected?.id == id ? 12 : 8, height: selected?.id == id ? 12 : 8)
                             .frame(width: 44, height: 44)
                             .contentShape(Circle())
                     }
@@ -628,7 +646,7 @@ struct TicketCard: View {
     @State private var chosenStars: Int?
     @State private var showTimeline = false
     var c: Community { store.community }
-    let steps = ["Raised", "Assigned", "On the way", "Arrived", "Fixed"]
+    var steps: [String] { ticket.stageLabels }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
@@ -648,11 +666,11 @@ struct TicketCard: View {
 
             HStack(spacing: Space.xs) {
                 ForEach(0..<steps.count, id: \.self) { i in
-                    Capsule().fill(i <= min(ticket.stepIndex, 4) ? c.accent : Color.white.opacity(0.1)).frame(height: 3)
+                    Capsule().fill(i <= ticket.stageIndex ? c.accent : Color.white.opacity(0.1)).frame(height: 3)
                 }
             }
             .accessibilityHidden(true)
-            StatusDot(text: steps[min(ticket.stepIndex, 4)], color: ticket.isOpen ? (ticket.isEscalated ? StatusTone.warn : c.gold) : StatusTone.good)
+            StatusDot(text: ticket.liveLabel, color: ticket.isOpen ? (ticket.isEscalated ? StatusTone.warn : c.gold) : StatusTone.good)
 
             if let tech = ticket.person {
                 HStack(spacing: Space.m) {
@@ -676,7 +694,7 @@ struct TicketCard: View {
             if ticket.isOpen {
                 if ticket.isEscalated { escalation } else { due }
             }
-            switch ticket.status {
+            switch ticket.isRepair ? ticket.status : "" {
             case "done":
                 completion
                 if ticket.confirmation == nil { confirm } else { rateRow }
@@ -688,8 +706,10 @@ struct TicketCard: View {
             if failed { NotSentLine() }
             timeline
         }
-        .padding(Space.l)
-        .glass()
+        // no glass box: a hairline above and below
+        .padding(.vertical, Space.l)
+        .overlay(alignment: .top) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
         .animation(c.motionSpring, value: ticket.status)
         .animation(c.motionSpring, value: ticket.confirmation)
     }
@@ -702,24 +722,16 @@ struct TicketCard: View {
             .font(.caption).foregroundStyle(c.inkSoft)
     }
 
-    /// "Escalated to Sanjay Menon · Estate Manager", with the person.
+    /// One gentle line: "Taking longer than promised · Meera is on it" (level 2: "… · Sanjay Menon, Head of Facilities, is on it").
     private var escalation: some View {
-        let to = ticket.escalation?.to
-        return HStack(spacing: Space.m) {
-            if let to { PersonPhoto(to, size: 32) } else { LineIcon(systemName: "arrow.up.forward.circle", size: 22, color: c.accent) }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(to.map { "\($0.name), \($0.role ?? "Estate Manager"), is looking after this" } ?? "The estate manager is looking after this")
-                    .font(.footnote.weight(.medium)).foregroundStyle(c.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                (Text("Escalated · it was due by ") + Text(ticket.slaDue, style: .time))
-                    .font(.caption).foregroundStyle(c.inkSoft)
-            }
-            .layoutPriority(1)
+        HStack(spacing: Space.s) {
+            if let to = ticket.escalation?.to { PersonPhoto(to, size: 24) }
+            Text(ticket.escalationLine(fallback: store.managerFirst) ?? "")
+                .font(.caption).foregroundStyle(c.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
         }
-        .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Radius.s, style: .continuous).fill(c.gold.opacity(0.10)))
-        .overlay(RoundedRectangle(cornerRadius: Radius.s, style: .continuous).strokeBorder(c.gold.opacity(0.28), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 
