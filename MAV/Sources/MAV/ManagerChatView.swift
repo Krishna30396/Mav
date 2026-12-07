@@ -30,11 +30,14 @@ struct ManagerChatView: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 16) {
                             Bubble(text: store.manager.message ?? c.manager.intro, mine: false, ts: nil)
-                            ForEach(store.chat) { m in
+                            ForEach(Array(store.chat.enumerated()), id: \.element.id) { i, m in
                                 if m.from == "system" {
                                     SystemRow(message: m)
                                 } else {
-                                    Bubble(text: m.text, mine: m.from == "resident", ts: m.ts)
+                                    // the mark once per run of her manager's replies (the intro bubble above counts)
+                                    let prev = i == 0 ? "manager" : store.chat[i - 1].from
+                                    Bubble(text: m.text, mine: m.from == "resident", ts: m.ts,
+                                           showMark: !(prev != "resident" && prev != "system"))
                                 }
                             }
                             // what hasn't reached the console yet: sending, or not sent with a retry
@@ -224,6 +227,7 @@ struct Bubble: View {
     @Environment(AppStore.self) private var store
     let text: String; let mine: Bool; let ts: Double?
     var state: Delivery = .delivered
+    var showMark = true
     var onRetry: (() -> Void)? = nil
     var body: some View {
         if state == .failed, let onRetry {
@@ -240,7 +244,9 @@ struct Bubble: View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: mine ? 18 : 5,
                                            bottomTrailingRadius: mine ? 5 : 18, topTrailingRadius: 18, style: .continuous)
         HStack(alignment: .center, spacing: 8) {
-            if !mine, c.isSignature { BrandAvatar() }
+            if !mine, c.isSignature {
+                if showMark { BrandAvatar() } else { Color.clear.frame(width: 36, height: 1) }
+            }
             VStack(alignment: .leading, spacing: 3) {
                 Text(text)
                     .font(.footnote)

@@ -203,6 +203,8 @@ body.device .v3d .done { top: calc(env(safe-area-inset-top, 0px) + 34px); }
 /* chat */
 .msg { display: flex; align-items: center; gap: 8px; }
 .msg.me { justify-content: flex-end; }
+.msg { align-items: flex-end; } .msg .bubble { max-width: 78%; } .av-gap { width: 36px; flex: none; }
+.sysline { align-self: center; text-align: center; font-size: 12px; line-height: 16px; color: var(--soft); padding: 2px 24px; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #0A110A; box-shadow: inset 0 0 0 1px rgba(232,225,209,.13); }
 .avatar .ic { width: 29px; height: 18px; color: #D8CDB6; margin-top: -1px; } .avatar .ic svg { stroke-width: 1; }
 .bubble { padding: 11px 15px 9px; border-radius: 18px 18px 18px 5px; font-size: 13.6px; line-height: 18px; letter-spacing: .005em; color: #ECEBDA; background: linear-gradient(90deg, #303324, var(--bubble-m) 45%, #3E3F2E); }
@@ -1390,10 +1392,10 @@ function plansHTML() {
   return h;
 }
 function plansSheet() {
-  const all = allPlans(), today = all.filter((p) => !p.day), up = all.filter((p) => p.day);
+  const all = allPlans(), done = (p) => p.status === 'done', today = all.filter((p) => !p.day && !done(p)), earlier = all.filter((p) => !p.day && done(p)), up = all.filter((p) => p.day);
   const r = (p, showDay) => { const l = planLabel(p); return `<div class="hm-row" onclick="closeSheet();tab('${p.type === 'visit' ? 'access' : 'concierge'}')"><i class="ic" data-done="1">${svgOf(PLAN_ICON[p.type])}</i><div class="grow"><b>${p.title}</b><small>${planWhen(p, showDay)}</small></div><span class="hm-val">${l ? (l[0] === 'Done' ? 'Completed' : l[0]) : ''}</span></div>`; };
   const sec = (t, list, showDay) => list.length ? `<div class="hm-sec"><span class="over">${t}</span><div class="hm-panel">${list.map((p) => r(p, showDay)).join('')}</div></div>` : '';
-  openSheet(`${sheetHead('Your plans', 'Done')}${all.length ? sec('Today', today, false) + sec('Coming up', up, true)
+  openSheet(`${sheetHead('Your plans', 'Done')}${all.length ? sec('Today', today, false) + sec('Coming up', up, true) + sec('Earlier today', earlier, false)
     : `<div class="plans-empty"><div class="t-head">Nothing booked yet</div><div class="c-sub">Book a space or join an evening, and it shows here.</div></div>`}`);
 }
 function noticesHTML() {
@@ -1927,14 +1929,21 @@ function renderProfile() {
 // ---- Concierge: the thread, suggestions, and the rows that confirm a booking or a service
 const itemPill = (it) => it.status === 'cancelled' ? pill('Cancelled', 'bad') : it.type === 'booking' ? (it.status === 'requested' ? pill('Requested') : pill('Confirmed', 'good'))
   : ({ raised: pill('Received'), assigned: pill('Confirmed', 'good'), on_way: pill('On the way'), arrived: pill('Arrived'), done: pill('Done', 'good') })[it.status];
+// "Request sent · Kitchen tap · Received"; a booking: "Sunrise for two · Tomorrow 6:30 AM · Confirmed"
+function sysLine(m) {
+  const title = String(m.title || '').replace(/^Request (created|raised):\s*/i, 'Request sent · ');
+  const st = m.item ? (planLabel(m.item) || [])[0] : String(m.sub || '').split(' · ')[0];
+  return [title, st].filter(Boolean).join(' · ');
+}
 function renderChat() {
   const d = D(), wave = S.world === 'wave', av = '<div class="avatar"><i class="mk"></i></div>';
   const mg = Wd().mgr;
   $('ccWho').innerHTML = `${av}<div><b>${mg.name}</b><small>${mg.role} · ${mg.hours.split(' · ').pop()}</small></div>`;
-  $('thread').innerHTML = d.chat.map((m) => m.from === 'sys'
-    ? `<div class="glass sysrow"><div class="c-title">${m.title}</div>${m.item && !m.plain ? itemPill(m.item) : '<span></span>'}<div class="c-sub">${m.sub}</div></div>`
+  // hers on the right, the manager's on the left after the mark (once per run of replies); notices are one quiet centred line
+  $('thread').innerHTML = d.chat.map((m, i) => m.from === 'sys'
+    ? `<div class="sysline">${sysLine(m)}</div>`
     : m.from === 'me' ? `<div class="msg me"><div class="bubble">${m.text}<small>${m.t}<i class="ic" data-i="checks"></i></small></div></div>`
-      : `<div class="msg">${av}<div class="bubble">${m.text}<small>${m.t}</small></div></div>`).join('');
+      : `<div class="msg">${wave ? '' : i && d.chat[i - 1].from === 'mgr' ? '<span class="av-gap"></span>' : av}<div class="bubble">${m.text}<small>${m.t}</small></div></div>`).join('');
   const tk = openTickets()[0];
   const chips = [tk ? (tk.title.includes(':') ? `Update on my ${tk.title.split(':')[0].toLowerCase()} request` : 'Update on my latest request') : 'Any updates for me?'];
   $('sugg').innerHTML = chips.filter((s) => !d.sent.includes(s)).map((s) => `<span class="sl" onclick="sendChat(this.textContent)">${s}</span>`).join('<span class="sep"> · </span>');
@@ -1972,7 +1981,7 @@ function mgrReply(text) {
     say(`Of course, ${RESIDENT.first}. I'll arrange it now.`); d.chat.push({ from: 'sys', item: it, title: 'Car wash · Tomorrow 7:00 AM', sub: `Valet team · ${m.Short} has your request` });
   } else if (/sunrise/i.test(text)) {
     const it = { type: 'booking', title: `${sky} · sunrise for two`, time: '6:30 AM', place: sky, day: 1, status: 'confirmed' }; d.items.push(it);
-    say('Certainly. The deck is yours at sunrise.'); d.chat.push({ from: 'sys', item: it, title: 'Sunrise for two · Tomorrow 6:30 AM', sub: `${sky} · ${m.Short} confirmed your booking` });
+    say(`Done, the ${sky} deck is yours at sunrise.`); d.chat.push({ from: 'sys', item: it, title: 'Sunrise for two · Tomorrow 6:30 AM', sub: `${sky} · ${m.Short} confirmed your booking` });
   } else if (/give me a call/i.test(text)) say(`Of course, ${RESIDENT.first}. I'll call you in a few minutes.`);
   else if (/parcel/i.test(text)) say('Of course. The lobby desk will hold your parcels this week.');
   else if (/any updates/i.test(text)) {

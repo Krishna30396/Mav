@@ -611,18 +611,30 @@ struct AmenityDetailView: View {
     }
 }
 
-/// The calendar button on Events: her plans, today and coming up (what's booked and what's still with the concierge).
+/// The calendar button on Events: her plans, the same as the web twin: bookings, services and visits from the console
+/// (plus what she has just asked for and the console hasn't picked up yet). Finished plans move to "Earlier today".
 struct BookingsSheet: View {
     @Environment(AppStore.self) private var store
+    private struct Line: Identifiable { let id: String; let icon: String; let title: String; let sub: String; let status: String? }
     var body: some View {
         let c = store.community
-        let items = store.requested.map { ($0, false) } + store.bookings.filter { !$0.isCancelled }.map { ($0, $0.isConfirmed) }
-        let today = items.filter { $0.0.when.hasPrefix("Today") }
-        let later = items.filter { !$0.0.when.hasPrefix("Today") }
+        let done: (Plan) -> Bool = { ["done", "rated"].contains($0.status ?? "") }
+        let line: (Plan, Bool) -> Line = { p, showDay in
+            let s = PlanStatus.label(p)?.0
+            return Line(id: p.id, icon: p.icon ?? "calendar", title: p.title,
+                        sub: [showDay ? PlanStatus.day(p) : p.timeLabel, p.place].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
+                        status: s == "Done" ? "Completed" : s)
+        }
+        let known = Set((store.plansToday + store.plansUpcoming).map(\.title))
+        let asked = store.requested.filter { !known.contains($0.title) }
+            .map { Line(id: $0.id, icon: $0.icon, title: $0.title, sub: [$0.when, $0.place].filter { !$0.isEmpty }.joined(separator: " · "), status: "Requested") }
+        let today = asked.filter { $0.sub.hasPrefix("Today") } + store.plansToday.filter { !done($0) }.map { line($0, false) }
+        let later = asked.filter { !$0.sub.hasPrefix("Today") } + store.plansUpcoming.map { line($0, true) }
+        let earlier = store.plansToday.filter(done).map { line($0, false) }
         ScrollView {
             VStack(alignment: .leading, spacing: Layout.section) {
                 SheetHeader(title: "Your plans", closeLabel: "Done").padding(.horizontal, -Layout.side)
-                if items.isEmpty {
+                if today.isEmpty && later.isEmpty && earlier.isEmpty {
                     VStack(alignment: .leading, spacing: Space.s) {
                         Text("Nothing booked yet").heading().foregroundStyle(c.ink)
                         Text("Book a space or join an evening, and it shows here.")
@@ -632,6 +644,7 @@ struct BookingsSheet: View {
                 } else {
                     section("Today", today)
                     section("Coming up", later)
+                    section("Earlier today", earlier)
                 }
             }
             .padding(.horizontal, Layout.side)
@@ -640,12 +653,28 @@ struct BookingsSheet: View {
         }
     }
 
-    @ViewBuilder private func section(_ title: String, _ list: [(Booking, Bool)]) -> some View {
+    @ViewBuilder private func section(_ title: String, _ list: [Line]) -> some View {
+        let c = store.community
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 9) {
                 Overline(title).padding(.leading, 4)
                 VStack(spacing: 0) {
-                    ForEach(list, id: \.0.id) { b, confirmed in PlanRow(booking: b, confirmed: confirmed) }
+                    ForEach(list) { l in
+                        // a quiet hairline row: icon, what and when, its state in words on the right
+                        HStack(spacing: 14) {
+                            LineIcon(systemName: l.icon, size: 21).frame(width: 24)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(l.title).font(.subheadline.weight(.medium)).foregroundStyle(c.ink).lineLimit(1)
+                                Text(l.sub).font(.caption).foregroundStyle(c.inkSoft).lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            if let s = l.status { Text(s).font(.caption).foregroundStyle(c.inkSoft).fixedSize() }
+                        }
+                        .padding(.leading, 4).padding(.trailing, 2)
+                        .frame(minHeight: 58)
+                        .overlay(alignment: .bottom) { Rectangle().fill(c.line.opacity(0.09)).frame(height: 1) }
+                        .accessibilityElement(children: .combine)
+                    }
                 }
             }
         }
