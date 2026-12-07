@@ -5,7 +5,8 @@ struct MAVApp: App {
     @State private var store = AppStore()
     @Environment(\.scenePhase) private var phase
     @State private var bgTask: UIBackgroundTaskIdentifier = .invalid
-    @State private var showLoader = true                  // the MAV loader, once per launch
+    @State private var showLoader = true                  // the MAV loader: at launch and on every return to the app
+    @State private var wasAway = false
 
     init() { Typeface.register() }       // bundled display serif, before the first view draws
 
@@ -22,6 +23,7 @@ struct MAVApp: App {
             // Keep listening for ~30 s after the phone is locked, so a gate event
             // fired from the console in that window still reaches the lock screen.
             if p == .background {
+                wasAway = true
                 bgTask = UIApplication.shared.beginBackgroundTask {
                     // the grace period is over: the live-updates loop stops until the app is back
                     store.stopPolling()
@@ -29,6 +31,7 @@ struct MAVApp: App {
                     bgTask = .invalid
                 }
             } else if p == .active {
+                if wasAway { wasAway = false; showLoader = true }
                 if bgTask != .invalid { UIApplication.shared.endBackgroundTask(bgTask); bgTask = .invalid }
                 if !store.isPolling { store.startPolling() }
             }

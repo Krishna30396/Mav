@@ -2192,6 +2192,11 @@ addEventListener('hashchange', () => {
 });
 </script>
 <script>/* MAV launch loader (about 2 s, automatic); skipped for ?bare, ?noloader and deep links */
-if (!/bare|noloader/.test(location.search) && !location.hash) { const l = document.createElement('script'); l.src = 'mav-loader.js'; l.dataset.host = '.phone'; document.body.appendChild(l); }</script>
+const mavLoader = () => { const l = document.createElement('script'); l.src = 'mav-loader.js'; l.dataset.host = '.phone'; document.body.appendChild(l); l.onload = () => l.remove(); };
+if (!/bare|noloader/.test(location.search) && !location.hash) mavLoader();
+// every time she comes back to the app (it was in the background), the name is written in again
+let mavHidden = false;
+if (!/bare|noloader/.test(location.search)) document.addEventListener('visibilitychange', () => {
+  if (document.hidden) mavHidden = true; else if (mavHidden) { mavHidden = false; mavLoader(); } });</script>
 </body>
 </html>
