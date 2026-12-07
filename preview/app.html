@@ -309,14 +309,14 @@ body.device .h-guest.waiting::after, body.device .w-now.waiting::after { content
 .phone.wave .s-h { font-size: 28px; line-height: 35px; }
 .s-sec { margin-top: 30px; }
 /* Spa: one picture row, edge to edge, no box */
-.s-spa { position: relative; margin: 30px -21px 0; height: 128px; display: flex; align-items: center; cursor: pointer; overflow: hidden; }
+.s-spa { position: relative; margin: 30px 1px 0; border-radius: 16px; height: 128px; display: flex; align-items: center; cursor: pointer; overflow: hidden; }
 .s-spa .photo { position: absolute; inset: 0; background-position: center; background-size: 112% auto; filter: var(--grade); }
 .s-spa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(13,19,10,.15) 0%, rgba(13,19,10,.55) 45%, rgba(13,19,10,.88) 100%); }
 .phone.wave .s-spa::after { background: linear-gradient(90deg, rgba(10,23,28,.15) 0%, rgba(10,23,28,.55) 45%, rgba(10,23,28,.88) 100%); }
 .s-spa .txt { position: relative; z-index: 1; margin-left: auto; padding-right: 14px; text-align: right; }
-.s-spa .txt b { display: block; font-size: 16px; font-weight: 460; color: var(--ink); }
+.s-spa .txt b { display: block; font-family: var(--serif, 'Cormorant Garamond', serif); font-size: 21px; line-height: 24px; font-weight: 400; color: var(--display, var(--ink)); }
 .s-spa .txt span { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-2); }
-.s-spa .chev { position: relative; z-index: 1; margin-right: 23px; width: 8px; height: 14px; }
+.s-spa .chev { position: relative; z-index: 1; margin-right: 16px; width: 8px; height: 14px; }
 .s-grid { margin-top: 34px; }
 .s-banner { margin-top: 32px; height: 107px; border-radius: var(--r-md); overflow: hidden; display: flex; align-items: center; cursor: pointer; }
 .s-banner .photo { position: absolute; left: 0; top: 0; bottom: 0; width: 226px; background-position: 30% center; filter: var(--grade);
@@ -524,10 +524,10 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 .lv-who { flex: 1; min-width: 0; font-size: 14px; font-weight: 460; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lv-who span { font-weight: 400; color: var(--soft); }
 .lv-st { font-size: 13px; color: var(--champ); white-space: nowrap; }
-.lv-in { margin-left: 44px; }
+.lv-in { margin-left: 44px; } .lv.nt .lv-in { margin-left: 0; }
 .lv-what { margin-top: 4px; font-size: 13px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lv-steps { display: flex; gap: 4px; margin-top: 12px; } .lv-steps i { flex: 1; height: 1px; background: rgba(232,225,209,.16); } .lv-steps i.on { background: var(--champ); }
-.lv-eta { margin-top: 9px; font-size: 12.5px; color: var(--ink-2); }
+.lv-eta { margin-top: 9px; font-size: 12px; color: var(--soft); }
 .lv-esc { margin-top: 4px; font-size: 12.5px; color: var(--champ); }
 .w-res { margin: 22px 21px 0; }
 .phone.wave .h2-greet { font-size: 28px; line-height: 35px; }
@@ -719,7 +719,7 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 
 /* PROMISE LEDGER */
 .fact2 { display: flex; justify-content: space-between; gap: 16px; padding: 13px 2px 13px 4px; font-size: 13.5px; color: var(--soft); } .fact2 b { font-weight: 460; color: var(--ink); text-align: right; }
-.evid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.evid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .evid > :only-child { grid-column: 1 / -1; }
 .ev { position: relative; aspect-ratio: 4/3; border-radius: 16px; overflow: hidden; cursor: pointer; background: #EDE7D8 center/cover; box-shadow: inset 0 0 0 1px var(--line); }
 .ev .photo { position: absolute; inset: 0; }
 .ev.cert { background-size: cover; background-position: top center; }
@@ -948,13 +948,13 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
   <!-- MORE / SERVICES -->
   <section class="screen" id="more">
     <div class="content">
-      <div class="top"><span class="back" onclick="backTo()"><i class="ic" data-i="chevL"></i></span><b>Services</b><span class="navic" aria-label="Search"><i class="ic" data-i="search" style="width:21px;height:21px"></i></span></div>
+      <div class="top"><span class="back" onclick="backTo()"><i class="ic" data-i="chevL"></i></span><b>Services</b><span class="navic" aria-label="Search services, ask the concierge" onclick="tab('concierge')" role="button"><i class="ic" data-i="search" style="width:21px;height:21px"></i></span></div>
       <h1 class="serif s-h">What can we<br>take care of?</h1>
       <div class="hm-sec s-sec"><span class="over">Services</span><div class="hm-panel">
         <div class="hm-row" onclick="tab('access')"><i class="ic" data-i="guests"></i><b class="grow">Invite a guest</b><i class="ic chev" data-i="chevR"></i></div>
         <div class="hm-row" onclick="tab('events')"><i class="ic" data-i="calendar"></i><b class="grow">Book a space</b><i class="ic chev" data-i="chevR"></i></div>
-        <div class="hm-row" onclick="tab('concierge')"><i class="ic" data-i="broom"></i><b class="grow">Housekeeping</b><i class="ic chev" data-i="chevR"></i></div>
-        <div class="hm-row" onclick="go('residence')"><i class="ic" data-i="wrench"></i><b class="grow">Repairs</b><i class="ic chev" data-i="chevR"></i></div>
+        <div class="hm-row" onclick="tab('concierge')"><i class="ic" data-i="broom"></i><b class="grow">Housekeeping</b><span class="hm-val">Daily at 11</span><i class="ic chev" data-i="chevR"></i></div>
+        <div class="hm-row" onclick="go('residence')"><i class="ic" data-i="wrench"></i><b class="grow">Repairs</b><span class="hm-val" id="svRepairs"></span><i class="ic chev" data-i="chevR"></i></div>
       </div></div>
       <div class="s-spa" id="spaBanner" onclick="openAmenity('spa')" role="button">
         <div class="photo" style="background-image:url('../MAV/Sources/MAV/Resources/brochure-spa.jpg')"></div>
@@ -1283,7 +1283,9 @@ const initialsOf = (n) => n.split(' ').slice(0, 2).map((w) => w[0]).join('').toU
 const firstOf = (n) => n.split(' ')[0];
 // One evening's story, so every time on screen agrees with "Good evening" and the status bar: the chat picks up at 6:12 PM, a repair is
 // requested at 6:40 PM (due 8:40 PM), the technician comes by 7:20 PM and it is fixed at 7:55 PM. Nothing reads the live clock.
-const greeting = () => 'Good evening';
+// Live (connected to the console, real times on screen): the greeting follows her clock, as on iPhone. The offline story keeps its evening.
+const greeting = () => { let live = false; try { live = CON.on; } catch (e) {} if (!live) return 'Good evening';
+  const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening'; };
 const STORY = { now: [18, 30], chat: ['6:12 PM', '6:13 PM', '6:14 PM', '6:15 PM', '6:16 PM', '6:17 PM', '6:18 PM', '6:19 PM', '6:20 PM'], gate: '7:05 PM', decided: '7:06 PM',
   raised: '6:40 PM', due: '8:40 PM', assigned: '6:46 PM', by: '7:20 PM', on_way: '6:58 PM', arrived: '7:18 PM', fixed: '7:55 PM', reopened: '8:02 PM', confirmed: '8:05 PM', rated: '8:06 PM', asked: '6:50 PM', answered: '7:10 PM' };
 const storyNow = () => { const d = new Date(); d.setHours(STORY.now[0], STORY.now[1], 0, 0); return d; };
@@ -1543,7 +1545,7 @@ function renderWave() {
       <div class="over st">${statusLine()}</div></div>
     ${h && (fn === "tab('access')" || !openTickets().length) ? `<div class="glass w-now${D().guest && D().guest.status === 'waiting' ? ' waiting' : ''}" onclick="${fn}">${h}</div>` : ''}
     <div class="w-glance">
-      ${tile('sun', w.sky, `${S.sky.tempC}° · ${S.sky.windKmh} km/h`, `Open until ${w.openUntil}`, "openCollection('w-roof')")}
+      ${tile('sun', w.sky, `${S.sky.tempC}°`, `Open until ${w.openUntil}`, "openCollection('w-roof')")}
       ${tile('bell', 'Concierge', 'Open 24×7', 'Book, ask or report', "tab('concierge')")}
       ${tile('grid4', 'Residence', n ? (n === 1 ? '1 request' : `${n} requests`) : 'All normal', w.type, 'openResPage()', 1)}
     </div>
@@ -1881,12 +1883,16 @@ function renderLedger() {
 // one line, always: shrink the display size a point at a time until it fits the column
 function fitLine(el) { if (!el || !el.offsetParent) return; el.style.fontSize = ''; let f = parseFloat(getComputedStyle(el).fontSize);
   while (el.scrollWidth > el.clientWidth + 1 && f > 20) { f -= 1; el.style.fontSize = f + 'px'; } }
+// roles in plain words, sentence case
+const plainRole = (r) => r === 'MEP Lead' ? 'Building services engineer' : r.charAt(0) + r.slice(1).toLowerCase();
 function promiseHTML(p) {
   const qs = D().queries.filter((q) => q.pid === p.id), m = Wd().mgr;
+  // Wave has a hero too: its own photograph, else its circle's photograph from the ledger
+  const hero = p.hero || (S.world === 'wave' ? LEDGER_PIC.wave[p.cat] : null), crop = p.hero ? '' : LEDGER_CROP[S.world + p.cat] || '';
   return `<div class="top">${BACK}<b>Promise Ledger</b><span></span></div>
-    ${p.hero ? `<div class="photo ${G(p.hero)}" style="aspect-ratio:16/10;border-radius:22px;margin-top:-10px;background-image:url('${P(p.hero)}')"></div>` : ''}
+    ${hero ? `<div class="photo ${G(hero)}" style="aspect-ratio:16/10;border-radius:22px;margin-top:-10px;background-image:url('${P(hero)}');${crop}"></div>` : ''}
     <div style="display:flex;flex-direction:column;gap:12px;padding:0 4px"><div class="serif" style="font-size:31px;line-height:35px">${p.title}</div>${queryPill(p.id) ? `<div class="row">${queryPill(p.id)}</div>` : ''}<div class="body soft" style="line-height:21px">${p.detail}</div></div>
-    <div class="plain"><div class="fact2"><span>For</span><b>${Wd().cats[p.cat]}</b></div><div class="fact2"><span>Evidence</span><b>${p.summary}</b></div><div class="fact2"><span>Signed off by</span><b>${p.by}</b></div><div class="fact2"><span>Delivered</span><b>${p.on}</b></div></div>
+    <div class="plain"><div class="fact2"><span>For</span><b>${Wd().cats[p.cat]}</b></div><div class="fact2"><span>Signed off by</span><b>${plainRole(p.by)}</b></div><div class="fact2"><span>Delivered</span><b>${p.on}</b></div></div>
     <div class="sec"><span class="over">Evidence</span><div class="evid">${p.ev.map((e, i) => e.type === 'certificate'
       ? `<div class="ev-w" onclick="openViewer('${p.id}',${i})"><div class="ev cert" style="background-image:url('${CERT}${e.file}.png')"></div><div class="ev-cap">Certificate <span>· Sample</span></div></div>`
       : `<div class="ev-w" onclick="openViewer('${p.id}',${i})"><div class="ev"><div class="photo ${G(e.asset)}" style="background-image:url('${P(e.asset)}')"></div></div><div class="ev-cap">Photograph</div></div>`).join('')}</div></div>
@@ -2011,6 +2017,7 @@ function renderWorld() {
   $('eventsChip').firstChild.textContent = `Explore ${w.sky}`; $('eventsChip').setAttribute('onclick', `openCollection('${w.skyCol}')`);
   $('eventsMeta').textContent = `${w.sky} · ${S.sky.windKmh} km/h · ${S.sky.tempC}°`;
   $('spaBanner').style.display = wave ? 'none' : 'flex';
+  const nOpen = openTickets().length; $('svRepairs').textContent = nOpen ? `${nOpen} open` : 'All taken care of';
 }
 function setWorld(id, quiet) {
   S.world = id; S.sel = null; S.resMode = false; phone.classList.toggle('wave', id === 'wave'); COLS = WORLDS[id].cols; closeSheet(); closeViewer(); refresh(); if (CON.started) conKick();
@@ -2124,12 +2131,12 @@ function liveHTML(t, cls) {
   const x = t.x, i = stepIndex(t), tk = t.tech ? techOf(t) : null, first = tk && firstOf(tk.name), word = x ? x.statusLabel : LIVE_WORDS[i];
   const reached = x && x.stages ? x.stages.map((s) => s.reached) : LIVE_WORDS.map((_, k) => k <= i);
   const head = tk ? `<div class="mono" style="--d:32px">${esc(tk.initials)}</div><div class="lv-who">${esc(tk.name)}<span> · ${esc(tk.trade)}</span></div>`
-    : `<div class="avatar"><i class="mk"></i></div><div class="lv-who">Finding the right technician</div>`;
+    : `<div class="lv-who">Finding the right technician</div>`;   // no mark until someone is assigned (the manager line already carries it)
   const waiting = ['raised', 'assigned', 'on_way'].includes(t.status);
   const eta = t.status === 'arrived' ? `${first} is with you now` : tk && t.by && waiting ? `With you by ${t.by}` : !t.escalated && t.status === 'raised' ? `Someone will be with you by ${t.due}` : '';
   let late = '';
   if (t.escalated && waiting) { const e = escTo(t); late = `Taking longer than promised · ${e.level >= 2 ? `${e.name}, ${e.role}, is` : e.desk ? `${e.name} is` : `${firstOf(e.name)} is`} on it`; }
-  return `<div class="lv ${cls || ''}" ${cls === 'req' ? '' : 'onclick="openResidence()" role="button"'}><div class="lv-top">${head}<span class="lv-st">${word}</span></div>
+  return `<div class="lv ${cls || ''}${tk ? '' : ' nt'}" ${cls === 'req' ? '' : 'onclick="openResidence()" role="button"'}><div class="lv-top">${head}<span class="lv-st">${word}</span></div>
     <div class="lv-in"><div class="lv-what">${t.title}${cls === 'req' && t.location ? ` · ${t.location}` : ''}</div><div class="lv-steps">${reached.map((r) => `<i class="${r ? 'on' : ''}"></i>`).join('')}</div>
     ${eta ? `<div class="lv-eta">${eta}</div>` : ''}${late ? `<div class="lv-esc">${late}</div>` : ''}</div></div>`;
 }

@@ -62,14 +62,17 @@ struct ServicesView: View {
             Item(title: "Invite a guest", icon: "person.badge.plus") { store.tab = .access },
             Item(title: "Book a space", icon: "calendar") { store.tab = .events },
             Item(title: "Housekeeping", icon: "sparkles",
-                 detail: housekeeping ? "Requested · \(c.manager.shortAtStart) will confirm" : nil) {
+                 detail: housekeeping ? "Requested · \(c.manager.shortAtStart) will confirm" : "Daily at 11") {
                 guard !housekeeping else { return }
                 housekeeping = true
                 Task { await store.send("Please schedule housekeeping for my residence.") }
             },
-            Item(title: "Repairs", icon: "wrench.adjustable") { path.append(MoreRoute.residence) },
+            Item(title: "Repairs", icon: "wrench.adjustable",
+                 detail: openRepairs == 0 ? "All taken care of" : "\(openRepairs) open") { path.append(MoreRoute.residence) },
         ]
     }
+
+    private var openRepairs: Int { store.tickets.filter(\.isOpen).count }
 
     private var home: [Item] {
         [
@@ -110,24 +113,21 @@ struct ServicesView: View {
     private func spaRow(_ img: String) -> some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Spa & wellness").heading(relativeTo: .headline).foregroundStyle(c.ink)
+                Text("Spa & wellness").display(21, relativeTo: .headline).foregroundStyle(c.ink)
                 Text("Book a session").font(.caption).foregroundStyle(c.ink2)
             }
             .layoutPriority(1)
             Spacer(minLength: Space.s)
             Chevron()
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 120)
         .background {
             Photo(name: img, grade: .banner)
                 .overlay(LinearGradient(stops: [.init(color: c.bg1.opacity(0.85), location: 0), .init(color: c.bg1.opacity(0.25), location: 0.7),
                                                 .init(color: c.bg1.opacity(0.1), location: 1)], startPoint: .leading, endPoint: .trailing))
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.18),
-                                             .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
         }
-        .padding(.horizontal, -22)                    // full bleed
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))   // inset to the 22 pt margins, like the rows
     }
 }
 

@@ -136,7 +136,7 @@ struct WaveHome: View {
         return HStack(spacing: 0) {
             Button { Haptics.tap(); openSky() } label: {
                 tile(icon: sky.status == "open" ? "sun.horizon" : "wind", title: c.skyName,
-                     value: "\(sky.tempC)° · \(sky.windKmh) km/h",
+                     value: "\(sky.tempC)°",
                      note: sky.status == "open" ? "Open until \(sky.openUntil ?? "10 PM")" : (sky.status == "caution" ? "Limited" : "Closed"))
             }
             .buttonStyle(PressStyle())
