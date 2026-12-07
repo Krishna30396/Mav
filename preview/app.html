@@ -379,8 +379,8 @@ body.device .h-guest.waiting::after, body.device .w-now.waiting::after { content
 .sysrow .state { font-size: 12.5px; color: var(--soft); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .sysrow .state.her { color: var(--ink-2); } .sysrow .state.her::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--champ); }
 .r-plan { position: relative; height: 236px; margin: 5px -10px 0; display: grid; place-items: center; }
-.r-plan::before { content: ""; position: absolute; left: 2%; right: 2%; top: 20%; bottom: -2%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(232,225,209,.06); background: radial-gradient(closest-side, rgba(70,76,54,.34), transparent 78%); }
-.r-plan::after { content: ""; position: absolute; left: 20%; right: 10%; top: 44%; bottom: 8%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(232,225,209,.05); }
+.r-plan::before { content: none; position: absolute; left: 2%; right: 2%; top: 20%; bottom: -2%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(232,225,209,.06); background: radial-gradient(closest-side, rgba(70,76,54,.34), transparent 78%); }
+.r-plan::after { content: none; position: absolute; left: 20%; right: 10%; top: 44%; bottom: 8%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(232,225,209,.05); }
 .r-plan img { position: relative; z-index: 1; max-width: 96%; max-height: 96%; margin-bottom: 8px; filter: saturate(.86) sepia(.1) brightness(.95); }
 .r-seg { margin-top: 2px; display: flex; justify-content: center; position: relative; z-index: 2; }
 .r-card { margin-top: 6px; height: 90px; display: flex; align-items: center; gap: 15px; padding: 0 21px 0 10px; }
@@ -563,7 +563,7 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 .hm-row > .ic { width: 24px; height: 24px; color: #CFC7B6; flex: none; } .hm-row > .ic svg { stroke-width: 1.1; }
 .hm-row .grow { min-width: 0; } .hm-row b { display: block; font-size: 15px; font-weight: 460; color: var(--ink); }
 .hm-row small { display: block; font-size: 12px; color: var(--soft); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hm-row > b.grow { flex: 1 1 auto; white-space: nowrap; }
+.hm-row > b.grow { flex: 1 0 auto; white-space: nowrap; }
 .hm-val { flex: 0 1 auto; min-width: 0; text-align: right; font-size: 12.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: -4px; }
 .hm-row .chev { width: 15px; height: 15px; color: var(--soft); flex: none; }
 .hm-panel .hm-val { margin-right: 0; }
@@ -678,7 +678,7 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 .menu div { height: 48px; padding: 0 16px; display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--ink); cursor: pointer; }
 .menu div + div { border-top: 1px solid var(--line); }
 .menu .ic { width: 20px; height: 20px; }
-#guestList { margin: 134px 2px 0 4px; }
+#guestList { margin: 134px 2px 0 -3px; }   /* the overline lines up at the 22 px margin with the heading above */
 .pass { border-radius: var(--r-xl); padding: 18px 18px 22px; display: flex; flex-direction: column; gap: 0; }
 .pass .who { display: flex; align-items: center; gap: 14px; }
 .pass .fact { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; font-size: 13.5px; color: var(--soft); border-top: 1px solid var(--line); }
@@ -703,7 +703,7 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; z-index: 18; pointer-events: none; background: linear-gradient(180deg, rgba(17,23,13,0), rgba(17,23,13,.96) 72%); }
 .phone.wave .foot { background: linear-gradient(180deg, rgba(12,29,36,0), rgba(12,29,36,.96) 72%); }
 #requests { margin-top: 30px; }
-.ticket { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.ticket { padding: 18px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
 .ticket .thumb { width: 46px; height: 46px; border-radius: 10px; flex: none; background-size: cover; background-position: center; }
 .steps { display: flex; gap: 4px; } .steps i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.10); } .steps i.on { background: var(--champ); }
 .eta { text-align: right; } .eta b { display: block; font-size: 20px; font-weight: 400; color: var(--champ); font-variant-numeric: tabular-nums; line-height: 24px; } .eta span { font-size: 11px; color: var(--soft); }
@@ -1438,7 +1438,7 @@ function homeListHTML() {
   const sec = (t, rows) => `<div class="hm-sec"><span class="over">${t}</span><div class="hm-panel">${rows}</div></div>`;
   const in3D = S.world === 'iris' && !PAUSE_3D ? r('cube', 'Your home in 3D', 'Walls and rooms', 'expand3D()') : '';
   return sec('Residence', in3D + r('seal', 'Promise Ledger', `All ${w.ledger.length} promises kept`, "go('passport')")
-      + r('wrench', 'Requests', open.length ? `${esc(open[0].title)} · in progress` : 'All taken care of', "go('residence')"))
+      + r('wrench', 'Requests', open.length ? `${open.length} open` : 'All taken care of', "go('residence')"))
     + sec('Household', r('visitors', 'Family', fam.length > 2 ? `${fam.slice(0, -1).join(', ')} and ${fam[fam.length - 1]}` : fam.join(' and '), "go('profile')")
       + r('car', 'Vehicles', `${car.length} ${car.length === 1 ? 'car' : 'cars'}${bays.length ? ` · ${bays.length === 1 ? 'Bay' : 'Bays'} ${bays.join(' and ')}` : ''}`, "go('profile')"));
 }
@@ -1455,9 +1455,9 @@ function paintHomeCard() {
   const m = S.resMode, w = Wd(), f = FACTS[S.world] || FACTS.iris, n = openTickets().length;
   $('home').classList.toggle('res', !!m);
   $('h2Live').innerHTML = `<span>${w.sky} open until ${w.openUntil.toLowerCase()}</span><span>${S.sky.tempC}° · ${airWord()}</span>`;
-  $('hmTwLine').textContent = `Welcome home · ${f[1][1]} bedrooms · ${n ? (n === 1 ? 'One request open' : `${n} requests open`) : 'All is well'}`;
+  $('hmTwLine').textContent = `Welcome home · ${f[1][1]} bedrooms${n ? '' : ' · All is well'}`;
   $('resName').textContent = m ? w.sky : w.home;
-  $('skySub').textContent = m ? `Open until ${w.openUntil.toLowerCase()} · ${airWord()}` : `Your residence · ${n ? (n === 1 ? 'One request open' : `${n} requests open`) : 'All is well'}`;
+  $('skySub').textContent = m ? `Open until ${w.openUntil.toLowerCase()} · ${airWord()}` : `Your residence · ${n ? `${n} in progress` : 'All is well'}`;
   $('h2Go').innerHTML = `<i class="ic" data-done="1">${svgOf('swap')}</i>`;
   $('hmCard').setAttribute('aria-label', m ? `Show ${w.sky}` : 'Show your residence');
   const homePic = S.world === 'wave' ? `${R}wave-towers-hero.jpg` : HERO_HOME(R), [ta, tb] = w.home.split(' · ');
@@ -1487,9 +1487,11 @@ function swapHome() {
     const rise = (el, d, y) => el.animate([{ opacity: 0, transform: reduce ? 'none' : `translateY(${y}px)` }, { opacity: 1, transform: 'none' }],
       { duration: reduce ? 200 : 520, delay: reduce ? 0 : d, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
     parts[0].animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? 200 : 480, easing: 'ease-out' });
-    rise(parts[4], 0, 0); rise($('hmHead'), 60, 12); rise($('hmCard'), 120, 12); rise($('hmMgr'), 150, 12);
+    // back on Home the greeting and card stay put over the photo (opacity only); only the residence page rises
+    const dy = S.resMode ? 12 : 0;
+    rise(parts[4], 0, 0); rise($('hmHead'), 60, dy); rise($('hmCard'), 120, dy); rise($('hmMgr'), 150, dy);
     const kids = S.resMode ? [...$('hmList').children] : [...$('h2Tiles').children];
-    kids.forEach((el, i) => rise(el, 140 + i * 70, 14));
+    kids.forEach((el, i) => rise(el, 140 + i * 70, S.resMode ? 14 : 0));
     setTimeout(() => { S.swapping = 0; }, reduce ? 220 : 420);
   });
 }
@@ -1581,7 +1583,7 @@ function guestHTML() {
     ${tl('Invite a guest', 'Send them a pass with their name and time', 'Pass ready at the gate', 'Security is told before they arrive', 40)}
     <div class="g-btns"><div class="btn primary" onclick="inviteSheet()">Invite a guest</div></div>`;
   const head = { waiting: ['A guest is', 'at the gate'], approved: ['Your guest', 'is on the way'], declined: ['Visit', 'declined'] }[g.status];
-  const line = { waiting: tl('Waiting for you', `Since ${g.since}`, 'At the gate', 'Security is holding the visitor'), approved: tl('Let in', 'Just now · the gate has been told', 'On the way up', 'Security is walking your guest up'),
+  const line = { waiting: tl('Waiting for you', `Since ${g.since}`, 'At the gate', 'Security will walk them up once you say yes'), approved: tl('Let in', 'Just now · the gate has been told', 'On the way up', 'Security is walking your guest up'),
     declined: tl('Declined', g.decided || STORY.decided, 'Security told', 'The visitor has been turned away') }[g.status];
   const btns = { waiting: `<div class="btn secondary" onclick="decideGuest(false)">Decline</div><div class="btn primary" onclick="decideGuest(true)">Let them in</div>`,
     approved: `<div class="btn secondary" onclick="tab('concierge')">Message ${esc(firstOf(g.name))}</div>`, declined: `<div class="btn secondary" onclick="inviteSheet()">Invite another guest</div>` }[g.status];
@@ -1686,8 +1688,8 @@ const stepIndex = (t) => ({ raised: 0, assigned: 1, on_way: 2, arrived: 3, done:
 function scrollToEl(el, off) { const sc = el.closest('.screen'); if (sc) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - (off || 110); }
 function ticketCard(t) {
   const TECH = techOf(t), ESTATE = escTo(t), cp = t.x && t.x.completion && t.x.completion.photoUrl, first = firstOf(TECH.name), stars = (n, live) => `<div class="stars">${[1, 2, 3, 4, 5].map((i) => `<i class="ic ${i <= n ? 'on' : ''}" data-i="star" ${live ? `onclick="rateTicket('${t.id}',${i})"` : ''}></i>`).join('')}</div>`;
-  // the proof of the work: a close crop at a light fitting from the brochure's residence photograph
-  const done = t.completion ? `<div class="done-photo photo g" style="${cp ? `background-image:url('${conURL(cp)}');background-size:cover;background-position:center` : `background-image:url('${P('brochure-residence-bedroom')}');background-size:312% auto;background-position:58.8% 46.9%`}"></div><div class="xs" style="color:var(--ink-2);font-weight:500">Fixed by ${TECH.name} at ${t.completion.at}</div><div class="c-sub" style="margin-top:-6px">${t.completion.note}</div>` : '';
+  // the proof of the work: only the technician's own completion photo from the console, never a stand-in
+  const done = t.completion ? `${cp ? `<div class="done-photo photo g" style="background-image:url('${conURL(cp)}');background-size:cover;background-position:center"></div>` : ''}<div class="xs" style="color:var(--ink-2);font-weight:500">Fixed by ${TECH.name} at ${t.completion.at}</div><div class="c-sub" style="margin-top:-6px">${t.completion.note}</div>` : '';
   let tail = '';
   if (t.open) tail = t.escalated
     ? `<div class="esc"><div class="mono" style="--d:32px">${initialsOf(ESTATE.name)}</div><div><b>${ESTATE.name}, ${ESTATE.role}, is looking after this</b></div></div>`
@@ -1696,10 +1698,10 @@ function ticketCard(t) {
     ? `<div class="small" style="color:var(--ink)">Is it working now?</div><div class="row" style="gap:12px"><div class="btn primary" style="height:46px;font-size:15px" onclick="confirmFixed('${t.id}',true)">Yes, it's fixed</div><div class="btn secondary" style="height:46px;font-size:15px" onclick="confirmFixed('${t.id}',false)">Not fixed</div></div>`
     : `<div class="small" style="color:var(--ink-2)">How was ${first}'s visit?</div>${stars(0, true)}`);
   else if (t.status === 'rated') tail = done + `<div class="small" style="color:var(--ink-2)">How was ${first}'s visit?</div>${stars(t.stars)}`;
-  return `<div class="glass ticket">
+  return `<div class="ticket">
     <div class="row" style="align-items:flex-start;gap:12px"><div class="grow"><div class="t-head">${t.title}</div><div class="c-sub" style="margin-top:2px">${t.location}</div></div>${t.photo ? `<div class="thumb" style="background-image:url('${t.photo}')"></div>` : ''}</div>
     <div class="steps">${STEPS.map((s, i) => `<i class="${i <= stepIndex(t) ? 'on' : ''}"></i>`).join('')}</div>
-    <span class="dot" style="--c:${t.open ? (t.escalated ? '#E0B35A' : 'var(--tan)') : 'var(--good)'}">${t.x ? t.x.statusLabel : STEPS[stepIndex(t)]}</span>
+    <span class="xs" style="color:var(--soft)">${t.x ? t.x.statusLabel : STEPS[stepIndex(t)]}</span>
     ${t.tech ? `<div class="row" style="gap:12px"><div class="mono" style="--d:42px">${initialsOf(TECH.name)}</div><div class="grow"><div class="c-title">${TECH.name}</div><div class="c-sub">${TECH.role}</div></div></div>` : ''}
     ${t.tech && t.by && ['assigned', 'on_way'].includes(t.status) ? `<div class="by">${first} will be with you by ${t.by}</div>` : ''}
     ${tail}
@@ -1710,14 +1712,14 @@ function renderResidence() {
   $('residence').classList.toggle('has3d', false); $('rInfo').innerHTML = infoHTML(); $('rSystems').innerHTML = systemsHTML(); hydrate($('residence'));
   const spots = FIX[S.world].map((f) => `<span class="spot ${S.sel === f.id ? 'on' : ''}" style="left:${wave ? 6 + f.x * 0.88 : f.x}%;top:${wave ? 9 + f.y * 0.82 : f.y}%" onclick="selectFixture('${f.id}')" title="${f.name}"></span>`).join('');
   const flat = wave ? '' : ($('rFig') && $('rFig').classList.contains('flat') ? ' flat' : '');
-  $('rPlan').className = wave ? 'fplan glass' : 'r-plan';
+  $('rPlan').className = wave ? 'fplan' : 'r-plan';
   $('rPlan').innerHTML = wave
     ? `<svg viewBox="0 0 351 236" preserveAspectRatio="none"><rect x="22" y="22" width="307" height="192" fill="none" stroke="rgba(243,237,228,.75)" stroke-width="3"/><path d="M230.8 22v57.6M22 160.2h138.2" fill="none" stroke="rgba(243,237,228,.45)" stroke-width="1.5"/>
         <g fill="#A9B9BD" font-size="12" text-anchor="middle" font-family="-apple-system,'Segoe UI',sans-serif"><text x="98.8" y="141">Living</text><text x="279.9" y="68">Kitchen</text><text x="212.3" y="160">Dining</text><text x="89.5" y="195">Bedroom</text></g></svg>${spots}`
     : `<div class="r-fig${flat}" id="rFig"><img id="resImg" src="${R}${flat ? 'flat3d-plan.png' : 'flat3d-poster.png'}" alt="Residence plan" onclick="open3D()">${spots}</div>`;
   // the selection takes the 2D / 3D control's place while a fitting is chosen; the prompt shows there when asked for (and always in Wave, which has no 3D home)
   const prompt = !sel && (wave || S.prompt);
-  $('mode').style.display = wave || sel || prompt ? 'none' : 'inline-flex';
+  $('mode').style.display = 'none';   // no 2D / 3D pill: the plan opens the 3D home on a tap
   $('rHint').className = 'glass r-hint' + (sel ? ' on sel' : prompt ? ' on plain' : '');
   $('rHint').innerHTML = sel ? `<span>${sel.name} · ${sel.room}</span><span class="chip on" onclick="reportSheet('${sel.id}')">Report</span>` : '<span>Tap what needs fixing</span>';
   $('rPhoto').style.backgroundImage = `url('${P(wave ? 'wave-towers-hero' : 'brochure-residence-bedroom')}')`; $('rPhoto').className = 'photo ' + G(wave ? 'wave-towers-hero' : 'brochure-residence-bedroom');
@@ -2090,7 +2092,7 @@ function conMerge(cid, d) {
   // the guest at the gate: waiting, or decided in the last half hour (older visits are history)
   const g = d.guest, fresh = g && (g.status === 'waiting' || (g.decidedTs && Date.now() / 1000 - g.decidedTs < 1800));
   if (fresh) { const cur = st.guest; if (!cur || cur.srvId !== g.id || cur.status !== g.status)
-    st.guest = { srvId: g.id, name: g.name, detail: esc(g.detail || 'Gate 2'), status: g.status, at: tsClock(g.ts), since: tsClock(g.ts), invite: g.inviteId || g.id, decided: g.decidedTs ? tsClock(g.decidedTs) : undefined }; }
+    st.guest = { srvId: g.id, name: g.name, detail: esc((g.detail || 'Gate 2').split(' · ').filter((x) => !/verified/i.test(x)).slice(0, 2).join(' · ') || 'Gate 2'), status: g.status, at: tsClock(g.ts), since: tsClock(g.ts), invite: g.inviteId || g.id, decided: g.decidedTs ? tsClock(g.decidedTs) : undefined }; }
   else if (st.guest && st.guest.srvId) st.guest = null;
   if (d.chat && d.chat.length) { const n = st.chat.length; st.chat = d.chat.map((m) => fromMsg(m, srv));
     if (cid === S.world && st.chat.length !== n) setTimeout(() => { const c = $('concierge'); if (c.classList.contains('on')) c.scrollTop = c.scrollHeight; }, 0); }
