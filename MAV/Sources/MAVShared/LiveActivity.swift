@@ -36,16 +36,16 @@ public struct MAVActivityAttributes: ActivityAttributes {
 
 /// Where the demo console lives. Stored in the app's standard defaults; Live Activity
 /// intents run in the app process, so they can read it too.
-/// Order tried: the address that last answered, the presenter's address, then the default.
+/// Order tried: the presenter's address, the address that last answered, then the default.
 public enum ConsoleConfig {
     public static let key = "consoleURL"                 // what the presenter typed
     public static let activeKey = "consoleActiveURL"     // the address that answered last
-    public static let defaultURL = "http://192.168.1.6:5700"
+    public static let defaultURL = "http://192.168.2.179:5700"   // the laptop on the current demo Wi-Fi
 
     public static var candidates: [URL] {
         let d = UserDefaults.standard
         var out: [URL] = []
-        for s in [d.string(forKey: activeKey), d.string(forKey: key), defaultURL].compactMap({ $0 }) {
+        for s in [d.string(forKey: key), d.string(forKey: activeKey), defaultURL].compactMap({ $0 }) {
             let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
             if let u = URL(string: t), u.scheme != nil, !out.contains(u) { out.append(u) }
         }
@@ -83,8 +83,9 @@ public enum GuestDecision {
     public static func finishActivities(guestID: String, allow: Bool) async {
         for activity in Activity<MAVActivityAttributes>.activities where activity.attributes.refID == guestID {
             var state = activity.content.state
-            state.headline = allow ? "Guest let in" : "Guest declined"
-            state.detail = allow ? "Lift waiting at the lobby" : "Gate informed"
+            let name = state.headline.components(separatedBy: " is at the gate").first.flatMap { $0.isEmpty || $0 == state.headline ? nil : $0 } ?? "Your guest"
+            state.headline = allow ? "\(name) is on the way in." : "\(name) was not let in."
+            state.detail = allow ? "The lift is waiting at the lobby." : "The gate has been told."
             state.status = allow ? "approved" : "declined"
             await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(.now + 8))
         }
@@ -94,7 +95,8 @@ public enum GuestDecision {
     public static func endAsGone(guestID: String) async {
         for activity in Activity<MAVActivityAttributes>.activities where activity.attributes.refID == guestID {
             var state = activity.content.state
-            state.detail = "This visit has ended at the gate"
+            state.headline = "This visit has ended."
+            state.detail = "Nothing more to do."
             state.status = "declined"
             await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(.now + 4))
         }
@@ -104,14 +106,33 @@ public enum GuestDecision {
     public static func markNotSent(guestID: String) async {
         for activity in Activity<MAVActivityAttributes>.activities where activity.attributes.refID == guestID {
             var state = activity.content.state
-            state.detail = "Not sent yet. Tap again to retry."
+            state.detail = "Not sent yet. Tap again."
             state.status = "waiting"
             await activity.update(ActivityContent(state: state, staleDate: nil))
         }
     }
 }
 
-/// "Let in" / "Decline" straight from the lock screen.
+/// mav://guest?id=<guest id>&allow=1|0 — the Live Activity's Let in / Decline open MAV with this, and MAV sends it.
+public enum GuestLink {
+    public static let scheme = "mav"
+    public static func url(guestID: String, allow: Bool) -> URL {
+        var c = URLComponents()
+        c.scheme = scheme; c.host = "guest"
+        c.queryItems = [URLQueryItem(name: "id", value: guestID), URLQueryItem(name: "allow", value: allow ? "1" : "0")]
+        return c.url!
+    }
+    /// (guest id, allow) from a link, or nil when it isn't one.
+    public static func parse(_ url: URL) -> (String, Bool)? {
+        guard url.scheme == scheme, url.host == "guest",
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              let id = items.first(where: { $0.name == "id" })?.value, !id.isEmpty,
+              let allow = items.first(where: { $0.name == "allow" })?.value else { return nil }
+        return (id, allow == "1")
+    }
+}
+
+/// "Let in" / "Decline" straight from the lock screen (kept for an Xcode build, which produces the intent metadata).
 public struct GuestDecisionIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Respond to guest"
     public static var openAppWhenRun: Bool = false

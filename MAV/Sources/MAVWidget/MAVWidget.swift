@@ -29,32 +29,37 @@ struct MAVLiveActivity: Widget {
             let accent = Color(hex: context.attributes.accentHex)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
+                    if context.attributes.kind == .technician {
                     PersonMark(initials: context.state.initials, photo: context.state.photo, accent: accent, size: 40,
-                               fallback: context.attributes.kind == .guest ? "person.crop.circle.badge.clock" : "wrench.and.screwdriver")
+                               fallback: "wrench.and.screwdriver")
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if let eta = context.state.eta, context.attributes.kind == .technician {
                         (Text("by ") + Text(eta, style: .time))
                             .font(.subheadline.weight(.medium)).foregroundStyle(accent)
                             .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 84)
-                    } else {
-                        Text(context.attributes.community).font(.caption.weight(.semibold)).foregroundStyle(accent)
                     }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(context.state.headline).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                        .foregroundStyle(Color(hex: context.attributes.inkHex))
+                    if context.attributes.kind == .technician {
+                        Text(context.state.headline).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                            .foregroundStyle(Color(hex: context.attributes.inkHex))
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if context.attributes.kind == .guest && context.state.status == "waiting" {
-                        GuestButtons(id: context.attributes.refID, accent: accent, onAccent: Color(hex: context.attributes.onAccentHex),
-                                     ink: Color(hex: context.attributes.inkHex))
+                    if context.attributes.kind == .guest {
+                        GuestCard(context: context, size: 44)
                     } else {
                         Text(context.state.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
             } compactLeading: {
-                Image(systemName: context.attributes.kind == .guest ? "person.fill" : "wrench.fill").foregroundStyle(accent)
+                if context.attributes.kind == .guest {
+                    PersonMark(initials: context.state.initials, photo: context.state.photo, accent: accent, size: 24, fallback: "person.fill")
+                } else {
+                    Image(systemName: "wrench.fill").foregroundStyle(accent)
+                }
             } compactTrailing: {
                 if let eta = context.state.eta, context.attributes.kind == .technician {
                     Text(eta, style: .time)
@@ -70,7 +75,13 @@ struct MAVLiveActivity: Widget {
 
     /// Same status words as the app's request steps.
     private func compactLabel(_ context: ActivityViewContext<MAVActivityAttributes>) -> String {
-        if context.attributes.kind == .guest { return "Gate" }
+        if context.attributes.kind == .guest {
+            switch context.state.status {
+            case "approved": return "Let in"
+            case "declined": return "Declined"
+            default: return "At the gate"
+            }
+        }
         switch context.state.status {
         case "assigned": return "Assigned"
         case "arrived": return "Arrived"
@@ -84,8 +95,16 @@ struct LockScreenView: View {
     let context: ActivityViewContext<MAVActivityAttributes>
 
     var body: some View {
+        if context.attributes.kind == .guest {
+            GuestCard(context: context, size: 48).padding(16)
+        } else {
+            technician
+        }
+    }
+
+    private var technician: some View {
         let accent = Color(hex: context.attributes.accentHex)
-        VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Text(context.attributes.community.uppercased())
                     .font(.caption2.weight(.bold)).tracking(1.5).foregroundStyle(accent)
@@ -107,12 +126,43 @@ struct LockScreenView: View {
                         .lineLimit(2).minimumScaleFactor(0.8)
                 }
             }
-            if context.attributes.kind == .guest && context.state.status == "waiting" {
-                GuestButtons(id: context.attributes.refID, accent: accent, onAccent: Color(hex: context.attributes.onAccentHex),
-                             ink: Color(hex: context.attributes.inkHex))
-            }
         }
         .padding(16)
+    }
+}
+
+/// The guest at the gate, centred: who (photo or initials), one line that says what is happening, one short line
+/// under it, then Decline / Let in while they wait. After the answer: the same card, saying what happened.
+struct GuestCard: View {
+    let context: ActivityViewContext<MAVActivityAttributes>
+    var size: CGFloat = 44
+    var body: some View {
+        let accent = Color(hex: context.attributes.accentHex)
+        let ink = Color(hex: context.attributes.inkHex)
+        let waiting = context.state.status == "waiting"
+        VStack(spacing: 8) {
+            ZStack(alignment: .bottomTrailing) {
+                PersonMark(initials: context.state.initials, photo: context.state.photo, accent: accent, size: size, fallback: "person.fill")
+                if !waiting {
+                    Image(systemName: context.state.status == "approved" ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        .font(.system(size: size * 0.34)).foregroundStyle(context.state.status == "approved" ? accent : ink.opacity(0.6))
+                        .background(Circle().fill(Color(hex: context.attributes.bgHex)).padding(1))
+                        .offset(x: 3, y: 3)
+                }
+            }
+            VStack(spacing: 2) {
+                Text(context.state.headline).font(.system(.headline, design: .serif).weight(.regular)).foregroundStyle(ink)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Text(context.state.detail).font(.footnote).foregroundStyle(ink.opacity(0.7))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .multilineTextAlignment(.center)
+            if waiting {
+                GuestButtons(id: context.attributes.refID, accent: accent, onAccent: Color(hex: context.attributes.onAccentHex), ink: ink)
+                    .padding(.top, 2)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -122,15 +172,20 @@ struct GuestButtons: View {
     let onAccent: Color
     let ink: Color
     var body: some View {
+        // Links, not intent buttons: Button(intent:) needs App Intents metadata that the xtool (Linux) build can't
+        // produce, so on the phone it did nothing. A link opens MAV, which sends the decision (MAVApp .onOpenURL).
         HStack(spacing: 10) {
-            Button(intent: GuestDecisionIntent(guestID: id, allow: false)) {
-                Text("Decline").frame(maxWidth: .infinity).foregroundStyle(ink)
+            Link(destination: GuestLink.url(guestID: id, allow: false)) {
+                Text("Decline").font(.subheadline.weight(.medium)).foregroundStyle(ink)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .background(Capsule().fill(accent.opacity(0.16)))
+                    .overlay(Capsule().strokeBorder(accent.opacity(0.45), lineWidth: 1))
             }
-            .buttonStyle(.bordered).tint(accent).buttonBorderShape(.capsule)
-            Button(intent: GuestDecisionIntent(guestID: id, allow: true)) {
-                Text("Let in").bold().frame(maxWidth: .infinity).foregroundStyle(onAccent)
+            Link(destination: GuestLink.url(guestID: id, allow: true)) {
+                Text("Let in").font(.subheadline.weight(.semibold)).foregroundStyle(onAccent)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .background(Capsule().fill(accent))
             }
-            .buttonStyle(.borderedProminent).tint(accent).buttonBorderShape(.capsule)
         }
     }
 }

@@ -51,8 +51,16 @@ struct ScanSheet: View {
     @State private var code: String?
 
     var body: some View {
+        if let code, let spot = QRSpot.parse(code) {
+            QRReportView(spot: spot).presentationDetents([.large])   // a sign in a lift or on a floor: report straight from it
+        } else {
+            scanner
+        }
+    }
+
+    private var scanner: some View {
         let c = store.community
-        VStack(spacing: 18) {
+        return VStack(spacing: 18) {
             Text("Scan a code").heading(relativeTo: .headline).foregroundStyle(c.ink).padding(.top, 24)
             Group {
                 if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {

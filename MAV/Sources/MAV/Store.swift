@@ -91,7 +91,7 @@ struct Ticket: Codable, Identifiable, Equatable {
     var etaTs: Double?
     var slaMinutes: Double?   // the demo response time can be half a minute
     var createdTs: Double
-    var source: String        // chat | 3d | plan
+    var source: String        // chat | 3d | plan | qr
     var note: String?
     var rating: Int?
     // v2
@@ -374,6 +374,7 @@ struct FamilyMember: Codable, Identifiable, Equatable {
     var relation: String?
     var initials: String?
     var photoUrl: String?
+    var status: String? = nil     // where they are now ("At home", "At school · back 3:30"), shown on Home
 }
 
 struct Vehicle: Codable, Identifiable, Equatable {
@@ -504,19 +505,43 @@ final class AppStore {
     // navigation shared by every screen (the floating tab bar, and service tiles that jump between tabs)
     var tab: Tab = .home
     var tabBarHidden = false
-    /// What the resident has asked for but the concierge hasn't confirmed yet (shown as "Requested" in Your plans).
-    var requested: [Booking] = []
-    func request(_ title: String, when: String, place: String, icon: String = "calendar", message: String) async {
-        if !requested.contains(where: { $0.title == title && $0.when == when }) {
-            requested.insert(Booking(id: "req-\(UUID().uuidString.prefix(6))", title: title, when: when, place: place, icon: icon), at: 0)
+    /// What the resident has booked from the app (confirmed at once; shown in Your plans until the console has it too).
+    var booked: [Booking] = []
+    /// The confirmation on screen after a booking (Root shows it as a sheet).
+    var lastBooked: BookedConfirmation?
+
+    /// Books straight away: confirmed in the console, a confirmation on screen, and an event in the phone's calendar.
+    func book(_ title: String, when: String, start: Date, minutes: Int, place: String, guests: Int? = nil, icon: String = "calendar") async {
+        guard !booked.contains(where: { $0.title == title && $0.when == when }) else { return }
+        let local = Booking(id: "app-\(UUID().uuidString.prefix(6))", title: title, when: when, place: place, icon: icon,
+                            status: "confirmed", startTs: start.timeIntervalSince1970, guests: guests)
+        booked.insert(local, at: 0)
+        Haptics.success()
+        var conf = BookedConfirmation(title: title, when: when, place: place, icon: icon, calendar: .adding)
+        lastBooked = conf
+        var body: [String: Any] = ["title": title, "when": when, "place": place, "icon": icon, "status": "confirmed",
+                                   "startTs": start.timeIntervalSince1970, "source": "app", "community": community.id]
+        if let guests { body["guests"] = guests }
+        async let sent = post("api/bookings", body)
+        conf.calendar = await CalendarSync.add(title: title, start: start, minutes: minutes, place: place,
+                                               note: "Booked with MAV · \(community.name). \(community.manager.shortAtStart) has the details.")
+        if lastBooked?.id == conf.id { lastBooked = conf }
+        let r = await sent
+        if r.ok, let saved = r.decode(Booking.self, key: "booking"), let i = booked.firstIndex(where: { $0.id == local.id }) {
+            booked[i] = Booking(id: saved.id, title: title, when: when, place: place, icon: icon, status: "confirmed",
+                                startTs: local.startTs, guests: guests)
         }
-        await send(message)
+        await refresh()
     }
-    func withdraw(_ title: String, when: String, message: String) async {
-        requested.removeAll { $0.title == title && $0.when == when }
-        await send(message)
+
+    /// Cancels a booking made here (the calendar event stays; MAV only has "add events" access).
+    func cancelBooking(_ title: String, when: String) async {
+        guard let b = booked.first(where: { $0.title == title && $0.when == when }) else { return }
+        booked.removeAll { $0.id == b.id }
+        if !b.id.hasPrefix("app-") { await post("api/bookings/\(b.id)", ["status": "cancelled", "community": community.id]) }
+        await refresh()
     }
-    var tabBarSpace: CGFloat = Layout.tabBarFallback   // measured height of the floating bar (+ gap)
+    var tabBarSpace: CGFloat = Layout.tabBarFallback   // measured height of the tab bar (+ gap)
     /// Where Home's greeting sits from the top of its page, per world, so the Events heading lands on the same line.
     var homeHeadTop: [String: CGFloat] = [:]
 
@@ -645,9 +670,13 @@ final class AppStore {
         if let g = s.guest, !seenGuestIDs.contains(g.id) {
             seenGuestIDs.insert(g.id)
             if primed, g.status == "waiting" {
-                Notifier.shared.post(title: "\(g.name) is at the gate", body: g.detail, thread: "gate")
+                Notifier.shared.post(title: "\(g.name) is at the gate", body: g.detail, thread: "gate",
+                                     id: Notifier.gateID(g.id), category: Notifier.gateCategory, info: ["guestID": g.id])
             }
         }
+        // answered anywhere (app, lock screen, console): the gate notification doesn't stay behind
+        if let g = s.guest, g.status != "waiting" { Notifier.shared.clearGate(g.id) }
+        if s.guest == nil { seenGuestIDs.forEach { Notifier.shared.clearGate($0) } }   // cleared or reset at the console
         for n in s.notices ?? [] where !seenNoticeIDs.contains(n.id) {
             seenNoticeIDs.insert(n.id)
             if primed { Notifier.shared.post(title: "\(c.name) · \(n.title)", body: n.body, thread: "notices") }
@@ -761,19 +790,19 @@ final class AppStore {
     /// A guest has been at the gate during this launch (so one was already waiting, or has been let in / declined).
     private var guestAtGateThisLaunch = false
 
-    /// Rohan arrives at the gate ~4.5 s after the first IRIS Home, unless a guest is waiting or was handled this launch.
+    /// Rohan arrives at the gate ~4.5 s after the first Home, unless a guest is waiting or was handled this launch.
     /// It goes through the console's own "Guest arrives at gate" (POST /api/guest), so the console, the notification,
     /// the Live Activity and the Home row all behave as for a real gate event; without a console, only the row arrives.
     func scheduleAutoGuest() {
-        guard signedIn, community.isSignature, !autoGuestArmed else { return }
+        guard signedIn, !autoGuestArmed else { return }
         autoGuestArmed = true
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(4.5))
-            guard let self, self.signedIn, self.community.isSignature,
+            guard let self, self.signedIn,
                   !self.guestAtGateThisLaunch, self.guest?.status != "waiting" else { return }
             let name = "Rohan Mehta"
             let r = await self.post("api/guest", ["community": self.community.id, "name": name])
-            guard self.community.isSignature, !self.guestAtGateThisLaunch else { return }
+            guard !self.guestAtGateThisLaunch else { return }
             if r.ok {
                 await self.refresh()
             } else if self.guest?.status != "waiting" {
@@ -849,6 +878,20 @@ final class AppStore {
         return r.ok
     }
 
+    /// A report from a QR code in a common area: the spot id tells the console exactly where, and who sent it.
+    func reportAtSpot(_ spot: QRSpot, text: String, photoUrl: String?) async -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let first = t.split(whereSeparator: { ".!?\n".contains($0) }).first.map(String.init) ?? t
+        var body: [String: Any] = ["community": community.id, "kind": "repair", "source": "qr", "qr": ["spot": spot.id],
+                                   "title": "\(spot.kind): \(first.prefix(70))", "note": t, "reporter": residentName]
+        if let photoUrl { body["photoUrl"] = photoUrl }
+        let r = await post("api/tickets", body)
+        if r.ok { await refresh() }
+        return r.ok
+    }
+    /// A QR report opened from outside (the iPhone Camera scanning a sign opens MAV with mav://report?…).
+    var openSpot: QRSpot?
+
     /// "Yes, it's fixed" (then the stars) or "Not fixed" (reopens it with the same technician).
     func confirmFixed(_ ticket: Ticket, fixed: Bool) async -> Bool {
         let r = await post("api/tickets/\(ticket.id)/confirm", ["fixed": fixed])
@@ -889,11 +932,35 @@ final class AppStore {
         switch outcome {
         case .recorded:
             if allow { Haptics.success() }
+            Notifier.shared.clearGate(g.id)
             await GuestDecision.finishActivities(guestID: g.id, allow: allow)
         case .unknownGuest:
             await GuestDecision.endAsGone(guestID: g.id)
         case .notSent:
             guestDecisionError = Self.notSent
+            Haptics.alert()
+        }
+        await refresh()
+    }
+
+    /// Let in / Decline from the lock-screen Live Activity (mav://guest?id=…&allow=…), which opened the app.
+    func decideGuest(id: String, allow: Bool) async {
+        guard !decidingGuest else { return }
+        decidingGuest = true
+        guestDecisionError = nil
+        let outcome = await GuestDecision.send(guestID: id, allow: allow)
+        decidingGuest = false
+        switch outcome {
+        case .recorded:
+            if allow { Haptics.success() }
+            Notifier.shared.clearGate(id)
+            await GuestDecision.finishActivities(guestID: id, allow: allow)
+        case .unknownGuest:
+            Notifier.shared.clearGate(id)
+            await GuestDecision.endAsGone(guestID: id)
+        case .notSent:
+            guestDecisionError = Self.notSent
+            await GuestDecision.markNotSent(guestID: id)
             Haptics.alert()
         }
         await refresh()
@@ -967,7 +1034,7 @@ final class AppStore {
             startedGuestActivities.insert(g.id)
             Haptics.alert()
             let attrs = MAVActivityAttributes(kind: .guest, refID: g.id, community: c.name, accentHex: c.accentHex, bgHex: c.bgHex, onAccentHex: c.onAccentHex, inkHex: c.inkHex)
-            let st = MAVActivityAttributes.ContentState(headline: "\(g.name) is at the gate", detail: g.detail, status: "waiting",
+            let st = MAVActivityAttributes.ContentState(headline: "\(g.name) is at the gate.", detail: "Shall we let them in?", status: "waiting",
                                                         initials: g.name.initials)
             _ = try? Activity.request(attributes: attrs, content: ActivityContent(state: st, staleDate: .now + 600))
         }

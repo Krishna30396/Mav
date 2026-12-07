@@ -127,7 +127,7 @@ private struct DisplayFont: ViewModifier {
         _size = ScaledMetric(wrappedValue: size, relativeTo: style); self.face = face
     }
     func body(content: Content) -> some View {
-        let type = store?.community.type ?? .iris
+        let type = store?.community.type ?? .standard
         switch face {
         case .display:
             if type.display == .bodoni {
@@ -175,7 +175,7 @@ struct StackedDisplay: View {
 
     var body: some View {
         let k = scale / 100
-        let type = store?.community.type ?? .iris
+        let type = store?.community.type ?? .standard
         // Wave's uppercase Bodoni sets smaller, on a proportionally tighter line
         let spacing = type.display == .bodoni
             ? (lineHeight * type.displayScale * 1.04 - size * type.displayScale * Typeface.lineRatio(.bodoni)) * k
@@ -216,7 +216,7 @@ enum Layout {
     static let side: CGFloat = 21             // screen side padding (preview .content)
     static let section: CGFloat = 26          // between sections
     static let maxContent: CGFloat = 560      // content column on wide screens
-    static let tabBarFallback: CGFloat = 92   // room under scrolling content until the floating bar has been measured
+    static let tabBarFallback: CGFloat = 70   // room under scrolling content until the tab bar has been measured
 }
 
 /// Keeps the last row of every scrolling screen clear of the floating tab bar, using its measured height.
@@ -1319,71 +1319,92 @@ struct LineIcon: View {
     }
 }
 
-// MARK: - Floating tab bar
+// MARK: - Tab bar
 
-struct FloatingTabBar: View {
+/// The tab bar: flat and docked to the bottom edge (no floating, no glass). Home, Family, then Scan raised half out
+/// of the bar in the middle, then Book and Concierge. The same bar for every community, in its colours.
+struct DockTabBar: View {
     @Environment(AppStore.self) private var store
-    @ScaledMetric(relativeTo: .caption2) private var iconSize: CGFloat = 22
+    @ScaledMetric(relativeTo: .caption2) private var iconSize: CGFloat = 21
+    var onScan: () -> Void
 
-    static let items: [(Tab, String, String)] = [       // tab, label, icon (filled only when selected)
-        (.home, "Home", "house"),
-        (.access, "Guests", "person.2"),               // guests and the gate
-        (.concierge, "Concierge", "bubble.left"),      // a conversation with the Residence Manager
-        (.events, "Events", "calendar"),
-        (.more, "More", "ellipsis"),
-    ]
+    static let barHeight: CGFloat = 62
+    static let scanSize: CGFloat = 60
+    static let left: [(Tab, String, String)] = [(.home, "Home", "house"), (.access, "Invite", "person.badge.plus")]
+    static let right: [(Tab, String, String)] = [(.events, "Book", "calendar"), (.concierge, "Concierge", "bubble.left")]
 
     var body: some View {
-        @Bindable var store = store
         let c = store.community
-        let bar = RoundedRectangle(cornerRadius: 36, style: .continuous)
         HStack(spacing: 0) {
-            ForEach(Self.items, id: \.0) { tab, label, icon in
-                let on = store.tab == tab
-                Button {
-                    if store.tab != tab { Haptics.tap() }
-                    store.tab = tab
-                } label: {
-                    VStack(spacing: 5) {
-                        Image(systemName: icon)
-                            .symbolVariant(on ? .fill : Theme.iconVariant)
-                            .font(.system(size: iconSize, weight: on ? .regular : Theme.iconWeight))
-                            .frame(height: iconSize + 2)
-                        Text(label).font(.caption2.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    .foregroundStyle(on ? c.accentHi : c.mute)
-                    .padding(.top, 14)
-                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .top)
-                    // the only selection mark: a short champagne underline, inside the bar (clear of its rounded ends), growing in
-                    .overlay(alignment: .bottom) {
-                        Capsule().fill(c.accent.opacity(0.8)).frame(width: 24, height: 1.5)
-                            .scaleEffect(x: on ? 1 : 0.01).opacity(on ? 1 : 0)
-                            .padding(.bottom, 9)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(TabPressStyle(glow: c.accent))
-                .accessibilityLabel(label)
-                .accessibilityAddTraits(on ? .isSelected : [])
-                .accessibilityShowsLargeContentViewer { Label(label, systemImage: icon) }
-            }
+            ForEach(Self.left, id: \.0) { item($0) }
+            scan
+            ForEach(Self.right, id: \.0) { item($0) }
         }
+        .padding(.horizontal, 6)
+        .frame(height: Self.barHeight)
         .animation(.snappy(duration: 0.2), value: store.tab)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)      // like the system tab bar: capped, with the large-content viewer
-        .padding(.horizontal, 4)
-        .background {
-            ZStack {
-                GlassShadow(shape: bar, opacity: 0.6, radius: 18, y: 18, spread: -14)
-                GlassShadow(shape: bar, opacity: 0.25, radius: 0, y: 1)
-                bar.fill(.ultraThinMaterial).opacity(0.6)
-                bar.fill(c.bg1.mix(with: c.glass, by: 0.15).opacity(0.80))
-                GlassEdge(shape: bar)
-            }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .background(alignment: .top) {
+            // a solid bar in the page's own deepest tone, a hairline on top, running under the home indicator
+            c.bg0.mix(with: c.bg1, by: 0.5)
+                .overlay(alignment: .top) { Rectangle().fill(c.line.opacity(0.10)).frame(height: 1) }
+                .ignoresSafeArea(edges: .bottom)
         }
         .environment(\.colorScheme, .dark)
-        .contentColumn()
-        .padding(.horizontal, 16)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { store.tabBarSpace = $0 + 18 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { store.tabBarSpace = $0 + 8 }
+    }
+
+    private func item(_ t: (Tab, String, String)) -> some View {
+        let (tab, label, icon) = t
+        let c = store.community
+        let on = store.tab == tab
+        return Button {
+            if store.tab != tab { Haptics.tap() }
+            store.tab = tab
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: icon)
+                    .symbolVariant(on ? .fill : Theme.iconVariant)
+                    .font(.system(size: iconSize, weight: on ? .regular : Theme.iconWeight))
+                    .frame(height: iconSize + 2)
+                Text(label).font(.caption2.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(on ? c.accentHi : c.mute)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TabPressStyle(glow: c.accent))
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer { Label(label, systemImage: icon) }
+    }
+
+    /// Scan: a champagne disc standing half out of the bar, ringed in the bar's colour so it reads as cut into it.
+    private var scan: some View {
+        let c = store.community
+        let ring = c.bg0.mix(with: c.bg1, by: 0.5)
+        return Button { Haptics.tap(); onScan() } label: {
+            VStack(spacing: 4) {
+                ZStack {
+                    Circle().fill(LinearGradient(colors: [c.accentHi, c.accent, c.accentLo], startPoint: .top, endPoint: .bottom))
+                    Image(systemName: "qrcode.viewfinder").font(.system(size: 25, weight: .regular)).foregroundStyle(c.onAccent)
+                }
+                .frame(width: Self.scanSize, height: Self.scanSize)
+                .padding(5)
+                .background(Circle().fill(ring))
+                .overlay(Circle().trim(from: 0.5, to: 1).stroke(c.line.opacity(0.10), lineWidth: 1).padding(0.5))
+                .shadow(color: c.accent.opacity(0.28), radius: 14, y: 6)
+                .offset(y: -Self.scanSize * 0.42)
+                .padding(.bottom, -Self.scanSize * 0.42 - 10)
+                Text("Scan").font(.caption2.weight(.semibold)).foregroundStyle(c.accentHi).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("Scan")
+        .accessibilityHint("Gates, lifts and amenities")
     }
 }
 

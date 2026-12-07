@@ -63,7 +63,9 @@ struct Community: Identifiable, Equatable {
     let gold: Color                // tan: the Pending pill, the current timeline step, status accents
     let onGold: Color
 
-    let heroImage: String          // home / sign-in photo (fades into the background)
+    let heroImage: String          // sign-in photo (fades into the background)
+    let homeHero: String           // the photo at the top of Home (the shared amenity: Sky Island / Rooftop)
+    let bedrooms: Int              // "Welcome home · 4 bedrooms" (the console's profile wins where it has one)
     let homeThumb: String          // this community's home in Profile → Your homes
     let eventsImage: String        // Events tab hero
     let residenceImage: String     // thumbnail on the My Residence status card
@@ -76,7 +78,7 @@ struct Community: Identifiable, Equatable {
     let manager: Manager
     let home: String               // "Tower 1 · Flat D" (the flat the 3D model is built from); the console's profile wins
     let motionSpring: Animation
-    let type: TypePairing          // the world's type pairing (display + heading faces)
+    let type: TypePairing          // the same for every community: only colours, photos and the logo differ
 
     struct Manager: Equatable {
         let name: String
@@ -86,6 +88,10 @@ struct Community: Identifiable, Equatable {
         let intro: String
         /// Where and when they're about (the intro sheet's subtitle, so the role isn't repeated).
         let presence: String
+        /// How soon they usually answer, in minutes, and the hours they are on (nil: around the clock).
+        var replyMinutes: Int = 5
+        var openFrom: Int? = nil
+        var openTo: Int? = nil
         /// `short` at the start of a sentence: "Meera", "The concierge" (mid-sentence, use `short` as it is).
         var shortAtStart: String { short.prefix(1).uppercased() + short.dropFirst() }
     }
@@ -142,6 +148,8 @@ struct Community: Identifiable, Equatable {
         gold: Color(hex: "#C09F73"),
         onGold: Color(hex: "#2A1B08"),
         heroImage: "brochure-clubhouse-facade",
+        homeHero: "brochure-sky-island-above",
+        bedrooms: 4,
         homeThumb: "brochure-towers-dusk",
         eventsImage: "brochure-clubhouse-pool-night",
         residenceImage: "brochure-residence-bedroom",
@@ -153,10 +161,10 @@ struct Community: Identifiable, Equatable {
         spaImage: "brochure-spa",
         manager: .init(name: "Meera Iyer", short: "Meera", role: "Your personal point of contact", initials: "MI",
                        intro: "Anything for your home, the Sky Island or your guests, ask me here.",
-                       presence: "Tower 1 · on site 8 AM – 10 PM"),
+                       presence: "Tower 1 · on site 8 AM – 10 PM", replyMinutes: 5, openFrom: 8, openTo: 22),
         home: "Tower 1 · Flat D",
         motionSpring: .spring(response: 0.5, dampingFraction: 0.86),
-        type: .iris
+        type: .standard
     )
 
     // From wavebyraghava.world (mav-ios/research/wave-brand.md): gold #C49846 on deep teal-navy, warm sand text.
@@ -206,6 +214,8 @@ struct Community: Identifiable, Equatable {
         gold: Color(hex: "#C49846"),
         onGold: Color(hex: "#0F242C"),
         heroImage: "wave-towers-hero",
+        homeHero: "wave-rooftop",
+        bedrooms: 3,
         homeThumb: "wave-towers-hero",
         eventsImage: "wave-rooftop",
         residenceImage: "wave-towers-hero",
@@ -217,10 +227,10 @@ struct Community: Identifiable, Equatable {
         spaImage: nil,
         manager: .init(name: "Wave Concierge", short: "the concierge", role: "Open 24×7", initials: "W",
                        intro: "Book, ask or report anything here.",
-                       presence: "Open 24×7"),
+                       presence: "Open 24×7", replyMinutes: 2),
         home: "Tower 3 · Residence 1904",
         motionSpring: .snappy,
-        type: .wave
+        type: .standard
     )
 
     static let all: [Community] = [.iris, .wave]
@@ -240,8 +250,9 @@ struct TypePairing: Equatable {
     let displayTracking: CGFloat
     var uppercaseDisplay: Bool { display == .bodoni }
 
-    static let iris = TypePairing(display: .cormorant, heading: .garamond, displayScale: 1, displayTracking: 0)
-    static let wave = TypePairing(display: .bodoni, heading: .sans, displayScale: 0.64, displayTracking: 0.035)
+    /// Every community (IRIS, Wave and any added later) uses this one pairing: the layout and type never change by
+    /// community, only colours, photos and the logo do.
+    static let standard = TypePairing(display: .cormorant, heading: .garamond, displayScale: 1, displayTracking: 0)
 }
 
 // MARK: - Core tokens (locked across communities)

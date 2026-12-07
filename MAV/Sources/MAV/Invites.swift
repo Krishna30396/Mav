@@ -105,6 +105,7 @@ struct InviteGuestSheet: View {
 struct InvitePassView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     let invite: Invite
     var closeLabel = "Close"
     @State private var cancelling = false
@@ -123,10 +124,17 @@ struct InvitePassView: View {
                                size: TypeScale.title, color: c.ink)
                 pass
                 if let url = inv.shareURL, ["invited", "arrived"].contains(inv.status) {
-                    ShareLink(item: url, subject: Text("Your pass to \(c.fullName)"), message: Text(shareMessage)) {
-                        Label("Share the invitation", systemImage: "square.and.arrow.up")
+                    VStack(spacing: Space.m) {
+                        // WhatsApp first: it opens with the invitation written and the pass link in it; she picks the guest
+                        Button { openURL(Self.whatsApp(shareMessage + "\n" + url.absoluteString)) } label: {
+                            Label("Send on WhatsApp", systemImage: "paperplane.fill")
+                        }
+                        .buttonStyle(.primary)
+                        ShareLink(item: url, subject: Text("Your pass to \(c.fullName)"), message: Text(shareMessage)) {
+                            Label("Other ways to send", systemImage: "square.and.arrow.up")
+                        }
+                        .buttonStyle(.secondary)
                     }
-                    .buttonStyle(.primary)
                 }
                 if inv.status == "invited" {
                     VStack(alignment: .leading, spacing: Space.m) {
@@ -149,6 +157,13 @@ struct InvitePassView: View {
             .contentColumn()
         }
         .scrollIndicators(.hidden)
+    }
+
+    /// wa.me opens WhatsApp with the text ready (or WhatsApp Web where the app isn't installed).
+    static func whatsApp(_ text: String) -> URL {
+        var u = URLComponents(string: "https://wa.me/")!
+        u.queryItems = [URLQueryItem(name: "text", value: text)]
+        return u.url!
     }
 
     private var shareMessage: String {

@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 /// Concierge (mockup: "Concierge" chat). A person replies live from the console;
 /// requests become tickets the resident can see in the thread. Sizes follow preview/app.html (#concierge).
@@ -8,6 +9,10 @@ struct ManagerChatView: View {
     @State private var callRequested = false
     @State private var showManager = false
     @State private var showAttach = false
+    @State private var showPicker = false
+    @State private var showReport = false
+    @State private var pick: PhotosPickerItem?
+    @State private var sendingPhoto = false
     @FocusState private var focused: Bool
 
     var c: Community { store.community }
@@ -29,6 +34,7 @@ struct ManagerChatView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 16) {
+                            ConciergeIntroCard()
                             Bubble(text: store.manager.message ?? c.manager.intro, mine: false, ts: nil)
                             ForEach(Array(store.chat.enumerated()), id: \.element.id) { i, m in
                                 if m.from == "system" {
@@ -45,6 +51,13 @@ struct ManagerChatView: View {
                                 Bubble(text: o.text, mine: true, ts: o.ts, state: o.failed ? .failed : .sending) {
                                     Task { await store.retry(o.id) }
                                 }
+                            }
+                            if sendingPhoto { Bubble(text: "A photo", mine: true, ts: nil, state: .sending) }
+                            if let note = deliveryNote {
+                                Text(note).font(.caption2).foregroundStyle(c.inkSoft)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                    .padding(.top, -8).padding(.trailing, 4)
+                                    .transition(.opacity)
                             }
                             if store.managerTyping { TypingDots() }
                             Color.clear.frame(height: 1).id("end")
@@ -69,10 +82,14 @@ struct ManagerChatView: View {
             .toolbar(.hidden, for: .navigationBar)
             .onDisappear { focused = false }            // the tab bar itself hides on this tab (RootView)
             .sheet(isPresented: $showManager) { ManagerSheet(callRequested: callRequested, onCall: requestCall).themedSheet(c) }
-            .confirmationDialog("Add", isPresented: $showAttach) {
-                Button("Take a photo") {}
-                Button("Choose from your photos") {}
-                Button("A document") {}
+            .confirmationDialog("Add to your message", isPresented: $showAttach, titleVisibility: .visible) {
+                Button("Add a photo") { showPicker = true }
+                Button("Report something in your home") { showReport = true }
+            }
+            .photosPicker(isPresented: $showPicker, selection: $pick, matching: .images, photoLibrary: .shared())
+            .onChange(of: pick) { _, item in if let item { Task { await sendPhoto(item) } } }
+            .sheet(isPresented: $showReport) {
+                NavigationStack { MyResidenceView() }.themedSheet(c)
             }
         }
     }
@@ -115,6 +132,25 @@ struct ManagerChatView: View {
         Task { await store.send("Could you give me a call when you're free?") }
     }
 
+    /// Under her last message, once it has reached the console: delivered and when it will be seen, then seen
+    /// while they reply. Nothing once they have answered.
+    private var deliveryNote: String? {
+        guard store.outbox.isEmpty, !sendingPhoto, let last = store.chat.last(where: { $0.from != "system" }), last.from == "resident" else { return nil }
+        let m = c.manager
+        if store.managerTyping { return "Seen · \(m.shortAtStart) is replying" }
+        return "Delivered · " + ConciergeHours.whenSeen(m)
+    }
+
+    private func sendPhoto(_ item: PhotosPickerItem) async {
+        pick = nil
+        guard let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data),
+              let jpeg = img.jpegData(compressionQuality: 0.8) else { return }
+        sendingPhoto = true
+        let url = await store.uploadPhoto(jpeg, kind: "chat")
+        sendingPhoto = false
+        if let url { await store.send("Photo: \(url)") }
+    }
+
     private var canSend: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     /// The chips sit 12 pt above the composer, which rests just above the home indicator (no tab bar on this tab);
@@ -124,6 +160,14 @@ struct ManagerChatView: View {
             // each suggestion leaves once the resident has sent exactly that text, so the next one is still there to tap
             let remaining = suggestions.filter { s in
                 !store.chat.contains { $0.from == "resident" && $0.text == s } && !store.outbox.contains { $0.text == s }
+            }
+            if draft.isEmpty {
+                HStack(spacing: 8) {
+                    quick("photo", "Add a photo") { showPicker = true }
+                    quick("exclamationmark.bubble", "Report something") { showReport = true }
+                }
+                .padding(.horizontal, 22)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             if !remaining.isEmpty {
                 // plain text links in soft, separated by " · " (no pills); a tap sends it, as if typed and sent
@@ -142,7 +186,7 @@ struct ManagerChatView: View {
             }
             // the mockup's composer: a capsule holding an attach button, the field and the champagne send button
             HStack(alignment: .bottom, spacing: 8) {
-                Button { Haptics.tap(); showAttach = true } label: {
+                Button { Haptics.tap(); focused = false; showAttach = true } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 18, weight: .light))
                         .foregroundStyle(c.iconInk.mix(with: c.ink, by: 0.2))
@@ -159,7 +203,7 @@ struct ManagerChatView: View {
                     .padding(.leading, 16).padding(.trailing, 40).padding(.vertical, 11)
                     .frame(minHeight: 43)
                     .overlay(alignment: .bottomTrailing) {
-                        Button { Haptics.tap(); showAttach = true } label: {
+                        Button { Haptics.tap(); showPicker = true } label: {
                             Image(systemName: "camera").font(.system(size: 16, weight: .light)).foregroundStyle(c.inkSoft)
                                 .frame(width: 40, height: 43).contentShape(Rectangle())
                         }
@@ -197,6 +241,70 @@ struct ManagerChatView: View {
         }
         .padding(.top, Space.s)
         .padding(.bottom, 14)                 // web .composer: 14 px above the safe area
+    }
+}
+
+extension ManagerChatView {
+    /// A quiet pill above the composer: an icon and two or three words.
+    fileprivate func quick(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button { Haptics.tap(); focused = false; action() } label: {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 13, weight: .regular))
+                Text(label).font(.footnote)
+            }
+            .foregroundStyle(c.ink2)
+            .padding(.horizontal, 13).frame(height: 34)
+            .background(Capsule().fill(c.field))
+            .overlay(Capsule().strokeBorder(c.line.opacity(0.08), lineWidth: 1))
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+    }
+}
+
+/// Whether the concierge is on now, and when a message sent now will be seen.
+enum ConciergeHours {
+    static func isOpen(_ m: Community.Manager, at date: Date = .now) -> Bool {
+        guard let from = m.openFrom, let to = m.openTo else { return true }
+        let h = Calendar.current.component(.hour, from: date)
+        return h >= from && h < to
+    }
+    static func clock(_ h: Int) -> String { h == 0 ? "12 AM" : h < 12 ? "\(h) AM" : h == 12 ? "12 PM" : "\(h - 12) PM" }
+    /// "Meera usually replies in about 5 min" / "Meera will see it at 8 AM"
+    static func whenSeen(_ m: Community.Manager) -> String {
+        if isOpen(m) { return "\(m.shortAtStart) usually replies in about \(m.replyMinutes) min" }
+        return "\(m.shortAtStart) will see it at \(clock(m.openFrom ?? 8))"
+    }
+}
+
+/// The top of the thread: who you are talking to, centred: their photo, name and role, whether they are on now and
+/// how soon they reply, and their hours. A person, not a system.
+struct ConciergeIntroCard: View {
+    @Environment(AppStore.self) private var store
+    var body: some View {
+        let c = store.community
+        let m = store.manager
+        let open = ConciergeHours.isOpen(c.manager)
+        VStack(spacing: 6) {
+            Group {
+                if m.photoUrl != nil { PersonPhoto(m, size: 72) } else { BrandAvatar(size: 72) }
+            }
+            .padding(.bottom, 6)
+            Text(m.name).heading(relativeTo: .headline).foregroundStyle(c.ink)
+            Text(c.isSignature ? "Your Residence Manager" : c.manager.role).font(.caption).foregroundStyle(c.inkSoft)
+            HStack(spacing: 6) {
+                Circle().fill(open ? StatusTone.good : c.inkFaint).frame(width: 7, height: 7)
+                Text(open ? "Available now · replies in about \(c.manager.replyMinutes) min"
+                          : "Away now · back at \(ConciergeHours.clock(c.manager.openFrom ?? 8))")
+            }
+            .font(.caption).foregroundStyle(c.ink2)
+            .padding(.top, 4)
+            Text(c.manager.presence).font(.caption2).foregroundStyle(c.inkFaint)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 18)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -248,11 +356,19 @@ struct Bubble: View {
                 if showMark { BrandAvatar() } else { Color.clear.frame(width: 36, height: 1) }
             }
             VStack(alignment: .leading, spacing: 3) {
+                if text.hasPrefix("Photo: "), let url = store.mediaURL(String(text.dropFirst(7))) {
+                    AsyncImage(url: url) { img in img.resizable().scaledToFill() } placeholder: { c.field }
+                        .frame(width: 200, height: 150)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .padding(.leading, -8).padding(.top, -4)
+                        .accessibilityLabel("Photo")
+                } else {
                 Text(text)
                     .font(.footnote)
                     .foregroundStyle(c.ink.mix(with: c.ink2, by: 0.15))
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+                }
                 if state == .failed {
                     HStack(spacing: 5) {
                         Image(systemName: "arrow.clockwise").font(.system(size: 9, weight: .semibold))
@@ -301,10 +417,24 @@ struct SystemRow: View {
     let message: ChatMessage
     var body: some View {
         let c = store.community
-        Text(line(c))
-            .font(.system(size: 12)).foregroundStyle(c.inkSoft)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 7) {
+            Text(line(c))
+                .font(.system(size: 12)).foregroundStyle(c.inkSoft)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            // a request's progress: received → confirmed → on the way → arrived → done
+            if let t = ticket, t.status != "cancelled" {
+                let steps = ["raised", "assigned", "on_way", "arrived", "done"]
+                let at = (t.status == "rated" ? 4 : steps.firstIndex(of: t.status) ?? 0)
+                HStack(spacing: 4) {
+                    ForEach(0..<steps.count, id: \.self) { i in
+                        Capsule().fill(i <= at ? c.accent : c.line.opacity(0.14)).frame(width: 30, height: 3)
+                    }
+                }
+                .animation(.easeOut(duration: 0.3), value: at)
+                .accessibilityLabel("Step \(at + 1) of \(steps.count)")
+            }
+        }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
             .contentTransition(.opacity)

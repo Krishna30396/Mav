@@ -359,12 +359,14 @@ function avatar(p, lg) {
 }
 function dur(s) { s = Math.abs(Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}h ${String(m).padStart(2, '0')}m` : m ? `${m}m ${String(x).padStart(2, '0')}s` : `${x}s`; }
 function placeOf(t) {
+  if (t.qr) return `QR · ${t.qr.short} · ${t.resident.name}`;
   const room = t.room ? t.room.name : (t.fixture && t.fixture.room) || '';
   const what = t.surface ? t.surface : (t.fixture && t.fixture.label ? t.fixture.label.toLowerCase() : '');
   return [room, what].filter(Boolean).join(' · ') || t.location || '';
 }
-function sourceOf(t) { return t.source === '3d' ? 'Reported in the 3D home' : t.source === 'plan' ? 'Reported on the floor plan' : t.source === 'chat' ? 'From her messages' : ''; }
+function sourceOf(t) { return t.source === 'qr' ? `Scanned QR · ${t.qr ? t.qr.spot : ''}` : t.source === '3d' ? 'Reported in the 3D home' : t.source === 'plan' ? 'Reported on the floor plan' : t.source === 'chat' ? 'From her messages' : ''; }
 function roomOf(t) {
+  if (t.qr) return t.qr.place;
   const room = t.room ? t.room.name : (t.fixture && t.fixture.room) || '';
   const what = t.surface ? t.surface : (t.fixture && t.fixture.label ? t.fixture.label.toLowerCase() : '');
   return [room, what].filter(Boolean).join(' · ');
@@ -408,6 +410,12 @@ function detailHTML(w) {
   const tech = t.technician;
   let h = `<h1>${esc(t.title)}</h1>
     <div class="sub">${[roomOf(t), (t.resident && t.resident.home) || W().profile.home.label, t.category, sourceOf(t), time(t.createdTs)].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
+
+  // reported from a QR code in a common area: who scanned it, and exactly where
+  if (t.qr) h += `<div class="block qrfrom"><div class="hd"><h3>Reported by QR</h3><span class="meta">${time(t.qr.scannedTs || t.createdTs)}</span></div>
+    <div class="row"><span class="av lg" aria-hidden="true">${esc((t.resident.name || '?').split(' ').map(x => x[0]).slice(0, 2).join(''))}</span>
+    <div class="grow"><div class="nm">${esc(t.resident.name)}</div><div class="meta" style="font-size:12px">Resident · ${esc(t.resident.home || '')}</div></div>
+    <div class="rt"><b>${esc(t.qr.kind)}</b><div class="meta" style="font-size:12px">${esc(t.qr.place)}</div><div class="meta" style="font-size:11px">Code ${esc(t.qr.spot)}</div></div></div></div>`;
 
   // escalation
   if (t.escalated) {

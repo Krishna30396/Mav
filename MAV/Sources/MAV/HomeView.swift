@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Home (mockup 1): logo, serif greeting, the one thing that needs you, your manager, your residence and notices. Sizes and spacing follow preview/app.html (#home). Wave has its own composition
-/// (WaveHome.swift).
+/// Home (mockup 1): logo, serif greeting, the one thing that needs you, your manager, your residence and notices. Sizes and spacing follow preview/app.html (#home).
+/// Every community uses this same page; only its colours, photos and logo differ.
 struct HomeView: View {
     @Environment(AppStore.self) private var store
     @State private var showProfile = false
@@ -15,7 +15,6 @@ struct HomeView: View {
     @State private var liveIn = false
     /// The swap: the hero's photo, the photo of the card that is opening over it (nil when still), how far it has
     /// opened, how much of the card's glass is still on it, and whether the card is showing.
-    @State private var heroImage = "brochure-sky-island-above"
     /// The hero's height before a swap began: the old photo holds exactly this size until the opening covers it.
     /// Where the card sits in each view (false = Sky Island, true = the tower): the photo is cut at the higher of the two.
     /// The shrinking container fades into the card once it lands (closing only).
@@ -26,21 +25,13 @@ struct HomeView: View {
     @State private var path = NavigationPath()
     /// Home's scroll position: both views of the page start at the top, so the photo is cut on the same line every time.
     @State private var scroll = ScrollPosition(edge: .top)
-    // IRIS's mark is 219 × 204: 52 × 48 pt sits beside Wave's 38 pt wordmark without towering over the header (web .logo)
-    @ScaledMetric(relativeTo: .largeTitle) private var logoScaled: CGFloat = 48
-    private var logoHeight: CGFloat { min(logoScaled, 61) }
 
     var c: Community { store.community }
 
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if c.isSignature { irisHome } else {
-                    WaveHome(openProfile: { showProfile = true },
-                             openSky: { path.append(EventsRoute.collection("w-roof")) },
-                             openResidence: { path.append(HomeRoute.her) },
-                             openRequests: { path.append(HomeRoute.residence) })
-                }
+                irisHome
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: HomeRoute.self) { route in
@@ -121,9 +112,9 @@ struct HomeView: View {
             .tabBarClearance()
         }
         .ignoresSafeArea(.keyboard)
-        .background { HomeBackdrop() }
+        .background { HomeBackdrop(residence: residenceMode) }
         .onAppear {
-            store.scheduleAutoGuest()                  // a guest arrives a few seconds in (once per launch, IRIS only)
+            store.scheduleAutoGuest()                  // a guest arrives a few seconds in (once per launch)
             guard !greetIn else { return }
             withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.9).delay(0.15)) { greetIn = true }
             withAnimation(.easeOut(duration: 0.6).delay(0.85)) { liveIn = true }
@@ -150,10 +141,18 @@ struct HomeView: View {
                 .padding(.vertical, -4)
                 .transition(.opacity)
             } else {
-                Text(c.name).font(.caption2.weight(.semibold)).tracking(1.8).textCase(.uppercase)
-                    .foregroundStyle(c.ink2).accessibilityLabel(c.fullName)
-                    .padding(.leading, 2)
-                    .transition(.opacity)
+                // the community's mark, 38 pt tall: a white mark takes the page's ink, a coloured one keeps its colour
+                Group {
+                    if let logo = c.logoImage {
+                        Assets.image(logo).renderingMode(logo.hasSuffix("-white") ? .template : .original).resizable().scaledToFit()
+                            .frame(height: 38).foregroundStyle(c.ink)
+                    } else {
+                        Text(c.name).font(.caption2.weight(.semibold)).tracking(1.8).textCase(.uppercase).foregroundStyle(c.ink2)
+                    }
+                }
+                .accessibilityLabel(c.fullName)
+                .padding(.leading, 2)
+                .transition(.opacity)
             }
             Spacer()
             // the bell sits just left of the profile
@@ -182,8 +181,6 @@ struct HomeView: View {
 
     /// The page's own coordinate space (the photo's cut and the greeting's line are measured in it).
     private static let page = "homePage"
-    private static let skyHero = "brochure-sky-island-above"
-    private static let homeHero = "brochure-residence-bedroom"
     /// The container's move: eases out of the card's place and settles into the hero's, no bounce (0.56 s).
     private static let openCurve = Animation.timingCurve(0.45, 0, 0.2, 1, duration: 0.56)
     /// Then the photo fills the container that has arrived (from 0.38 s).
@@ -215,7 +212,6 @@ struct HomeView: View {
         scroll.scrollTo(edge: .top)                    // each view opens at its top (web: home.scrollTop = 0)
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .easeInOut(duration: 0.42)) {
             residenceMode = next
-            heroImage = next ? Self.homeHero : Self.skyHero
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { swapping = false }
     }
@@ -264,7 +260,7 @@ struct HomeView: View {
     }
 
     /// "Welcome home · 4 bedrooms · All is well" (nothing open), else "Welcome home · 4 bedrooms"
-    private var towerLine: String { "Welcome home · 4 bedrooms" + (openRequests == 0 ? " · All is well" : "") }
+    private var towerLine: String { "Welcome home · \(c.bedrooms) bedrooms" + (openRequests == 0 ? " · All is well" : "") }
     /// The Home card: "All is well", or gently "1 in progress" / "3 in progress".
     private var statusWord: String { openRequests == 0 ? "All is well" : "\(openRequests) in progress" }
 
@@ -279,22 +275,24 @@ struct HomeView: View {
 
     // MARK: the card
 
-    /// The other place, as a card: its photo, its name and one live line. Tapping it opens it into the top.
+    /// Her residence, as a large card: its photo, name and status, then who of the family is home. The ↗ says it opens;
+    /// tapping it opens her residence into the top of the screen.
     private var swapCard: some View {
-        let photo = residenceMode ? Self.skyHero : Self.homeHero
-        return Button { swap() } label: {
-            HStack(spacing: 13) {
-                Assets.image(photo).resizable().scaledToFill()
-                    .frame(width: 58, height: 58)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(residenceMode ? c.skyName : homeName).heading(relativeTo: .headline).foregroundStyle(c.ink).lineLimit(1)
-                    Text(residenceMode ? skyCardLine : "Your residence · \(statusWord)").font(.caption).foregroundStyle(c.inkSoft).lineLimit(1)
+        Button { swap() } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 13) {
+                    Assets.image(c.residenceImage).resizable().scaledToFill()
+                        .frame(width: 64, height: 64)
+                        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(homeName).heading(relativeTo: .headline).foregroundStyle(c.ink).lineLimit(1)
+                        Text("Your residence · \(statusWord)").font(.caption).foregroundStyle(c.inkSoft).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 15, weight: .medium)).foregroundStyle(c.onAccent)
+                        .frame(width: 40, height: 40).background(Circle().fill(c.accent))
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "arrow.left.arrow.right")
-                    .font(.system(size: 14, weight: .medium)).foregroundStyle(c.onAccent)
-                    .frame(width: 40, height: 40).background(Circle().fill(c.accent))
             }
             .padding(.leading, 10).padding(.trailing, 12).padding(.vertical, 10)
             .glass(radius: Radius.md)
@@ -304,7 +302,7 @@ struct HomeView: View {
         }
         .buttonStyle(PressStyle())
         .anchorPreference(key: SwapCardKey.self, value: .bounds) { $0 }
-        .accessibilityLabel(residenceMode ? "Show \(c.skyName)" : "Show your residence, \(homeName)")
+        .accessibilityLabel("Open your residence, \(homeName), \(statusWord)")
     }
 
     private var skyCardLine: String {
@@ -317,7 +315,7 @@ struct HomeView: View {
     @ViewBuilder private var homeBody: some View {
         let leave = AnyTransition.asymmetric(insertion: .identity, removal: .opacity.animation(.easeIn(duration: 0.15)))
         ZStack(alignment: .top) {
-            if residenceMode { residenceSections.transition(leave) } else { actionTiles.transition(leave) }
+            if residenceMode { residenceSections.transition(leave) } else { TodayPlan().modifier(Rise(delay: 0.42)).transition(leave) }
         }
     }
 
@@ -327,24 +325,9 @@ struct HomeView: View {
                           openProfile: { showProfile = true }, open3D: { show3D = true })
     }
 
-    /// Scan (champagne), Invite a guest, Get help, Book. The rows grow with the screen.
-    private var actionTiles: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                HomeTile(icon: "qrcode.viewfinder", title: "Scan", detail: "Gates, lifts, amenities", lit: true) { showScan = true }
-                HomeTile(icon: "person.badge.plus", title: "Invite a guest", detail: "Send a gate pass") { store.tab = .access }
-            }
-            .modifier(Rise(delay: 0.42))
-            HStack(spacing: 12) {
-                HomeTile(icon: "wrench.adjustable", title: "Get help", detail: "Repairs and cleaning") { store.tab = .concierge }
-                HomeTile(icon: "calendar", title: "Book", detail: "Spa, courts, spaces") { store.tab = .events }
-            }
-            .modifier(Rise(delay: 0.5))
-        }
-        .frame(maxHeight: .infinity)
-    }
-
     private var statusLine: String { HomeStatus.line(store) }
+    /// The photo at the top: the community's shared amenity on Home, its residence on the residence view.
+    private var heroImage: String { residenceMode ? c.residenceImage : c.homeHero }
 
     private var homeName: String { store.homeLabel }
     private var openRequests: Int { store.tickets.filter(\.isOpen).count }
@@ -453,7 +436,7 @@ struct HerResidenceView: View {
         let open = store.tickets.filter(\.isOpen).count
         let parts = store.homeLabel.components(separatedBy: " · ")
         let lines = parts.count == 2 ? ["\(parts[0]),", "\(parts[1])."] : [store.homeLabel]
-        let bedrooms = c.isSignature ? 4 : 3
+        let bedrooms = c.bedrooms
         GeometryReader { outer in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -466,7 +449,7 @@ struct HerResidenceView: View {
                     // the title sits where Home's greeting sits (IRIS's measured line; 170 before it has been measured)
                     Color.clear.frame(height: max(22, (store.homeHeadTop["iris"] ?? 170) - 50))
                     VStack(alignment: .leading, spacing: 0) {
-                        StackedDisplay(lines: lines, size: c.isSignature ? 46 : 44, lineHeight: c.isSignature ? 46 : nil, color: c.displayInk)
+                        StackedDisplay(lines: lines, size: 46, lineHeight: 46, color: c.displayInk)
                         Text("Welcome home · \(bedrooms) bedrooms" + (open == 0 ? " · All is well" : "")).font(.footnote).foregroundStyle(c.ink)
                             .lineLimit(1).minimumScaleFactor(0.8)
                             .padding(.bottom, 8)
@@ -485,7 +468,7 @@ struct HerResidenceView: View {
                 .backgroundPreferenceValue(SwapCardKey.self) { anchor in
                     GeometryReader { g in
                         if let anchor {
-                            HeroPhoto(name: c.isSignature ? "brochure-residence-bedroom" : "wave-towers-hero",
+                            HeroPhoto(name: c.residenceImage,
                                       size: CGSize(width: g.size.width, height: max(0, g[anchor].minY + 6 + outer.safeAreaInsets.top)), fade: true)
                                 .offset(y: -outer.safeAreaInsets.top)
                                 .accessibilityHidden(true)
@@ -621,10 +604,10 @@ enum HomeStatus {
 }
 
 
-/// Home's page: the olive backdrop, a hazy mist behind the greeting, and the clubhouse's right-hand wing graded to
-/// dusk, faded in from the left (preview .mist and .home-bg).
+/// Home's page: the brand backdrop and a hazy mist behind the greeting. No photo sits behind Home.
 private struct HomeBackdrop: View {
     @Environment(AppStore.self) private var store
+    var residence = false
     var body: some View {
         let c = store.community
         ZStack(alignment: .topLeading) {
@@ -635,20 +618,6 @@ private struct HomeBackdrop: View {
                     GlowEllipse(color: c.mist.opacity(LightTuning.mist), rx: w * 0.52, ry: 144,
                                 center: CGPoint(x: w * 0.78, y: 162), stop: 0.72)
                     GlowEllipse(color: LightTuning.mistTopColor.opacity(LightTuning.mistTop), rx: w * 0.60, ry: 108, center: CGPoint(x: w * 0.55, y: 24), stop: 0.75)
-                    FramedPhoto(name: c.heroImage, width: 518, offset: CGSize(width: -285, height: -62), grade: .home)
-                        .frame(width: 197, height: 370)
-                        .overlay(LinearGradient(stops: [.init(color: c.bg1.opacity(0.45), location: 0), .init(color: c.haze.opacity(0.22), location: 0.7)],
-                                                startPoint: .leading, endPoint: .trailing))
-                        .overlay(LinearGradient(stops: [.init(color: c.hazeHi.opacity(0.55), location: 0), .init(color: c.hazeHi.opacity(0.12), location: 0.4),
-                                                        .init(color: c.hazeHi.opacity(0), location: 0.55)], startPoint: .top, endPoint: .bottom))
-                        // radial-gradient(100% 50% at 100% 52%, #000 0–30%, .55 at 62%, transparent)
-                        .mask {
-                            GlowEllipse(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.3),
-                                                .init(color: .black.opacity(0.55), location: 0.62), .init(color: .clear, location: 1)],
-                                        rx: 197, ry: 185, center: CGPoint(x: 197, y: 370 * 0.52))
-                                .frame(width: 197, height: 370)
-                        }
-                        .offset(x: w - 197, y: 100)
                 }
             }
             WarmLight()

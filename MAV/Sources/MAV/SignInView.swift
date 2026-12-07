@@ -46,8 +46,11 @@ struct SignInView: View {
     private func step<Content: View>(photo: String, over: String, height: CGFloat, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
-                Assets.image(photo).resizable().scaledToFill()
-                    .frame(maxWidth: .infinity).frame(height: max(300, height * 0.46))
+                // the photo fills a screen-wide box; it must not set the column's width (the wide lobby photo
+                // pushed "Open with Face ID" and "Not you?" off the right edge)
+                Color.clear.frame(maxWidth: .infinity).frame(height: max(300, height * 0.46))
+                    .overlay { Assets.image(photo).resizable().scaledToFill() }
+                    .clipped()
                     .saturation(0.8).brightness(-0.12).contrast(1.06)
                     .overlay { Rectangle().fill(Color(red: 40.0 / 255, green: 32.0 / 255, blue: 18.0 / 255, opacity: 0.18)).blendMode(BlendMode.multiply) }
                     .overlay(LinearGradient(colors: [Color.black.opacity(0.55), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)))
@@ -188,6 +191,8 @@ struct SignInView: View {
             drawn = true
             Haptics.success()
             try? await Task.sleep(for: .seconds(1.7))
+            // every sign-in ends with the Residence Manager introducing themselves on Home (the onboarding)
+            UserDefaults.standard.removeObject(forKey: "managerIntroSeen.\(c.id)")
             store.signedIn = true
         }
     }

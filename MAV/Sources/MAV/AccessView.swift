@@ -152,8 +152,8 @@ struct AccessView: View {
         }
     }
     /// Home's display size: IRIS 46/46, Wave its own display type at 44.
-    private var displaySize: CGFloat { c.isSignature ? 46 : 44 }
-    private var displayLine: CGFloat? { c.isSignature ? 46 : nil }
+    private var displaySize: CGFloat { 46 }
+    private var displayLine: CGFloat? { 46 }
 
     /// "First visit" for "1 Visit"; otherwise the gate's detail in two parts, as she'd say it:
     /// "Invited by you · Gate 2" (never the raw "pass XXX verified").

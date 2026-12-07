@@ -163,10 +163,18 @@ body.device .v3d .done { top: calc(env(safe-area-inset-top, 0px) + 34px); }
 /* blue-heavy renders (night pool, dusk towers, daylight sky) keep blue under --grade, so they are desaturated first: neutral dusk, not sepia */
 .photo.cool, .bgphoto.cool { filter: var(--grade-cool); }
 /* floating tab bar: the selected tab is champagne with a thin underline, no capsule */
-.tabbar { position: absolute; left: 16px; right: 16px; bottom: calc(12px + var(--sab, 0px)); height: 72px; border-radius: 36px; z-index: 20; display: flex; padding: 0 4px;
-  background: rgba(24,30,19,.80); backdrop-filter: blur(26px) saturate(120%); -webkit-backdrop-filter: blur(26px) saturate(120%);
-  box-shadow: 0 1px 0 rgba(0,0,0,.25), 0 18px 36px -14px rgba(0,0,0,.6); }
-.tab { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; font-size: 10.5px; line-height: 14px; letter-spacing: 0; color: var(--mute); cursor: pointer; padding-top: 14px; gap: 5px; transition: color .25s; -webkit-tap-highlight-color: transparent; user-select: none; }
+/* the tab bar: flat, docked to the bottom edge, no glass; Scan stands half out of it in the middle */
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(62px + var(--sab, 0px)); z-index: 20; display: flex; padding: 0 6px var(--sab, 0px);
+  --bar: #10160D; background: var(--bar); border-top: 1px solid rgba(232,225,209,.10); }
+.tabbar::before { display: none; }
+.tab.scan { color: var(--champ-hi); font-weight: 600; padding-top: 40px; }
+.tab.scan .disc { position: absolute; top: -32px; left: 50%; width: 70px; height: 70px; margin-left: -35px; border-radius: 50%; background: var(--bar);
+  box-shadow: inset 0 1px 0 rgba(232,225,209,.10); display: grid; place-items: center; }
+.tab.scan .disc b { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: var(--onAccent, #1F170B);
+  background: linear-gradient(180deg, var(--champ-hi), var(--champ) 55%, var(--champ-lo)); box-shadow: 0 6px 14px rgba(205,185,157,.28); }
+.tab.scan .disc .ic { width: 26px; height: 26px; }
+.tab.scan::before, .tab.scan::after { display: none; }
+.tab { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; font-size: 10.5px; line-height: 14px; letter-spacing: 0; color: var(--mute); cursor: pointer; padding-top: 12px; gap: 4px; transition: color .25s; -webkit-tap-highlight-color: transparent; user-select: none; }
 .tab .ic { width: 24px; height: 24px; color: inherit; transition: transform .28s cubic-bezier(.2,.8,.2,1.25); }
 /* press: the icon dips and a soft champagne glow blooms behind it; release springs back */
 .tab::before { content: ""; position: absolute; left: 50%; top: 8px; width: 46px; height: 36px; margin-left: -23px; border-radius: 18px; background: radial-gradient(closest-side, rgba(205,185,157,.22), rgba(205,185,157,0)); opacity: 0; transform: scale(.6); transition: opacity .35s, transform .35s; pointer-events: none; }
@@ -175,7 +183,7 @@ body.device .v3d .done { top: calc(env(safe-area-inset-top, 0px) + 34px); }
 .tab .ic svg { stroke-width: 1.6; }
 .tab.on { color: #DAC6A8; font-weight: 600; }
 .tab::after { content: ""; position: absolute; left: 50%; bottom: 9px; width: 24px; height: 1.5px; margin-left: -12px; border-radius: 1px; background: rgba(205,185,157,.8); transform: scaleX(0); opacity: 0; transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .2s; }
-.tab.on::after { transform: scaleX(1); opacity: 1; }
+.tab::after { display: none; }
 .homebar { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 134px; height: 4px; border-radius: 3px; background: #EFEDE2; z-index: 25; }
 /* navigation row: back chevron, centred title, one trailing control. Centre sits 46px under the status bar, as in the mockup. */
 .top { height: 44px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 -6px 0 -13px; flex: none; }
@@ -306,7 +314,6 @@ body.device .h-guest.waiting::after, body.device .w-now.waiting::after { content
 /* SERVICES */
 #more .content { gap: 0; }
 .s-h { margin: 20px 0 0 1px; font-size: 46px; line-height: 46px; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
-.phone.wave .s-h { font-size: 28px; line-height: 35px; }
 .s-sec { margin-top: 30px; }
 /* Spa: one picture row, edge to edge, no box */
 .s-spa { position: relative; margin: 30px 1px 0; border-radius: 16px; height: 128px; display: flex; align-items: center; cursor: pointer; overflow: hidden; }
@@ -413,7 +420,6 @@ body.device .h-guest.waiting::after, body.device .w-now.waiting::after { content
 .ev-cal b[hidden] { display: none; }
 .ev-head { margin-top: 20px; padding-left: 1px; display: flex; flex-direction: column; }
 .ev-h { margin: 0; font-size: 46px; line-height: 46px; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
-.phone.wave .ev-h { font-size: 28px; line-height: 35px; }
 .ev-sec { display: flex; flex-direction: column; gap: 12px; } .ev-sec > .over { margin-left: 4px; }
 .ev-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 10px; }
 .ev-col { cursor: pointer; min-width: 0; }
@@ -502,6 +508,10 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 .h2-btn::after { content: ""; position: absolute; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(232,225,209,.24); }
 .h2-btn { position: relative; } .h2-btn .ic { width: 17px; height: 17px; color: var(--ink); }
 .h2-place { font-size: 10.5px; letter-spacing: 1.9px; font-weight: 600; text-transform: uppercase; color: var(--ink-2); }
+/* the community's mark, 38px tall: IRIS in the page's ink, Wave in its own gold */
+.h2-logo { display: block; height: 38px; width: 41px; background: var(--ink);
+  -webkit-mask: url("../MAV/Sources/MAV/Resources/iris-logo-white.png") center / contain no-repeat; mask: url("../MAV/Sources/MAV/Resources/iris-logo-white.png") center / contain no-repeat; }
+.phone.wave .h2-logo { width: 83px; background: url("../MAV/Sources/MAV/Resources/wave-logo-gold.png") left center / contain no-repeat; -webkit-mask: none; mask: none; }
 /* her residence opens as its own page: the back arrow takes the IRIS label's place, the card leaves */
 .h2-back { display: none; width: 44px; height: 44px; margin: -4px 0 -4px -14px; padding-left: 14px; align-items: center; cursor: pointer; }
 .h2-back .ic { width: 9px; height: 16px; color: var(--ink); } .h2-back .ic svg { stroke-width: 1.7; }
@@ -530,7 +540,6 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 .lv-eta { margin-top: 9px; font-size: 12px; color: var(--soft); }
 .lv-esc { margin-top: 4px; font-size: 12.5px; color: var(--champ); }
 .w-res { margin: 22px 21px 0; }
-.phone.wave .h2-greet { font-size: 28px; line-height: 35px; }
 .phone.wave .hm-img { filter: saturate(.5) sepia(.3) brightness(.62) contrast(1.1); }
 #home.res .h2-mgr { display: none; }
 .hm-gap { flex: 1 1 0; min-height: 26px; max-height: 128px; }
@@ -548,13 +557,31 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 .h2-thumb { width: 58px; height: 58px; border-radius: 14px; flex: none; background-size: cover; background-position: center; }
 .h2-go { width: 40px; height: 40px; border-radius: 50%; background: var(--champ, #CDB99D); color: #1F170B; display: grid; place-items: center; flex: none; }
 .h2-go .ic { width: 16px; height: 16px; color: #1F170B; } .h2-go .ic svg { stroke-width: 1.8; }
+.h2-go .ic.ur { width: 13px; height: 13px; } .h2-go .ic.ur svg { stroke-width: 1.1; }   /* the enter arrow (12-unit box): the same 1.2px line as the swap arrows */
+/* Home's residence card: the residence on top, a hairline, then her family, one column each */
+.hm-card { flex-direction: column; align-items: stretch; gap: 0; padding-bottom: 12px; }
+.h2-res-top { display: flex; align-items: center; gap: 13px; }
+.h2-fam { display: flex; gap: 10px; margin: 10px -12px 0 -10px; padding: 12px 14px 0; border-top: 1px solid var(--line); }
+.h2-fam:empty, #home.res .h2-fam { display: none; }
+.h2-fm { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-start; gap: 8px; }
+.h2-fm .mono { --d: 30px; }
+.h2-fm .grow { min-width: 0; }
+.h2-fm b { display: block; font-size: 13px; line-height: 17px; font-weight: 460; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h2-fm small { display: block; font-size: 11.5px; line-height: 14px; color: var(--soft); margin-top: 1px; }
 .hm-body { flex: 1 1 auto; display: flex; flex-direction: column; margin-top: clamp(16px, 2.4cqh, 22px); min-height: 0; }
-.h2-tiles { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(2, minmax(112px, 1fr)); gap: 12px; }
-#home.res .h2-tiles, .hm-list { display: none; }
-.h2-tile { border-radius: 20px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
-.h2-tile .ic { width: 40px; height: 40px; color: #CFC7B6; } .h2-tile .ic svg { stroke-width: .95; }
-.h2-tile b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 460; color: var(--ink); } .h2-tile small { display: block; font-size: 12px; color: var(--soft); margin-top: 3px; }
-.h2-tile.lit { background: var(--champ, #CDB99D); } .h2-tile.lit .ic, .h2-tile.lit b { color: #1F170B; } .h2-tile.lit small { color: rgba(31,23,11,.72); }
+/* Today's plan: a glass timeline that fills the space down to the tab bar */
+.h2-plan { flex: 1 1 auto; display: flex; flex-direction: column; gap: 9px; min-height: 0; }
+.h2-plan > .over { padding-left: 4px; }
+#home.res .h2-plan, .hm-list { display: none; }
+.hp-list { flex: 1 1 auto; border-radius: 20px; display: flex; flex-direction: column; padding: 2px 0; }
+.hp-row { flex: 1 0 58px; display: flex; align-items: center; gap: 14px; padding: 8px 14px 8px 16px; position: relative; cursor: pointer; }
+.hp-row + .hp-row::before { content: ""; position: absolute; left: 16px; right: 14px; top: 0; height: 1px; background: var(--line); }
+.hp-row:active { background: rgba(240,232,214,.04); }
+.hp-time { flex: none; width: 60px; font-size: 13px; line-height: 20px; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hp-row .grow { min-width: 0; }
+.hp-row b { display: block; font-size: 15px; line-height: 20px; font-weight: 460; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-row small { display: block; font-size: 12.5px; line-height: 16px; color: var(--soft); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-row .pill { flex: none; height: 22px; padding: 0 10px; font-size: 11.5px; }
 .hm-list { flex: 1 1 auto; flex-direction: column; gap: 18px; }
 #home.res .hm-list { display: flex; }
 .hm-sec { display: flex; flex-direction: column; gap: 9px; } .hm-sec .over { padding-left: 4px; }
@@ -574,7 +601,6 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 #passport .content { gap: 0; }
 .lg-head { margin: 26px 0 0; }
 .lg-h { margin: 0; font-size: 42px; line-height: 46px; white-space: nowrap; overflow: hidden; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
-.phone.wave .lg-h { font-size: 28px; line-height: 35px; }
 .lg-trio { margin-top: 24px; display: grid; gap: 10px; }
 .lg-c { cursor: pointer; min-width: 0; }
 .lg-c .photo { aspect-ratio: 4 / 5; border-radius: 14px; }
@@ -759,22 +785,17 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 .pres button:hover { background: rgba(205,185,157,.22); }
 .pres button[disabled] { opacity: .35; pointer-events: none; }
 
-/* ===== WAVE: a different world: navy and gold, uppercase Didone display, sans headings ===== */
+/* ===== WAVE: the same pages, type and layout as IRIS; only its colours, photos and logo differ ===== */
 .phone.wave { --bg-1: #0F242C; --glass: rgba(46,78,88,.40); --line: rgba(243,237,228,.10); --line-hi: rgba(243,237,228,.24);
   --bubble-m: #21414B; --bubble-r: #2C4C57; --composer: #152C35; --field: #0E2129;
   --display: #F3EDE4; --ink: #F3EDE4; --ink-2: #DCD7CF; --soft: #A9B9BD; --faint: #7D9196; --mute: #93A5AA;
   --champ: #C49846; --champ-hi: #D9B572; --champ-lo: #A9802F; --tan: #C49846; --onAccent: #0F242C; --good: #C49846;
   --grade: saturate(.35) sepia(.45) brightness(.68) contrast(1.10); --grade-thumb: saturate(.35) sepia(.45) brightness(.68) contrast(1.10); --grade-cool: saturate(.35) sepia(.45) brightness(.68) contrast(1.10);
-  --serif: "Bodoni Moda", Didot, Georgia, serif; --garamond: var(--sans);
   --edge: linear-gradient(180deg, rgba(243,237,228,.19) 0%, rgba(243,237,228,.075) 20%, rgba(243,237,228,.04) 70%, rgba(243,237,228,.09) 100%);
   background: radial-gradient(95% 55% at 112% 22%, rgba(35,80,92,.26), transparent 64%), radial-gradient(75% 14% at 52% 0%, rgba(26,59,69,.22), transparent 78%),
     radial-gradient(110% 30% at 55% 104%, rgba(18,48,57,.90), transparent 74%), linear-gradient(90deg, #0B1A20 0%, #10252D 30%, #142C35 62%, #163039 100%); }
-.phone.wave .serif { text-transform: uppercase; letter-spacing: .06em; font-weight: 400; font-variation-settings: "opsz" 72; }
-.phone.wave .t-hero { font-size: 30px; line-height: 37px; } .phone.wave .t-title { font-size: 26px; line-height: 33px; }
-.phone.wave .g-h .serif { font-size: 28px; line-height: 35px; }
-.phone.wave .t-head, .phone.wave .name { font-size: 17px; font-weight: 500; letter-spacing: .005em; }
 .phone.wave .over { color: #B9C5C8; }
-.phone.wave .tabbar { background: rgba(13,30,37,.84); } .phone.wave .tab.on { color: #D9B572; } .phone.wave .tab::after { background: rgba(196,152,70,.8); }
+.phone.wave .tabbar { --bar: #0C1D24; } .phone.wave .tab.on { color: #D9B572; } .phone.wave .tab::after { background: rgba(196,152,70,.8); }
 .phone.wave .scrim { background: linear-gradient(180deg, #0B1A20 0%, rgba(11,26,32,.94) 62%, rgba(11,26,32,0) 100%); }
 .phone.wave .mono { background: rgba(243,237,228,.03); box-shadow: inset 0 0 0 1px rgba(196,152,70,.55); }
 .phone.wave .mono.me { background: url('../MAV/Sources/MAV/Resources/resident-portrait.jpg') center / cover; }
@@ -840,7 +861,6 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 #homeMore { margin-top: 58px; }
 .sysrow .c-title { font-size: 13.5px; letter-spacing: 0; }
 .gbanner .c-title { font-size: 14px; line-height: 18px; }
-.phone.wave .t-hero { font-size: 28px; line-height: 35px; letter-spacing: 1px; }
 .w-bg { filter: saturate(.5) sepia(.3) brightness(.5) contrast(1.12); }
 .phone.wave .w-bg::after { background: radial-gradient(70% 30% at 50% 58%, rgba(10,24,30,.55), transparent), linear-gradient(180deg, rgba(10,23,28,.55) 0%, rgba(10,23,28,.05) 28%, rgba(10,23,28,.25) 55%, rgba(15,36,44,.96) 100%); }
 .w-tile .n.one { white-space: nowrap; font-size: 10.5px; letter-spacing: -.01em; }
@@ -853,8 +873,32 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
 .composer, .sugg { display: none; } .phone[data-screen="concierge"] .composer, .phone[data-screen="concierge"] .sugg { display: flex; }
 .composer { z-index: 19; } .sugg { z-index: 19; }
 #concierge .content { padding-bottom: calc(140px + var(--sab, 0px)); }
+/* concierge: who she is talking to, before-typing actions, delivery status, request progress */
+.cc-intro { align-self: stretch; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 0 10px; }
+.cc-intro .avatar { width: 72px; height: 72px; margin-bottom: 12px; } .cc-intro .avatar .mk { height: 28px; }
+.cc-intro .name { font-family: var(--garamond); font-size: 20px; line-height: 24px; color: var(--ink); }
+.cc-intro .role { font-size: 13px; color: var(--soft); margin-top: 2px; }
+.cc-intro .avail { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); margin-top: 10px; }
+.cc-intro .avail i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; } .cc-intro .avail i.on { background: #548F56; }
+.cc-intro .hrs { font-size: 11.5px; color: var(--faint); margin-top: 3px; }
+.cc-status { align-self: flex-end; font-size: 11.5px; line-height: 14px; color: var(--faint); margin-top: -10px; padding-right: 2px; text-align: right; }
+.bubble.img { padding: 4px 4px 7px; } .bubble.img img { display: block; width: 200px; height: 150px; object-fit: cover; border-radius: 12px; }
+.bubble.img small { padding: 0 9px; }
+.sys-prog { display: flex; justify-content: center; gap: 4px; margin-top: 7px; } .sys-prog b { width: 30px; height: 3px; border-radius: 2px; background: rgba(232,225,209,.14); } .sys-prog b.on { background: var(--champ); }
+.cc-acts { display: none; position: absolute; left: 0; right: 0; bottom: calc(79px + var(--sab, 0px)); z-index: 19; gap: 8px; padding: 0 16px; }
+.phone[data-screen="concierge"] .cc-acts.on { display: flex; }
+.cc-acts span { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px 0 11px; border-radius: 17px; font-size: 13px; color: var(--soft); cursor: pointer; background: rgba(232,225,209,.04); box-shadow: inset 0 0 0 1px var(--line); }
+.cc-acts .ic { width: 17px; height: 17px; color: var(--soft); } .cc-acts .ic svg { stroke-width: 1.3; }
+.phone[data-screen="concierge"] .sugg.up { bottom: calc(121px + var(--sab, 0px)); }
+#concierge.acts .content { padding-bottom: calc(180px + var(--sab, 0px)); }
 .tabbar { transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s; }
 .phone[data-screen="concierge"] .tabbar { transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none; }
+.bk-done { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 6px 4px 8px; }
+.bk-check { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 8px; color: var(--onAccent); background: linear-gradient(135deg, var(--champ-hi, var(--champ)), var(--champ), var(--champ-lo)); }
+.bk-check .ic { width: 32px; height: 32px; }
+.bk-done #bkCal { width: 100%; text-align: left; margin-top: 18px; }
+.bk-done .bk-note { margin: 4px 0 14px; }
+.bk-done .btn { width: 100%; }
 </style>
 </head>
 <body>
@@ -874,10 +918,10 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
   <section class="screen on" id="home">
     <div class="hm-hero" id="hmHero"><div class="hm-img" id="hmImg"></div><div class="hm-veil"></div></div>
     <div class="content hm">
-      <!-- the client's layout: greeting over the Sky Island, her residence as a card, four actions. Tapping the card opens it
-           into the top of the screen (her residence), the Sky Island folds into the card, and the actions become her home's details. -->
+      <!-- the client's layout: greeting over the Sky Island, her residence as a card with her family under it, then today's plan.
+           Tapping the card opens her residence page, where today's plan gives way to her home's details. -->
       <div class="h2-top">
-        <span class="h2-back" onclick="swapHome()" aria-label="Back"><i class="ic" data-i="chevL"></i></span><span class="h2-place">IRIS</span>
+        <span class="h2-back" onclick="swapHome()" aria-label="Back"><i class="ic" data-i="chevL"></i></span><span class="h2-place h2-logo" role="img" aria-label="IRIS by Raghava" id="h2Logo"></span>
         <div class="h2-right"><div class="h2-btn" onclick="tab('concierge')" aria-label="Messages"><i class="ic" data-i="bell"></i></div>
         <div class="mono click me" style="--d:36px" onclick="go('profile')" aria-label="Profile"></div></div>
       </div>
@@ -886,14 +930,17 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
         <div class="hm-sk"><div class="h2-greet serif" id="hGreet"><span>Good evening,<br>Ananya.</span></div><div class="h2-live" id="h2Live"></div></div>
         <div class="hm-tw"><div class="h2-greet serif" id="hmTwTitle"><span>Tower 1,<br>Flat D.</span></div><div class="h2-live" id="hmTwLine"></div></div>
       </div>
-      <div class="glass h2-res" id="hmCard" onclick="swapHome()" role="button">
-        <div class="h2-thumb" id="h2Thumb"></div>
-        <div class="grow"><div class="name" id="resName">Tower 1 · Flat D</div><div class="c-sub" id="skySub"></div></div>
-        <div class="h2-go" id="h2Go"></div>
+      <div class="glass h2-res hm-card" id="hmCard" onclick="swapHome()" role="button">
+        <div class="h2-res-top">
+          <div class="h2-thumb" id="h2Thumb"></div>
+          <div class="grow"><div class="name" id="resName">Tower 1 · Flat D</div><div class="c-sub" id="skySub"></div></div>
+          <div class="h2-go" id="h2Go"></div>
+        </div>
+        <div class="h2-fam" id="hmFam"></div>
       </div>
       <div class="h2-mgr" id="hmMgr"></div>
       <div id="hmLive"></div>
-      <div class="hm-body" id="hmBody"><div class="h2-tiles" id="h2Tiles"></div><div class="hm-list" id="hmList"></div></div>
+      <div class="hm-body" id="hmBody"><div class="h2-plan" id="hmPlan"></div><div class="hm-list" id="hmList"></div></div>
       <div hidden><span id="hStatus"></span><div id="homeNow" class="gone"></div><div id="resPhoto"></div></div>
       <div id="homeMore"></div>
     </div>
@@ -1048,9 +1095,11 @@ textarea.inp { height: 96px; padding: 14px 16px; resize: none; line-height: 22px
   <div class="light" aria-hidden="true"></div>
   <div class="foot"></div>
   <div class="sugg" id="sugg"></div>
+  <div class="cc-acts" id="ccActs"><span onclick="pickChatPhoto()"><i class="ic" data-i="photos"></i>Add a photo</span><span onclick="reportFromChat()"><i class="ic" data-i="alert"></i>Report something</span></div>
+  <input type="file" accept="image/*" id="ccPhoto" hidden onchange="sendPhoto(this)">
   <div class="composer">
     <div class="clip" onclick="attachSheet()" aria-label="Add"><i class="ic" data-i="plus"></i></div>
-    <div class="field"><input id="draft" placeholder="Message Meera" autocomplete="off" onkeydown="if(event.key==='Enter')sendChat()"><span class="cc-cam" onclick="attachSheet()" aria-label="Photo"><i class="ic" data-i="camera"></i></span></div>
+    <div class="field"><input id="draft" placeholder="Message Meera" autocomplete="off" oninput="ccActs()" onkeydown="if(event.key==='Enter')sendChat()"><span class="cc-cam" onclick="pickChatPhoto()" aria-label="Photo"><i class="ic" data-i="camera"></i></span></div>
     <div class="send" onclick="sendChat()"><i class="ic" data-i="send"></i></div>
   </div>
   <div class="gbanner" id="gbanner"></div>
@@ -1129,6 +1178,8 @@ const GLYPH = {
   shield: 'M12 3.2 19 6v5.6c0 4.4-3 7.7-7 9.2-4-1.5-7-4.8-7-9.2V6z',
   turn: '<path d="M4.5 12a7.5 7.5 0 0 1 13.4-4.6M19.5 12a7.5 7.5 0 0 1-13.4 4.6"/><path d="M18.4 3.8v3.9h-3.9M5.6 20.2v-3.9h3.9"/>',
   visitors: '<circle cx="9.5" cy="8" r="3.4"/><path d="M3.5 20v-.8a6 6 0 0 1 12 0v.8z"/><path d="M15.6 4.9a3.4 3.4 0 0 1 0 6.3M17.6 14.1a6 6 0 0 1 3 5.1v.8"/>',
+  invite: '<circle cx="9.5" cy="8" r="3.4"/><path d="M3.5 20v-.8a6 6 0 0 1 12 0v.8z"/><path d="M19 8v6M16 11h6"/>',
+  inviteFill: '<circle class="f" cx="9.5" cy="8" r="3.6"/><path class="f" d="M3.2 20.3v-1.1a6.3 6.3 0 0 1 12.6 0v1.1z"/><path stroke-width="1.9" d="M19 8v6M16 11h6"/>',
   visitorsFill: '<circle class="f" cx="9.5" cy="8" r="3.6"/><path class="f" d="M3.2 20.3v-1.1a6.3 6.3 0 0 1 12.6 0v1.1z"/><path stroke-width="1.9" d="M15.6 4.9a3.4 3.4 0 0 1 0 6.3M17.6 14.1a6 6 0 0 1 3 5.1v.8"/>',
   chatFill: '<path class="f" d="M20.8 11.5a8.3 8.3 0 0 1-8.8 8.3 8.7 8.7 0 0 1-3.7-.8L3.5 20.5l1.4-4.6A8.3 8.3 0 0 1 12 3.2a8.3 8.3 0 0 1 8.8 8.3z"/><path style="stroke:var(--bg-1)" stroke-width="2" d="M8.6 11.7h.01M12.1 11.7h.01M15.6 11.7h.01"/>',
   minus: 'M5.5 12h13',
@@ -1143,11 +1194,14 @@ function hydrate(root) { (root || document).querySelectorAll('i.ic:not([data-don
 new MutationObserver(() => hydrate()).observe(document.body, { childList: true, subtree: true });
 const $ = (id) => document.getElementById(id);
 const R = '../MAV/Sources/MAV/Resources/';
-const ICONS = { home: 'home', access: 'visitors', concierge: 'chat', events: 'calendar', more: 'dots' };
-const TABS = [['home', 'Home'], ['access', 'Guests'], ['concierge', 'Concierge'], ['events', 'Events'], ['more', 'More']];
+const ICONS = { home: 'home', access: 'invite', concierge: 'chat', events: 'calendar', more: 'dots' };
+// Home, Invite, Scan (raised, opens the scanner), Book, Concierge: the same for every community
+const TABS = [['home', 'Home'], ['access', 'Invite'], ['scan', 'Scan'], ['events', 'Book'], ['concierge', 'Concierge']];
 let current = 'home', stack = [];
 const phone = $('phone'), tb = $('tabbar');
-tb.innerHTML = TABS.map(([id, l]) => `<div class="tab" data-t="${id}" onclick="tab('${id}')"><i class="ic"></i>${l}</div>`).join('');
+tb.innerHTML = TABS.map(([id, l]) => id === 'scan'
+  ? `<div class="tab scan" onclick="openScan()" role="button" aria-label="Scan"><span class="disc"><b><i class="ic" data-done="1">${svgOf('scan')}</i></b></span>${l}</div>`
+  : `<div class="tab" data-t="${id}" onclick="tab('${id}')"><i class="ic"></i>${l}</div>`).join('');
 tb.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tab'); if (!t) return; t.classList.add('press'); if (navigator.vibrate && document.body.classList.contains('device')) navigator.vibrate(8);
   setTimeout(() => t.classList.remove('press'), 160); });
 function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); $(id).scrollTop = 0; phone.classList.remove('scrolled'); phone.dataset.screen = id; phone.classList.toggle('notabs', id === 'signin'); on3DScreen(id); if (id === 'home' && typeof sizeHero === 'function') sizeHero(); if (id === 'passport' && typeof fitLine === 'function') fitLine($('lgH')); if (id === 'events') alignEvents(); }
@@ -1155,7 +1209,7 @@ function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classL
 function on3DScreen(id) { if (typeof collapse3D === 'function' && $('m3d')) collapse3D(); }   // the 3D closes (and rests) whenever the screen changes
 function tab(id) {
   current = id; stack = []; show(screenFor(id));
-  tb.querySelectorAll('.tab').forEach((t) => { const on = t.dataset.t === id; t.classList.toggle('on', on); t.firstChild.innerHTML = svgOf(ICONS[t.dataset.t] + (on ? 'Fill' : '')); });
+  tb.querySelectorAll('.tab[data-t]').forEach((t) => { const on = t.dataset.t === id; t.classList.toggle('on', on); t.firstChild.innerHTML = svgOf(ICONS[t.dataset.t] + (on ? 'Fill' : '')); });
 }
 function go(id) { stack.push(document.querySelector('.screen.on').id); show(id); }
 // back: up the stack; from the root of a tab, back to Home
@@ -1203,8 +1257,37 @@ const plans = [];
 // her plans live behind the calendar at the top of Events; a small dot there while anything is coming up
 const upcoming = () => (typeof allPlans === 'function' ? allPlans().filter((p) => !['done', 'cancelled'].includes(p.status)) : []);
 function renderPlans() { const d = $('evDot'); if (d) d.hidden = !upcoming().length; }
-function togglePlan(t, w) { const world = (typeof S !== 'undefined' && S.world) || 'iris', i = plans.findIndex((p) => p.t === t && p.w === w && p.world === world);
-  if (i >= 0) plans.splice(i, 1); else plans.unshift({ t, w, world }); renderPlans(); return i < 0; }
+// every booking is made at once: confirmed in the console, a confirmation, and an event for the phone's calendar
+function togglePlan(t, w, place, start, mins) { const world = (typeof S !== 'undefined' && S.world) || 'iris', i = plans.findIndex((p) => p.t === t && p.w === w && p.world === world);
+  if (i >= 0) { const p = plans.splice(i, 1)[0]; if (CON.on && p.srvId) api('/api/bookings/' + p.srvId, { community: world, status: 'cancelled' }).catch(() => {}); renderPlans(); return false; }
+  const p = { t, w, world, place: place || '', start: start || bookStart(w), mins: mins || 60 }; plans.unshift(p); renderPlans();
+  if (CON.on) api('/api/bookings', { community: world, title: t, when: w, place: p.place, status: 'confirmed', startTs: p.start.getTime() / 1000, source: 'app' })
+    .then((r) => { if (r && r.booking) p.srvId = r.booking.id; }).catch(() => {});
+  bookedSheet(p); return true; }
+// "Today · 7:00 PM", "Fri · 6:30 PM", "Tomorrow · Evening" → a date
+function bookStart(w) {
+  const [day, slot = ''] = w.split(' · ').length > 2 ? [w.split(' · ')[0], w.split(' · ').slice(1).join(' ')] : w.split(' · ');
+  const d = new Date(); d.setSeconds(0, 0); const names = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], k = names.indexOf((day || '').slice(0, 3).toLowerCase());
+  let add = /tomorrow/i.test(day) ? 1 : /week/i.test(day) ? 2 : k >= 0 ? (k - d.getDay() + 7) % 7 : 0;
+  const m = /(\d{1,2}):(\d{2})\s*(AM|PM)/i.exec(slot); let h = 9, mi = 0;
+  if (m) { h = +m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0); mi = +m[2]; } else if (/lunch/i.test(slot)) { h = 12; mi = 30; } else if (/afternoon/i.test(slot)) h = 14; else if (/evening/i.test(slot)) h = 19; else if (/night/i.test(slot)) h = 20;
+  d.setDate(d.getDate() + add); d.setHours(h, mi); if (k >= 0 && d < new Date()) d.setDate(d.getDate() + 7); return d;
+}
+function icsFor(p) {
+  const f = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''), end = new Date(p.start.getTime() + p.mins * 60000);
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MAV//Resident//EN', 'BEGIN:VEVENT', `UID:${Date.now()}@mav`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(p.start)}`, `DTEND:${f(end)}`,
+    `SUMMARY:${p.t}`, `LOCATION:${p.place}`, `DESCRIPTION:Booked with MAV. ${Wd().mgr.Short} has the details.`, 'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', `DESCRIPTION:${p.t}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}
+function addToCalendar(i) { const p = plans[i]; if (!p) return; const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([icsFor(p)], { type: 'text/calendar' })); a.download = p.t.replace(/[^\w ]/g, '') + '.ics'; a.click();
+  p.cal = true; const el = $('bkCal'); if (el) el.innerHTML = calLine(p); }
+const calLine = (p) => `<i class="ic" data-done="1">${svgOf('calendar')}</i><div class="grow"><b>${p.cal ? 'Added to your calendar' : 'Add to your calendar'}</b><div class="c-sub">${p.cal ? 'With a reminder 30 minutes before' : 'Opens in your phone\'s Calendar'}</div></div>${p.cal ? `<i class="ic" data-done="1">${svgOf('check')}</i>` : ''}`;
+function bookedSheet(p) { const i = plans.indexOf(p), m = Wd().mgr;
+  openSheet(`${sheetHead('', 'Done')}<div class="bk-done"><span class="bk-check"><i class="ic" data-done="1">${svgOf('check')}</i></span><span class="over">Booked</span>
+    <div class="serif t-title">${p.t}</div><div class="meta">${[p.w, p.place].filter(Boolean).join(' · ')}</div>
+    <div class="glass hm-row click" id="bkCal" onclick="addToCalendar(${i})">${calLine(p)}</div>
+    <div class="meta bk-note">${m.Short} has the details and will look after you on the day.</div>
+    <div class="btn primary block" onclick="closeSheet()">Done</div></div>`); }
 const BACK = `<span class="back" onclick="backTo()"><i class="ic" data-i="chevL"></i></span>`;
 const CAL = `<span class="navic" onclick="tab('events')"><i class="ic" data-i="calendar" style="width:25px;height:25px"></i></span>`;
 const DAYS = `<div class="daybar seg-days"><span class="on">Today</span><span>Tomorrow</span><span>This Week</span><i class="ic chev" data-i="chevR"></i></div>`;
@@ -1224,7 +1307,7 @@ function openAccess(k) {
 function weekHTML(list) { return list.map(([t, w, p, img]) => `
   <div class="ev-card"><div class="photo ${G(img)}" style="background-image:url('${P(img)}')"></div>
     <div class="t-head">${t}</div><div class="meta">${w} · ${p}</div>
-    <span class="link" onclick="const on=togglePlan('${t}','${w} · ${p}');this.textContent=on?'Requested':'Join'">${plans.some((x) => x.t === t && x.world === S.world) ? 'Requested' : 'Join'}</span></div>`).join(''); }
+    <span class="link" onclick="const on=togglePlan('${t}','${w}','${p}',null,90);this.textContent=on?'Booked ✓':'Join'">${plans.some((x) => x.t === t && x.world === S.world) ? 'Booked ✓' : 'Join'}</span></div>`).join(''); }
 const colsHTML = () => COLS.map((c) => `<div class="ev-col" onclick="openCollection('${c.id}')"><div class="photo ${G(c.img)}" style="background-image:url('${P(c.img)}')"></div><b>${c.name}</b><small>${c.items.length} ${c.items.length === 1 ? 'space' : 'spaces'}</small></div>`).join('');
 function openCollection(id) {
   const c = COLS.find((x) => x.id === id);
@@ -1235,6 +1318,15 @@ function openCollection(id) {
   wireSegs($('colBody'));
   go('collection');
 }
+function bookAmenity(btn, id) {
+  const a = COLS.flatMap((c) => c.items).find((x) => x.id === id), body = $('amBody'), r = body.querySelector('.radio.on'), hint = btn.previousElementSibling;
+  if (!r) { if (hint) hint.textContent = 'Choose a time first'; return; }
+  if (btn.dataset.done) return;
+  const day = (body.querySelector('.daybar span.on') || {}).textContent || 'Today', slot = r.parentNode.querySelector('.body').textContent;
+  const g = body.querySelector('.circle + b'), n = g ? +g.textContent : 2, full = /full day/i.test(slot) ? 480 : /afternoon|^morning$/i.test(slot) ? 180 : a.id === 'sky' ? 90 : 60;
+  btn.dataset.done = 1; btn.textContent = 'Booked · in your plans'; if (hint) hint.remove();
+  togglePlan(a.name, `${day} · ${slot}`, `${a.name} · ${n} ${n === 1 ? 'guest' : 'guests'}`, null, full);
+}
 function pick(el) { el.parentNode.querySelectorAll('.radio').forEach((x) => x.classList.remove('on')); el.querySelector('.radio').classList.add('on'); }
 function step(el, d) { const n = el.parentNode.querySelector('b'); n.textContent = Math.max(1, Math.min(12, +n.textContent + d)); }
 function openAmenity(id) {
@@ -1244,8 +1336,8 @@ function openAmenity(id) {
     ? `<div class="glass lrow" style="cursor:default"><i class="ic" data-i="door"></i><div><div class="c-title">Open access · no booking needed</div><div class="c-sub">Open to residents and their guests, ${a.hours}</div></div></div>`
     : `<div style="display:flex;flex-direction:column;gap:12px"><span class="over">When</span>${DAYS}${a.access === 'shared' ? '<span class="dot">Quiet now · two residents booked</span>' : ''}</div>${slots}
       <div class="glass between" style="padding:8px 10px 8px 16px;border-radius:var(--r-tile)"><span class="body">Guests</span><div class="row" style="gap:14px"><div class="circle" style="width:38px;height:38px" onclick="step(this,-1)"><i class="ic" data-i="minus"></i></div><b style="font-size:18px;font-weight:460;min-width:14px;text-align:center;font-variant-numeric:tabular-nums">2</b><div class="circle" style="width:38px;height:38px" onclick="step(this,1)"><i class="ic" data-i="plus"></i></div></div></div>
-      ${a.access === 'private' ? '<div class="meta">Reserved for you and your guests. Meera arranges catering, décor and staff, and confirms in Concierge.</div>' : ''}
-      <div style="display:flex;flex-direction:column;gap:12px"><div class="meta" style="text-align:center">Choose a time</div><div class="btn primary block" onclick="togglePlan('${a.name}','Today · requested');this.textContent='Requested · Meera will confirm';this.previousElementSibling.remove()">${a.access === 'private' ? 'Arrange privately' : 'Request booking'}</div><div class="btn secondary block" onclick="tab('concierge')">Ask the concierge</div></div>`;
+      ${a.access === 'private' ? `<div class="meta">Reserved for you and your guests the moment you book. ${Wd().mgr.Short} then arranges catering, décor and staff with you in Concierge.</div>` : ''}
+      <div style="display:flex;flex-direction:column;gap:12px"><div class="meta" style="text-align:center">Choose a time</div><div class="btn primary block" onclick="bookAmenity(this,'${a.id}')">${a.access === 'private' ? 'Reserve privately' : 'Book now'}</div><div class="btn secondary block" onclick="tab('concierge')">Ask the concierge</div></div>`;
   $('amBody').innerHTML = `<div class="top">${BACK}<b>Amenities</b>${CAL}</div>
     <div class="photo ${G(a.img)}" style="aspect-ratio:16/10;border-radius:22px;margin-top:-10px;background-image:url('${P(a.img)}')"></div>
     <div style="display:flex;flex-direction:column;gap:10px;padding:0 4px"><div class="serif t-title">${a.name}</div><div class="body soft" style="line-height:21px">${a.about}</div></div>
@@ -1312,7 +1404,8 @@ const pic = (asset, title) => ({ type: 'photo', title, asset });
 const WORLDS = {
   iris: { id: 'iris', name: 'IRIS', full: 'IRIS by Raghava', tier: 'Signature', home: 'Tower 1 · Flat D', address: 'IRIS by Raghava, Raidurg, Hyderabad', thumb: 'brochure-towers-dusk',
     sky: 'Sky Island', skyCol: 'sky', openUntil: '11 PM', guestBg: 'iris-entrance-canopy', cols: COLS_IRIS,
-    mgr: { name: 'Meera Iyer', short: 'Meera', Short: 'Meera', role: 'Residence Manager', hours: 'Tower 1 · on site 8 AM – 10 PM', line: 'Your personal point of contact', initials: 'MI', over: 'Your residence manager', intro: 'Anything for your home, the Sky Island or your guests, ask me here.' },
+    mgr: { name: 'Meera Iyer', short: 'Meera', Short: 'Meera', role: 'Residence Manager', hours: 'Tower 1 · on site 8 AM – 10 PM', line: 'Your personal point of contact', initials: 'MI', over: 'Your residence manager', intro: 'Anything for your home, the Sky Island or your guests, ask me here.',
+      roleLong: 'Your Residence Manager', replyMin: 5, openFrom: 8, openTo: 22, presence: 'Tower 1 · on site 8 AM – 10 PM' },
     suggestions: [],
     family: [['Rohan Rao', 'Spouse'], ['Ira Rao', 'Daughter'], ['Kamala Rao', 'Mother-in-law']],
     vehicles: [['Mercedes-Benz GLE 300d', 'Obsidian black · TS 07 •• 4821', 'Basement B2 · Bay 14'], ['Hyundai Ioniq 5', 'Gravity gold · TS 09 •• 3307', 'Basement B2 · Bay 15 (EV charger)']],
@@ -1334,7 +1427,7 @@ const WORLDS = {
   },
   wave: { id: 'wave', name: 'Wave', full: 'Wave by Raghava', tier: 'Premium', home: 'Tower 3 · Residence 1904', type: '3 BHK · 1,660 ft²', address: 'Wave by Raghava, Kollur, Hyderabad', thumb: 'wave-towers-hero',
     sky: 'Rooftop', skyCol: 'w-roof', openUntil: '10 PM', guestBg: 'wave-towers-hero', cols: COLS_WAVE,
-    mgr: { name: 'Wave Concierge', short: 'the concierge', Short: 'The concierge', role: 'Concierge desk', hours: 'Open 24×7', line: 'Open 24×7', initials: 'W', over: 'Your concierge desk', intro: 'Book, ask or report anything here.' },
+    mgr: { name: 'Wave Concierge', short: 'the concierge', Short: 'The concierge', role: 'Concierge desk', hours: 'Open 24×7', line: 'Open 24×7', initials: 'W', over: 'Your concierge desk', intro: 'Book, ask or report anything here.', replyMin: 2, presence: 'Open 24×7' },
     suggestions: [],
     family: [['Rohan Rao', 'Spouse'], ['Ira Rao', 'Daughter']],
     vehicles: [['Toyota Innova Hycross', 'Silver · TS 08 •• 1190', 'Basement 1 · Bay 212']],
@@ -1380,7 +1473,7 @@ function planLabel(p) {
 function allPlans() {
   const d = D(), out = d.items.slice();
   d.invites.filter((i) => ['invited', 'arrived', 'approved'].includes(i.status)).forEach((i) => out.push({ type: 'visit', title: `${esc(i.name)} is visiting`, time: i.time, place: 'Gate 2', day: i.day, status: i.status }));
-  plans.filter((p) => p.world === S.world).forEach((p) => { const today = /^Today/.test(p.w), bits = p.w.split(' · '); out.push({ type: 'booking', title: p.t, time: today ? 'Today' : bits[1] || bits[0], place: today ? `${Wd().mgr.Short} will confirm` : bits[2] || '', day: today ? 0 : 1, dayWord: bits[0], status: 'requested' }); });
+  plans.filter((p) => p.world === S.world).forEach((p) => { const today = /^Today/.test(p.w), bits = p.w.split(' · '); out.push({ type: 'booking', title: p.t, time: bits.slice(1).join(' · ') || bits[0], place: p.place, day: today ? 0 : 1, dayWord: bits[0], status: 'confirmed' }); });
   return out;
 }
 const planWhen = (p, showDay) => [showDay ? `${p.dayWord || 'Tomorrow'} · ${p.time}` : p.time, p.place].filter(Boolean).join(' · ');
@@ -1424,14 +1517,37 @@ function openResidence() { if (document.querySelector('.screen.on').id !== 'resi
 const nowRowHTML = () => { const r = nowRow(); if (!r) return ['', '']; const [ic, t, s, fn] = r; return [`<i class="ic" data-i="${ic}"></i><i class="vr"></i><div class="grow"><div class="c-title">${t}</div><div class="c-sub" style="margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s}</div></div><i class="ic chev" data-i="chevR"></i>`, fn]; };
 // Home ↔ residence. Two containers trade places: the residence card opens into the top of the screen and the Sky Island
 // hero folds into the card's slot (FLIP on the containers; the photo inside each grows with its container).
-const HERO_SKY = R0 => `${R0}brochure-sky-island-above.jpg`, HERO_HOME = R0 => `${R0}brochure-residence-bedroom.jpg`;
+const HEROES = { iris: ['brochure-sky-island-above', 'brochure-residence-bedroom'], wave: ['wave-rooftop', 'wave-towers-hero'] };
+const HERO_SKY = R0 => `${R0}${(HEROES[S.world] || HEROES.iris)[0]}.jpg`, HERO_HOME = R0 => `${R0}${(HEROES[S.world] || HEROES.iris)[1]}.jpg`;
 // both hero photos decoded up front, so the swap never waits on an image
 const preloadHeroes = () => [HERO_SKY(R), HERO_HOME(R)].forEach((u) => { const i = new Image(); i.src = u; i.decode?.().catch(() => {}); });
 const airWord = () => { const a = S.sky.aqi ?? 42; return a <= 50 ? 'Air is good' : a <= 100 ? 'Air is fair' : 'Air is poor'; };
-function homeTilesHTML() {
-  const t = (cls, ic, b, sm, fn) => `<div class="h2-tile ${cls}" onclick="${fn}"><i class="ic" data-done="1">${svgOf(ic)}</i><div><b>${b}</b><small>${sm}</small></div></div>`;
-  return t('lit', 'scan', 'Scan', 'Gates, lifts, amenities', 'openScan()') + t('glass', 'visitors', 'Invite a guest', 'Send a gate pass', "tab('access')")
-    + t('glass', 'wrench', 'Get help', 'Repairs and cleaning', "tab('concierge')") + t('glass', 'calendar', 'Book', 'Spa, courts, spaces', "tab('events')");
+// where each of her family is right now, by world and first name (anyone not listed reads "At home")
+const FAMILY_STATUS = {
+  iris: { Rohan: 'At work · back 7 PM', Ira: 'At school · back 3:30', Kamala: 'At home' },
+  wave: { Rohan: 'At home', Ira: 'At school · back 3:30' },
+};
+function homeFamilyHTML() {
+  const st = FAMILY_STATUS[S.world] || {};
+  return (WORLDS[S.world] || WORLDS.iris).family.map(([n]) => { const f = firstOf(n);
+    return `<div class="h2-fm"><div class="mono">${initialsOf(n)}</div><div class="grow"><b>${esc(f)}</b><small>${st[f] || 'At home'}</small></div></div>`; }).join('');
+}
+// Today's plan: her real plans for today first; with fewer than three, the day's usual sessions fill the page
+const PLAN_SAMPLES = {
+  iris: [['7:00 AM', 'Morning yoga', 'Sky Island deck', 'Confirmed'], ['11:00 AM', 'Housekeeping', 'Tower 1 · Flat D', 'Confirmed'],
+    ['5:00 PM', 'Swim coaching · Ira', 'Clubhouse pool', 'Confirmed'], ['8:00 PM', 'Dinner at the Sky Island', 'Sky Island', 'Confirmed']],
+  wave: [['6:30 AM', 'Sunrise swim', 'Rooftop pool', 'Confirmed'], ['11:00 AM', 'Housekeeping', 'Tower 3 · Residence 1904', 'Confirmed'],
+    ['7:00 PM', 'Golf night', 'Golf simulator', 'Confirmed']],
+};
+const planMins = (t) => { const m = /(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i.exec(t || ''); return m ? (+m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0)) * 60 + (+m[2] || 0) : 9999; };
+function homePlanHTML() {
+  const rows = allPlans().filter((p) => !p.day && p.status !== 'done').map((p) => { const l = planLabel(p);
+    return { time: String(p.time || '').split(' – ')[0], title: p.title, place: p.place || '', label: l && l[0], tone: l && l[1] }; });
+  if (rows.length < 3) (PLAN_SAMPLES[S.world] || PLAN_SAMPLES.iris).forEach(([time, title, place, label]) => {
+    if (!rows.some((r) => r.title === title)) rows.push({ time, title, place, label, tone: label === 'Confirmed' ? 'good' : '' }); });
+  rows.sort((a, b) => planMins(a.time) - planMins(b.time));
+  return `<span class="over">Today's plan</span><div class="glass hp-list">${rows.map((r) => `<div class="hp-row" onclick="tab('events')"><span class="hp-time">${r.time}</span>`
+    + `<div class="grow"><b>${r.title}</b>${r.place ? `<small>${r.place}</small>` : ''}</div>${r.label ? pill(r.label, r.tone) : ''}</div>`).join('')}</div>`;
 }
 // her home, per the SOW: the Promise Ledger (3.5), requests and the 3D home (3.4), family and vehicles (3.1)
 function homeListHTML() {
@@ -1457,18 +1573,20 @@ function sizeHero() { const h = $('home'); if (!h || !h.classList.contains('on')
   $('hmHero').style.height = (S.heroH || ($('hmBody').offsetTop + 6)) + 'px'; }
 function paintHomeCard() {
   const m = S.resMode, w = Wd(), f = FACTS[S.world] || FACTS.iris, n = openTickets().length;
-  $('home').classList.toggle('res', !!m);
+  $('home').classList.toggle('res', !!m); $('h2Logo').setAttribute('aria-label', w.full);
   $('h2Live').innerHTML = `<span>${w.sky} open until ${w.openUntil.toLowerCase()}</span><span>${S.sky.tempC}° · ${airWord()}</span>`;
   $('hmTwLine').textContent = `Welcome home · ${f[1][1]} bedrooms${n ? '' : ' · All is well'}`;
   $('resName').textContent = m ? w.sky : w.home;
   $('skySub').textContent = m ? `Open until ${w.openUntil.toLowerCase()} · ${airWord()}` : `Your residence · ${n ? `${n} in progress` : 'All is well'}`;
-  $('h2Go').innerHTML = `<i class="ic" data-done="1">${svgOf('swap')}</i>`;
+  // Home: the enter arrow (it opens her residence) and her family; the compact Sky Island card keeps the swap arrows
+  $('h2Go').innerHTML = m ? `<i class="ic" data-done="1">${svgOf('swap')}</i>` : `<i class="ic ur" data-done="1">${svgOf('arrowUR')}</i>`;
+  $('hmFam').innerHTML = '';   // the card shows the home and its status only (no family names)
   $('hmCard').setAttribute('aria-label', m ? `Show ${w.sky}` : 'Show your residence');
-  const homePic = S.world === 'wave' ? `${R}wave-towers-hero.jpg` : HERO_HOME(R), [ta, tb] = w.home.split(' · ');
+  const homePic = HERO_HOME(R), [ta, tb] = w.home.split(' · ');
   $('hmTwTitle').innerHTML = `<span>${ta},<br>${tb}.</span>`;
   $('h2Thumb').style.backgroundImage = `url('${m ? HERO_SKY(R) : homePic}')`;
   $('hmImg').style.backgroundImage = `url('${m ? homePic : HERO_SKY(R)}')`;
-  $('h2Tiles').innerHTML = homeTilesHTML(); $('hmList').innerHTML = homeListHTML(); $('hmMgr').innerHTML = mgrLineHTML(); $('hmLive').innerHTML = liveHTML(openTickets()[0]);
+  $('hmPlan').innerHTML = homePlanHTML(); $('hmList').innerHTML = homeListHTML(); $('hmMgr').innerHTML = mgrLineHTML(); $('hmLive').innerHTML = liveHTML(openTickets()[0]);
   sizeHero();
 }
 // her residence manager (Wave: the concierge desk) as one quiet line: the mark, who, and a call (same as the Concierge header's call)
@@ -1480,7 +1598,6 @@ function mgrLineHTML(wid) { const id = wid || S.world, m = WORLDS[id].mgr, role 
 // Wave: her residence page is the same page as IRIS's (the #home screen in its residence view); back returns to Wave Home
 function openResPage() { S.resMode = true; paintHomeCard(); show('home'); $('home').scrollTop = 0; }
 function swapHome() {
-  if (S.world === 'wave') { S.resMode = false; paintHomeCard(); show('wavehome'); return; }
   if (S.swapping) return; S.swapping = 1;
   const home = $('home'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const parts = [$('hmHero'), $('hmHead'), $('hmCard'), $('hmBody'), home.querySelector('.h2-top'), $('hmMgr')];
@@ -1494,7 +1611,7 @@ function swapHome() {
     // back on Home the greeting and card stay put over the photo (opacity only); only the residence page rises
     const dy = S.resMode ? 12 : 0;
     rise(parts[4], 0, 0); rise($('hmHead'), 60, dy); rise($('hmCard'), 120, dy); rise($('hmMgr'), 150, dy);
-    const kids = S.resMode ? [...$('hmList').children] : [...$('h2Tiles').children];
+    const kids = S.resMode ? [...$('hmList').children] : [...$('hmPlan').children];
     kids.forEach((el, i) => rise(el, 140 + i * 70, S.resMode ? 14 : 0));
     setTimeout(() => { S.swapping = 0; }, reduce ? 220 : 420);
   });
@@ -1506,7 +1623,33 @@ function alignEvents() { const e = $('evHead'); if (!e || typeof S === 'undefine
 function openScan() {
   openSheet(`${sheetHead('Scan a code', 'Done')}<div style="text-align:center;padding:6px 4px 4px">
     <div style="margin:18px auto 14px;width:220px;height:220px;border-radius:24px;border:1px solid rgba(232,225,209,.18);display:grid;place-items:center;color:var(--champ)"><i class="ic" data-done="1" style="width:64px;height:64px">${svgOf('scan')}</i></div>
-    <div class="c-sub">Point your camera at any IRIS code.<br>(On the iPhone this opens the camera.)</div></div>`);
+    <div class="c-sub">Point your camera at any ${Wd().full || 'IRIS'} code.<br>(On the iPhone this opens the camera.)</div></div>
+    ${S.world === 'iris' ? `<span class="over" style="display:block;margin:22px 0 10px">Codes in your building</span><div class="glass list">${Object.values(QR_SPOTS).map((q) =>
+      `<div class="hm-row click" onclick="openSpot('${q.id}')"><i class="ic" data-done="1">${svgOf('scan')}</i><div class="grow"><b>${q.short}</b><div class="c-sub">${q.place}</div></div><i class="ic chev" data-done="1">${svgOf('chevR')}</i></div>`).join('')}</div>` : ''}`);
+}
+// QR signs in common areas (the same ids as the console): scanning one opens a report for exactly that spot
+const QR_SPOTS = { 'IRIS-T1-LIFT-A': { id: 'IRIS-T1-LIFT-A', kind: 'Lift', place: 'Tower 1 · Passenger lift A', short: 'Lift A, Tower 1' },
+  'IRIS-T1-F12': { id: 'IRIS-T1-F12', kind: 'Floor', place: 'Tower 1 · Floor 12 · Lift lobby and corridor', short: 'Floor 12, Tower 1' } };
+function openSpot(id) { const q = QR_SPOTS[id];
+  openSheet(`${sheetHead('Report', 'Cancel')}<div class="row" style="gap:14px;margin:6px 0 18px"><span class="mono" style="--d:48px"><i class="ic" data-done="1">${svgOf('scan')}</i></span>
+    <div><span class="over">You're at</span><div class="t-head">${q.short}</div><div class="c-sub">${q.place}</div></div></div>
+    <div class="c-title" style="margin-bottom:8px">What's wrong?</div>
+    <textarea id="qrText" class="glass" rows="4" style="width:100%;box-sizing:border-box;padding:14px 16px;border-radius:var(--r-tile);color:inherit;font:inherit;border:0;resize:none" placeholder="${q.kind === 'Lift' ? 'e.g. The lift stops between floors' : 'e.g. A light is out near the lift'}"></textarea>
+    <label class="glass lrow" style="margin-top:12px;cursor:pointer"><i class="ic" data-done="1">${svgOf('photos')}</i><div class="grow"><div class="c-title" id="qrPhotoName">Add a photo</div><div class="c-sub">Optional</div></div>
+      <input id="qrPhoto" type="file" accept="image/*" hidden onchange="$('qrPhotoName').textContent=this.files[0]?'Photo added':'Add a photo'"></label>
+    <div class="meta" style="margin:14px 0">${Wd().mgr.Short} and the building team see who sent it and exactly where.</div>
+    <div class="btn primary block" onclick="sendSpot('${id}', this)">Send report</div>`); }
+async function sendSpot(id, btn) {
+  const q = QR_SPOTS[id], text = $('qrText').value.trim(); if (!text) { $('qrText').focus(); return; }
+  btn.textContent = 'Sending'; const first = text.split(/[.!?\n]/)[0].slice(0, 70), title = `${q.kind}: ${first}`;
+  if (CON.on) { try { let photoUrl; const f = $('qrPhoto').files[0];
+      if (f) { const r = await fetch(`${CON.base}/api/photos?community=${S.world}`, { method: 'POST', headers: { 'Content-Type': f.type || 'image/jpeg' }, body: f }).then((x) => x.json()); photoUrl = r.photo && r.photo.url; }
+      await api('/api/tickets', { community: S.world, kind: 'repair', source: 'qr', qr: { spot: id }, title, note: text, reporter: RESIDENT.name || RESIDENT.first, photoUrl }); } catch (e) {} }
+  else { const it = { type: 'service', title, time: 'Now', place: q.short, day: 0, status: 'raised' }; D().items.push(it);
+    D().chat.push({ from: 'sys', item: it, title: `Report received · ${q.short}`, sub: `${Wd().mgr.Short} has it, with where it is` }); }
+  openSheet(`${sheetHead('Report', 'Done')}<div class="bk-done"><span class="bk-check"><i class="ic" data-done="1">${svgOf('check')}</i></span><span class="over">Reported</span>
+    <div class="serif t-title">${q.short}</div><div class="meta">${Wd().mgr.Short} has it, with where it is. You'll see each step in Concierge.</div>
+    <div class="btn primary block" style="margin-top:16px" onclick="closeSheet();tab('concierge')">Follow it in Concierge</div></div>`);
 }
 function renderHome() {
   preloadHeroes();
@@ -1647,9 +1790,14 @@ function passSheet(id, closeLabel) {
     <div class="glass pass ${live || i.status === 'approved' ? '' : 'void'}"><div class="who"><div class="mono" style="--d:52px">${initialsOf(i.name)}</div><div class="grow"><div class="name">${esc(i.name)}</div><div class="c-sub">Guest of ${RESIDENT.name}</div></div>${pill(...INV_TEXT[i.status])}</div>
       <div class="fact" style="margin-top:16px"><span>When</span><b>${i.window}</b></div><div class="fact"><span>Where</span><b>${w.full} · ${w.home}</b></div><div class="fact"><span>Pass</span><b class="code">${i.code}</b></div>
       <div class="qr">${qrSVG(i.code)}</div></div>
-    ${live ? `<div class="btn secondary block row2" onclick="sharePass('${i.id}', this)"><i class="ic" data-i="share"></i><span>Share the invitation</span></div>` : ''}
+    ${live ? `<div class="btn primary block row2" onclick="whatsAppPass('${i.id}')"><i class="ic" data-i="share"></i><span>Send on WhatsApp</span></div>
+      <div class="btn secondary block row2" onclick="sharePass('${i.id}', this)"><i class="ic" data-i="share"></i><span>Other ways to send</span></div>` : ''}
     ${i.status === 'invited' ? `<div class="textbtn bad" onclick="cancelInvite('${i.id}')">Cancel the invitation</div>` : ''}`, true);
 }
+// WhatsApp opens with the invitation written and the pass link in it; she picks the guest
+function whatsAppPass(id) { const i = D().invites.find((x) => x.id === id), w = Wd();
+  window.open('https://wa.me/?text=' + encodeURIComponent(`You're invited to ${w.full}, ${w.home}, ${i.window}. Show this pass at the gate.
+${passLink(i)}`), '_blank'); }
 function sharePass(id, el) {
   const i = D().invites.find((x) => x.id === id), w = Wd(), text = `You're invited to ${w.full}, ${w.home}, ${i.window}. Show this pass at the gate.`;
   const done = (t) => { el.querySelector('span').textContent = t; };
@@ -1925,7 +2073,7 @@ function answerQuery() {
 function renderProfile() {
   const w = Wd();
   $('profileBody').innerHTML = `<div class="top"><span></span><b>Profile</b><span class="link" onclick="backTo()">Done</span></div>
-    <div class="row"><div class="mono me" style="--d:64px"></div><div><div class="serif" style="font-size:${S.world === 'wave' ? 24 : 30}px;line-height:33px">${RESIDENT.name}</div><div class="soft small" style="margin-top:4px">${RESIDENT.role} · ${w.home}</div><div class="faint small" style="margin-top:2px;font-variant-numeric:tabular-nums">${RESIDENT.phone}</div></div></div>
+    <div class="row"><div class="mono me" style="--d:64px"></div><div><div class="serif" style="font-size:30px;line-height:33px">${RESIDENT.name}</div><div class="soft small" style="margin-top:4px">${RESIDENT.role} · ${w.home}</div><div class="faint small" style="margin-top:2px;font-variant-numeric:tabular-nums">${RESIDENT.phone}</div></div></div>
     <div class="sec"><span class="over">Your homes</span><div class="plain">${Object.values(WORLDS).map((h) => `<div class="row ${h === w ? '' : 'click'}" style="padding:12px 2px 12px 4px" ${h === w ? '' : `onclick="setWorld('${h.id}')"`}><div class="photo g cool" style="width:56px;height:56px;border-radius:12px;flex:none;background-image:url('${P(h.thumb)}')"></div><div class="grow"><div class="t-head">${h.full}</div><div class="soft small">${h.home} · ${h.tier}</div></div>${h === w ? '<i class="ic" data-i="check" style="width:20px;height:20px;color:var(--champ)"></i>' : '<i class="ic chev" data-i="chevR"></i>'}</div>`).join('')}</div></div>
     <div class="sec"><span class="over">Family</span><div class="plain">${w.family.map(([n, r]) => `<div class="prow"><div class="mono" style="--d:40px">${initialsOf(n)}</div><div class="grow c-title">${n}</div><span class="val">${r}</span></div>`).join('')}</div></div>
     <div class="sec"><span class="over">Vehicles</span><div class="plain">${w.vehicles.map(([n, p, bay]) => `<div class="prow"><i class="ic" data-i="car"></i><div class="grow"><div class="c-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}</div><div class="c-sub" style="font-variant-numeric:tabular-nums">${p}</div></div><span class="val">${bay.replace(/^Basement B?(\d+)/, 'B$1').replace(/ \(EV charger\)/, '')}${/EV/.test(bay) ? '<small>EV charger</small>' : ''}</span></div>`).join('')}</div></div>
@@ -1941,15 +2089,54 @@ function sysLine(m) {
   const st = m.item ? (planLabel(m.item) || [])[0] : String(m.sub || '').split(' · ')[0];
   return [title, st].filter(Boolean).join(' · ');
 }
+// open now? no hours set means 24×7; uses the phone's own clock
+const mgrOpen = (m) => m.openFrom == null || (() => { const h = new Date().getHours(); return h >= m.openFrom && h < m.openTo; })();
+const hourWord = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
+// a request's progress under its system line: raised, assigned, on the way, arrived, done/rated; cancelled shows none
+const STEP_OF = { raised: 1, assigned: 2, on_way: 3, arrived: 4, done: 5, rated: 5 };
+function sysProgress(m) {
+  const tk = m.tk ? D().tickets.find((t) => t.id === m.tk) : null;
+  const st = tk ? tk.status : m.item && m.item.type === 'service' ? m.item.status : null;
+  const n = st && st !== 'cancelled' ? STEP_OF[st] : 0; if (!n) return '';
+  return `<div class="sys-prog">${[1, 2, 3, 4, 5].map((k) => `<b class="${k <= n ? 'on' : ''}"></b>`).join('')}</div>`;
+}
+// before she types: add a photo, or report something
+function ccActs() {
+  const empty = !$('draft').value.trim();
+  $('ccActs').classList.toggle('on', empty); $('sugg').classList.toggle('up', empty); $('concierge').classList.toggle('acts', empty);
+}
+function pickChatPhoto() { closeSheet(); const el = $('ccPhoto'); el.value = ''; el.click(); }
+function sendPhoto(el) {
+  const f = el.files && el.files[0]; if (!f) return;
+  D().chat.push({ from: 'me', img: URL.createObjectURL(f), text: '', t: chatTime() }); S.typing = 0; renderChat();
+  const c = $('concierge'); c.scrollTop = c.scrollHeight;
+  replySoon('photo');
+}
+function reportFromChat() { closeSheet(); tab('more'); go('residence'); reportIssue(); }
+// the manager reads it, types, then answers
+function replySoon(text) {
+  later(400, () => { S.typing = 1; renderChat(); });
+  later(1100, () => { S.typing = 0; mgrReply(text); });
+}
 function renderChat() {
   const d = D(), wave = S.world === 'wave', av = '<div class="avatar"><i class="mk"></i></div>';
   const mg = Wd().mgr;
   $('ccWho').innerHTML = `${av}<div><b>${mg.name}</b><small>${mg.role} · ${mg.hours.split(' · ').pop()}</small></div>`;
+  // who she is talking to, centred above the first message
+  const open = mgrOpen(mg);
+  const intro = `<div class="cc-intro"><div class="avatar"><i class="mk"></i></div><div class="name">${mg.name}</div><div class="role">${mg.roleLong || mg.role}</div>
+    <div class="avail"><i class="${open ? 'on' : ''}"></i>${open ? `Available now · replies in about ${mg.replyMin} min` : `Away now · back at ${hourWord(mg.openFrom)}`}</div><div class="hrs">${mg.presence || mg.hours}</div></div>`;
+  // delivery status under her last message, until the manager answers
+  let last = -1; d.chat.forEach((m, i) => { if (m.from !== 'sys') last = i; });
+  const status = last >= 0 && d.chat[last].from === 'me'
+    ? `<div class="cc-status">${S.typing ? `Seen · ${mg.Short} is replying` : open ? `Delivered · ${mg.Short} usually replies in about ${mg.replyMin} min` : `Delivered · ${mg.Short} will see it at ${hourWord(mg.openFrom)}`}</div>` : '';
   // hers on the right, the manager's on the left after the mark (once per run of replies); notices are one quiet centred line
-  $('thread').innerHTML = d.chat.map((m, i) => m.from === 'sys'
-    ? `<div class="sysline">${sysLine(m)}</div>`
-    : m.from === 'me' ? `<div class="msg me"><div class="bubble">${m.text}<small>${m.t}<i class="ic" data-i="checks"></i></small></div></div>`
-      : `<div class="msg">${wave ? '' : i && d.chat[i - 1].from === 'mgr' ? '<span class="av-gap"></span>' : av}<div class="bubble">${m.text}<small>${m.t}</small></div></div>`).join('');
+  $('thread').innerHTML = intro + d.chat.map((m, i) => (m.from === 'sys'
+    ? `<div class="sysline">${sysLine(m)}${sysProgress(m)}</div>`
+    : m.from === 'me' ? (m.img ? `<div class="msg me"><div class="bubble img"><img src="${m.img}" alt="Photo"><small>${m.t}<i class="ic" data-i="checks"></i></small></div></div>`
+      : `<div class="msg me"><div class="bubble">${m.text}<small>${m.t}<i class="ic" data-i="checks"></i></small></div></div>`)
+      : `<div class="msg">${wave ? '' : i && d.chat[i - 1].from === 'mgr' ? '<span class="av-gap"></span>' : av}<div class="bubble">${m.text}<small>${m.t}</small></div></div>`) + (i === last ? status : '')).join('');
+  ccActs();
   const tk = openTickets()[0];
   const chips = [tk ? (tk.title.includes(':') ? `Update on my ${tk.title.split(':')[0].toLowerCase()} request` : 'Update on my latest request') : 'Any updates for me?'];
   $('sugg').innerHTML = chips.filter((s) => !d.sent.includes(s)).map((s) => `<span class="sl" onclick="sendChat(this.textContent)">${s}</span>`).join('<span class="sep"> · </span>');
@@ -1970,15 +2157,15 @@ function callMgr() {
 }
 // add to the conversation: a photo of what needs attention, or a document
 function attachSheet() {
-  openSheet(`${sheetHead('Add', 'Cancel')}<div class="glass list">${[['camera', 'Take a photo'], ['photos', 'Choose from your photos'], ['clip', 'A document']].map(([ic, t]) =>
-    `<div class="hm-row" onclick="closeSheet()"><i class="ic" data-done="1">${svgOf(ic)}</i><b class="grow">${t}</b><i class="ic chev" data-done="1">${svgOf('chevR')}</i></div>`).join('')}</div>`);
+  openSheet(`${sheetHead('Add', 'Cancel')}<div class="glass list">${[['photos', 'Add a photo', 'pickChatPhoto()'], ['alert', 'Report something', 'reportFromChat()']].map(([ic, t, fn]) =>
+    `<div class="hm-row" onclick="${fn}"><i class="ic" data-done="1">${svgOf(ic)}</i><b class="grow">${t}</b><i class="ic chev" data-done="1">${svgOf('chevR')}</i></div>`).join('')}</div>`);
 }
 function sendChat(text) {
   const el = $('draft'); text = (text || el.value).trim(); if (!text) return;
   const d = D(); d.chat.push({ from: 'me', text: esc(text), t: chatTime() }); d.sent.push(text); el.value = ''; renderChat();
   const c = $('concierge'); c.scrollTop = c.scrollHeight;
-  if (CON.on) api('/api/chat', { community: S.world, from: 'resident', text }).catch(() => later(1100, () => mgrReply(text)));
-  else later(1100, () => mgrReply(text));
+  if (CON.on) api('/api/chat', { community: S.world, from: 'resident', text }).catch(() => replySoon(text));
+  else replySoon(text);
 }
 function mgrReply(text) {
   const d = D(), m = Wd().mgr, t = chatTime(), say = (s) => d.chat.push({ from: 'mgr', text: s, t }), sky = Wd().sky;
@@ -2009,7 +2196,7 @@ function markDone() { const d = D(), it = d.items.find((x) => x.title === 'Car w
 function sendNotice() { D().notices.unshift(['Fire drill on Friday', 'A short drill at 11 AM. The lifts pause for ten minutes.', 'Today']); refresh(); }
 
 // ---- the two worlds
-const screenFor = (id) => (id === 'home' && S.world === 'wave' ? 'wavehome' : id);
+const screenFor = (id) => id;
 function renderWorld() {
   const w = Wd(), wave = S.world === 'wave';
   $('colGrid').innerHTML = colsHTML(); $('weekList').innerHTML = weekHTML(wave ? EVENTS_WAVE : EVENTS); $('weekOver').textContent = `This week at ${w.name}`; renderPlans();
@@ -2096,7 +2283,7 @@ function fromServer(x, old) {
 }
 function fromMsg(m, tickets) {
   const t = { from: m.from === 'resident' ? 'me' : m.from === 'system' ? 'sys' : 'mgr', text: esc(m.text), t: tsClock(m.ts), id: m.id };
-  if (t.from === 'sys') { const tk = tickets.find((x) => x.id === m.ticketID); t.title = esc(m.text); t.plain = 1; t.sub = tk ? `${tk.x.statusLabel} · ${tk.location}` : ''; }
+  if (t.from === 'sys') { const tk = tickets.find((x) => x.id === m.ticketID); t.title = esc(m.text); t.plain = 1; t.tk = m.ticketID; t.sub = tk ? `${tk.x.statusLabel} · ${tk.location}` : ''; }
   return t;
 }
 function conMerge(cid, d) {

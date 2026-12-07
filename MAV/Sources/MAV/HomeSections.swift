@@ -102,6 +102,48 @@ struct PlansSection: View {
     }
 }
 
+/// Home's "Today's plan": the day's sessions as one timeline that fills the page. The console's plans for today, then
+/// sample sessions for the community until the day has at least three.
+struct TodayPlan: View {
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        let c = store.community
+        let plans = Self.day(store)
+        VStack(alignment: .leading, spacing: 9) {
+            Overline("Today's plan").padding(.leading, 4)
+            VStack(spacing: 0) {
+                ForEach(plans) { p in
+                    Button { Haptics.tap(); store.tab = p.type == "visit" ? .access : .events } label: { PlanTimelineLine(plan: p) }
+                        .buttonStyle(.plain)
+                    if p.id != plans.last?.id { Rectangle().fill(c.line.opacity(0.10)).frame(height: 1).padding(.leading, 86) }
+                }
+            }
+            .glass(radius: Radius.tile)
+        }
+    }
+
+    static func day(_ store: AppStore) -> [Plan] {
+        let real = store.plansToday
+        guard real.count < 3 else { return real }
+        let have = Set(real.map(\.title))
+        let cal = Calendar.current, today = cal.startOfDay(for: .now)
+        func at(_ h: Int, _ m: Int) -> Double { (cal.date(bySettingHour: h, minute: m, second: 0, of: today) ?? today).timeIntervalSince1970 }
+        let c = store.community
+        let sample: [Plan] = c.isSignature ? [
+            Plan(id: "s-yoga", type: "booking", title: "Morning yoga", timeLabel: "7:00 AM", startTs: at(7, 0), place: "Sky Island deck", icon: "figure.yoga", status: "confirmed"),
+            Plan(id: "s-house", type: "service", title: "Housekeeping", timeLabel: "11:00 AM", startTs: at(11, 0), place: store.homeLabel, icon: "sparkles", status: "assigned"),
+            Plan(id: "s-swim", type: "booking", title: "Swim coaching · Ira", timeLabel: "5:00 PM", startTs: at(17, 0), place: "Clubhouse pool", icon: "figure.pool.swim", status: "confirmed"),
+            Plan(id: "s-dinner", type: "booking", title: "Dinner at the Sky Island", timeLabel: "8:00 PM", startTs: at(20, 0), place: c.skyName, icon: "fork.knife", status: "confirmed"),
+        ] : [
+            Plan(id: "s-swim", type: "booking", title: "Sunrise swim", timeLabel: "6:30 AM", startTs: at(6, 30), place: "Rooftop pool", icon: "figure.pool.swim", status: "confirmed"),
+            Plan(id: "s-house", type: "service", title: "Housekeeping", timeLabel: "11:00 AM", startTs: at(11, 0), place: store.homeLabel, icon: "sparkles", status: "assigned"),
+            Plan(id: "s-golf", type: "booking", title: "Golf night", timeLabel: "7:00 PM", startTs: at(19, 0), place: "Golf simulator", icon: "figure.golf", status: "confirmed"),
+        ]
+        return (real + sample.filter { !have.contains($0.title) }).sorted { $0.startTs < $1.startTs }
+    }
+}
+
 enum PlanStatus {
     /// Calm words for a plan's state, and whether it is settled (champagne) or still pending (tan).
     static func label(_ p: Plan) -> (String, Color?)? {

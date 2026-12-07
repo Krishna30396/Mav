@@ -190,7 +190,7 @@ struct AmenitiesView: View {
 
     var c: Community { store.community }
     /// Bookings and requests still to come.
-    private var upcoming: Int { store.requested.count + store.bookings.filter { !$0.isCancelled }.count }
+    private var upcoming: Int { store.booked.count + store.bookings.filter { !$0.isCancelled }.count }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -229,10 +229,10 @@ struct AmenitiesView: View {
     /// The heading in Home's greeting face, size and line height, starting on the same line from the top of the page
     /// (Home measures where its greeting sits; the top bar and the section gap above are taken off).
     private var hero: some View {
-        let homeTop = store.homeHeadTop[c.id] ?? (c.isSignature ? 170 : 240)
+        let homeTop = store.homeHeadTop[c.id] ?? 170
         return VStack(alignment: .leading, spacing: 12) {
-            StackedDisplay(lines: ["Evenings", "& spaces."], size: c.isSignature ? 46 : 44,
-                           lineHeight: c.isSignature ? 46 : nil, color: c.displayInk)
+            StackedDisplay(lines: ["Evenings", "& spaces."], size: 46,
+                           lineHeight: 46, color: c.displayInk)
             HStack(spacing: 10) {
                 SkyPill(sky: store.sky)
                 Text("\(c.skyName) · \(store.sky.windKmh) km/h · \(store.sky.tempC)°").font(.caption).foregroundStyle(c.inkSoft)
@@ -265,10 +265,10 @@ struct AmenitiesView: View {
         }
     }
 
-    /// An evening: its photo, then what, when and where in plain words, and a champagne "Join" (then "Requested").
+    /// An evening: its photo, then what, when and where in plain words, and a champagne "Join" (then "Booked").
     /// No panel around it.
     private func eventCard(_ e: CommunityEvent) -> some View {
-        let on = store.requested.contains { $0.title == e.title && $0.when == e.when }
+        let on = store.booked.contains { $0.title == e.title && $0.when == e.when }
         return VStack(alignment: .leading, spacing: 0) {
             Photo(name: e.image)
                 .frame(height: 128)
@@ -280,16 +280,16 @@ struct AmenitiesView: View {
             Button {
                 Haptics.tap()
                 Task {
-                    if on { await store.withdraw(e.title, when: e.when, message: "Please remove me from \(e.title), \(e.when).") }
-                    else { await store.request(e.title, when: e.when, place: e.place, icon: "sparkles", message: "Please add me to \(e.title), \(e.when).") }
+                    if on { await store.cancelBooking(e.title, when: e.when) }
+                    else { await store.book(e.title, when: e.when, start: BookingTime.start(weekdayLabel: e.when), minutes: 90, place: e.place, icon: "sparkles") }
                 }
             } label: {
-                Text(on ? "Requested" : "Join").font(.subheadline.weight(.medium))
+                Text(on ? "Booked ✓" : "Join").font(.subheadline.weight(.medium))
                     .foregroundStyle(on ? c.inkSoft : c.accent)
                     .frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(PressStyle())
-            .accessibilityLabel(on ? "Requested, \(e.title). Tap to withdraw" : "Join \(e.title)")
+            .accessibilityLabel(on ? "Booked, \(e.title). Tap to cancel" : "Join \(e.title)")
             .padding(.top, -2)
         }
         .frame(width: 214, alignment: .leading)
@@ -329,7 +329,7 @@ struct AmenitiesView: View {
     }
 }
 
-/// A confirmed booking or a request that is still with the concierge: icon, what and when on the left, the state in
+/// A booking: icon, what and when on the left, the state in
 /// a word on the right. Rows sit on the page with a hairline under each.
 struct PlanRow: View {
     @Environment(AppStore.self) private var store
@@ -344,7 +344,7 @@ struct PlanRow: View {
                 Text("\(booking.when) · \(booking.place)").font(.caption).foregroundStyle(c.inkSoft).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(confirmed ? "Confirmed" : "Requested").font(.caption).foregroundStyle(c.inkSoft).fixedSize()
+            Text(confirmed ? "Confirmed" : "Cancelled").font(.caption).foregroundStyle(c.inkSoft).fixedSize()
         }
         .padding(.leading, 4).padding(.trailing, 2)
         .frame(minHeight: 58)
@@ -593,16 +593,18 @@ struct AmenityDetailView: View {
         .padding(.leading, Space.l).padding(.trailing, 10).padding(.vertical, 2)
         .glass(radius: Radius.tile)
         if amenity.access == .privately {
-            Text("Reserved for you and your guests. \(c.manager.shortAtStart) arranges catering, décor and staff, and confirms in Concierge.")
+            Text("Reserved for you and your guests the moment you book. \(c.manager.shortAtStart) then arranges catering, décor and staff with you in Concierge.")
                 .font(.caption).foregroundStyle(c.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         VStack(spacing: Space.m) {
             if slot == nil && !sent { Text("Choose a time").font(.caption).foregroundStyle(c.inkSoft).frame(maxWidth: .infinity) }
-            Button(sent ? "Requested · \(c.manager.short) will confirm" : (amenity.access == .privately ? "Arrange privately" : "Request booking")) {
-                sent = true; Haptics.success()
-                let when = "\(days[day].1) · \(slot ?? amenity.slots[0])"
-                Task { await store.request(amenity.name, when: when, place: "\(guests) \(guests == 1 ? "guest" : "guests")", icon: amenity.access.icon,
-                                           message: "Please \(amenity.access == .privately ? "arrange" : "book") the \(amenity.name), \(when.lowercased()), for \(guests).") }
+            Button(sent ? "Booked · in your calendar" : (amenity.access == .privately ? "Reserve privately" : "Book now")) {
+                sent = true
+                let s = slot ?? amenity.slots[0]
+                let when = "\(days[day].1) · \(s)"
+                Task { await store.book(amenity.name, when: when, start: BookingTime.start(dayOffset: days[day].0, slot: s),
+                                        minutes: BookingTime.minutes(s, sky: amenity.isSky), place: amenity.name,
+                                        guests: guests, icon: amenity.access.icon) }
             }
             .buttonStyle(.primary)
             .disabled(sent || slot == nil || closed)
@@ -626,8 +628,8 @@ struct BookingsSheet: View {
                         status: s == "Done" ? "Completed" : s)
         }
         let known = Set((store.plansToday + store.plansUpcoming).map(\.title))
-        let asked = store.requested.filter { !known.contains($0.title) }
-            .map { Line(id: $0.id, icon: $0.icon, title: $0.title, sub: [$0.when, $0.place].filter { !$0.isEmpty }.joined(separator: " · "), status: "Requested") }
+        let asked = store.booked.filter { !known.contains($0.title) }
+            .map { Line(id: $0.id, icon: $0.icon, title: $0.title, sub: [$0.when, $0.place].filter { !$0.isEmpty }.joined(separator: " · "), status: "Confirmed") }
         let today = asked.filter { $0.sub.hasPrefix("Today") } + store.plansToday.filter { !done($0) }.map { line($0, false) }
         let later = asked.filter { !$0.sub.hasPrefix("Today") } + store.plansUpcoming.map { line($0, true) }
         let earlier = store.plansToday.filter(done).map { line($0, false) }

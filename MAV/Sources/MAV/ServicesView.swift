@@ -21,8 +21,8 @@ struct ServicesView: View {
                     }
                     .padding(.horizontal, -22)
                     // Home's display size, left edge at 22
-                    StackedDisplay(lines: ["What can we", "take care of?"], size: c.isSignature ? 46 : 44,
-                                   lineHeight: c.isSignature ? 46 : nil, color: c.displayInk)
+                    StackedDisplay(lines: ["What can we", "take care of?"], size: 46,
+                                   lineHeight: 46, color: c.displayInk)
                         .padding(.top, 20)
                     section("Services", services)
                         .padding(.top, 34)

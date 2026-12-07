@@ -7,7 +7,7 @@ Standard library only (Python 3.10+). World state is in memory; POST /api/reset 
 Uploaded photos and people photos are kept on disk under console/data/.
 API contract: mav-ios/docs/api-contract-v2.md
 """
-import base64, copy, json, os, re, secrets, socket, threading, time, urllib.request, uuid
+import base64, copy, html, json, os, re, secrets, socket, threading, time, urllib.request, uuid
 from datetime import datetime, timedelta, timezone
 from email import policy
 from email.parser import BytesParser
@@ -34,7 +34,20 @@ MAX_PHOTO = 15 * 1024 * 1024
 # Response SLA in minutes: the technician must have ARRIVED (or the job be done) by the deadline.
 SLA = {"Electrical": 120, "Plumbing": 120, "HVAC": 240, "Carpentry": 240,
        "Car care": 120, "Concierge": 60, "Amenity": 30, "Housekeeping": 120}
-REPAIR_CATEGORIES = {"Electrical", "Plumbing", "HVAC", "Carpentry"}
+REPAIR_CATEGORIES = {"Electrical", "Plumbing", "HVAC", "Carpentry", "Lift", "Common area"}
+
+# QR codes fixed in common areas: a resident scans one to report something there. The code carries only the spot id;
+# where it is comes from here, so the console always knows the exact place.
+QR_SPOTS = {
+    "IRIS-T1-LIFT-A": {"community": "iris", "kind": "Lift", "place": "Tower 1 · Passenger lift A",
+                       "short": "Lift A, Tower 1", "category": "Lift"},
+    "IRIS-T1-F12": {"community": "iris", "kind": "Floor", "place": "Tower 1 · Floor 12 · Lift lobby and corridor",
+                    "short": "Floor 12, Tower 1", "category": "Common area"},
+}
+
+
+def qr_payload(spot_id):
+    return f"mav://report?spot={spot_id}&community={QR_SPOTS[spot_id]['community']}"
 OPEN_FOR_SLA = {"raised", "assigned", "on_way"}          # still waiting for someone to arrive
 SURFACES = {"wall", "floor", "ceiling", "window", "door", "glass", "railing", "skirting", "fixture"}
 # Level 1 goes to the community's Residence Manager when the response SLA lapses; level 2 goes to the
@@ -609,6 +622,17 @@ def create_ticket(w, cid, b, tid=None):
         except Exception:
             raise ApiError(400, "point must be {x, y, z} numbers")
     location = str(b.get("location") or b.get("place") or "").strip()[:160]
+    qr = None
+    if b.get("qr"):
+        sid = str((b["qr"] or {}).get("spot") if isinstance(b["qr"], dict) else b["qr"]).upper()
+        spot = QR_SPOTS.get(sid)
+        if not spot:
+            raise ApiError(400, "unknown QR spot")
+        qr = {"spot": sid, "kind": spot["kind"], "place": spot["place"], "short": spot["short"], "scannedTs": now()}
+        location, source = spot["place"], "qr"
+        if not b.get("category"):
+            cat = spot["category"]
+        kind = "repair"
     if not location and room:
         location = f"{room['name']} · {HOME_LABEL[cid]}"
     photo = None
@@ -634,7 +658,7 @@ def create_ticket(w, cid, b, tid=None):
     res = PROFILES[cid]["resident"]
     t = {"id": tid or new_id("T"), "kind": kind, "title": title, "location": location, "fixture": fx,
          "room": room, "surface": surface, "point": point,
-         "resident": {"name": res["name"], "home": HOME_LABEL[cid]},
+         "resident": {"name": str(b.get("reporter") or res["name"])[:80], "home": HOME_LABEL[cid]}, "qr": qr,
          "category": cat, "status": "raised", "source": source, "note": (str(b.get("note") or "").strip()[:1000] or None),
          "photoUrl": photo, "tech": None, "techRole": None, "techId": None, "etaTs": None,
          "createdTs": created, "slaDueTs": start + sla_min * 60, "slaMinutes": int(round((start - created) / 60 + sla_min)),
@@ -642,8 +666,8 @@ def create_ticket(w, cid, b, tid=None):
          "timeline": [], "completion": None, "confirmation": None, "rating": None, "ratingComment": None,
          "reopenCount": 0, "escalation": None, "scheduledTs": float(sched) if sched else None,
          "whenText": str(b.get("when") or "")[:60] or None, "messageId": b.get("messageId")}
-    tl(t, "raised", "Request received",
-       PROFILES[cid]["resident"]["name"] if source == "3d" else "Console")
+    tl(t, "raised", f"Reported by QR at {qr['short']}" if qr else "Request received",
+       t["resident"]["name"] if source in ("3d", "plan", "qr") else "Console")
     if photo:
         tl(t, "photo", "Photo added", PROFILES[cid]["resident"]["name"])
     if b.get("techId") or b.get("tech"):
@@ -1072,6 +1096,24 @@ def qr_svg(text, fg="#0C120A", bg="#EFE9DA"):
             f'<rect width="{s}" height="{s}" fill="{bg}"/><path d="{path}" fill="{fg}"/></svg>')
 
 
+# ---------------------------------------------------------------- printable QR signs for common areas
+
+def qr_sheet():
+    cards = "".join(f'''<section><p class="k">IRIS · {html.escape(sp['kind'])}</p><h1>{html.escape(sp['short'])}</h1>
+<div class="qr"><img src="/qr/{sid}.svg" alt="QR for {html.escape(sp['short'])}"></div>
+<p class="l">Something not right here?<br>Scan with the MAV app to report it.</p><p class="id">{sid}</p></section>'''
+                    for sid, sp in QR_SPOTS.items())
+    return f'''<!doctype html><meta charset=utf-8><title>IRIS · QR signs</title><style>
+body {{ margin: 0; background: #0C120A; font-family: -apple-system, "Segoe UI", sans-serif; display: flex; gap: 40px; padding: 40px; flex-wrap: wrap; justify-content: center; }}
+section {{ width: 360px; padding: 34px 30px 26px; border-radius: 28px; background: #1A2015; color: #EFE9DA; text-align: center; border: 1px solid #3A4430; }}
+.k {{ letter-spacing: .22em; font-size: 12px; color: #CDB99D; margin: 0 0 8px; }}
+h1 {{ font: 500 30px/1.1 Georgia, serif; margin: 0 0 22px; }}
+.qr {{ background: #fff; border-radius: 20px; padding: 14px; }} .qr img {{ display: block; width: 100%; }}
+.l {{ font-size: 15px; line-height: 1.45; color: #D6D2C4; margin: 20px 0 10px; }} .id {{ font-size: 11px; letter-spacing: .12em; color: #8A8B7C; margin: 0; }}
+@media print {{ body {{ background: #fff; }} section {{ break-inside: avoid; }} }}
+</style>{cards}'''
+
+
 # ---------------------------------------------------------------- guest pass page
 
 PASS_THEME = {
@@ -1358,6 +1400,11 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/assets/fonts/([A-Za-z0-9-]+\.ttf)", p)
         if m and (RES / "Fonts" / m.group(1)).is_file():
             return self._file(RES / "Fonts" / m.group(1))
+        m = re.fullmatch(r"/qr/([A-Za-z0-9-]+)\.svg", p)
+        if m and m.group(1).upper() in QR_SPOTS:
+            return self._send(200, qr_svg(qr_payload(m.group(1).upper()), "#0C120A", "#FFFFFF").encode(), "image/svg+xml")
+        if p in ("/qr", "/qr/"):
+            return self._send(200, qr_sheet().encode(), "text/html; charset=utf-8")
         m = re.fullmatch(r"/invite/([A-Za-z0-9-]+)(/qr\.svg)?/?", p)
         if m:
             with LOCK:
@@ -1502,7 +1549,9 @@ class Handler(BaseHTTPRequestHandler):
         # ---- tickets (3.4) and service tickets (3.2)
         if p == "/api/tickets":
             t = create_ticket(w, cid, b)
-            if t["kind"] == "service" or t["source"] == "chat":
+            if t["source"] == "qr":
+                chat_add(w, "system", f"Report received: {t['title']} · {t['qr']['short']}", kind="ticket", ticketID=t["id"])
+            elif t["kind"] == "service" or t["source"] == "chat":
                 vt = view_ticket(t)
                 line = f"Request created: {t['title']}" + (f" · {vt['when']}" if vt["when"] else "") \
                     + (f" · {t['tech']}" if t["tech"] else "")
